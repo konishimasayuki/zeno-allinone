@@ -4,9 +4,15 @@ import { MODULES } from "../modules.js";
 import UsersPage from "../settings/UsersPage.jsx";
 import CompanyProfile from "../settings/CompanyProfile.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
+import DemoSeeder from "./DemoSeeder.jsx";
 import { MODULE_COMPONENTS } from "../../modules/registry.js";
 
 export default function AppShell() {
+  const { user } = useAuth();
+  return <DemoSeeder user={user}><Shell /></DemoSeeder>;
+}
+
+function Shell() {
   const { user, logout } = useAuth();
   const visible = MODULES.filter((m) => user.effectiveModules.includes(m.id));
   const [active, setActive] = useState(visible[0]?.id || null);
