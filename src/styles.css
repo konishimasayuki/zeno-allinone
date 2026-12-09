@@ -846,3 +846,66 @@ body{
 .chat-form input{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:11px 13px;font-size:16px;font-family:inherit}
 .login-brand{flex-direction:column;align-items:flex-start;gap:8px}
 .topbar-brand{display:inline-flex;align-items:center}
+
+/* =====================================================================
+   ZENO テーマ（墨と朱）── Atlas の青基調から差し替え。ファイル末尾に置き、上の定義を上書きする
+   墨 #141414 ／ 朱 #D4451F ／ 地 #F4F3EF ／ 罫線 #E6E3DC
+   ===================================================================== */
+:root{
+  --bg:#F4F3EF; --paper:#fff;
+  --ink:#141414; --ink-2:#3A3935; --muted:#6B6A65;
+  --line:#E6E3DC; --line-2:#D5D1C8;
+  --accent:#141414; --accent-d:#000; --shu:#D4451F; --shu-d:#B93A18;
+  --danger:#B3261E;
+}
+body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,sans-serif}
+.login-logo,.topbar-brand{font-family:Sora,"Noto Sans JP",sans-serif}
+.btn-primary{background:var(--shu)}
+.btn-primary:hover{background:var(--shu-d)}
+.btn-ghost:hover{background:#F4F3EF}
+.fld input:focus,.form2 select:focus,.form2 textarea:focus{outline-color:var(--shu);border-color:var(--shu)}
+.login-wrap{background:var(--bg)}
+.login-card{border-color:var(--line);box-shadow:0 20px 50px -34px rgba(20,20,20,.5)}
+
+/* 上部バー */
+.topbar{border-bottom-color:var(--line)}
+.topbar-cur{color:var(--ink) !important}
+.topbar-date{color:var(--muted)}
+.hamburger{color:var(--ink)}
+
+/* 左メニュー：墨の縦バー */
+.sidenav{background:#141414;border-right:0;width:232px;gap:2px;padding:14px 10px}
+.navitem{color:#D9D9D5;border:0;border-radius:0 8px 8px 0;border-left:3px solid transparent;padding:10px 12px}
+.navitem:hover{background:#222}
+.navitem.active{background:#262626;color:#fff;border-left-color:var(--shu)}
+.navno{display:none}
+.navlabel{font-weight:700;font-size:14px}
+.navlabel small{color:#8E8D88;font-size:10.5px}
+.navitem.active .navlabel small{color:#A8A7A2}
+.nav-empty{color:#8E8D88}
+@media(max-width:760px){.sidenav{width:min(280px,82vw)}}
+
+/* 見出し・機能カード・色付きの印を墨に統一（モジュールごとの色は使わない） */
+.page-h{color:var(--ink) !important;letter-spacing:.02em}
+.feat-card{border-left-color:var(--line);border-radius:12px}
+.feat-card:hover{border-color:var(--ink);box-shadow:none}
+.feat-no{background:var(--ink)}
+.feat-count{color:var(--shu)}
+.back-btn:hover{background:#F4F3EF}
+.tab.on,.pill.total{background:var(--ink);border-color:var(--ink)}
+.cust-row:hover{border-color:var(--ink)}
+.cc-chip{border-left-color:var(--ink)}
+.cc-code{background:var(--ink)}
+.utable th,.data-tbl thead th,.sum-tbl tr.grand td{background:#F4F3EF}
+.print-bar,.print-root{background:#D9D6CE}
+
+/* 運営コンソール */
+.super-bar{background:#141414}
+.super-badge{background:var(--shu);color:#fff}
+.seg button.on{background:var(--ink)}
+.kcol{background:#ECEAE4}
+.chat-list{background:#F4F3EF}
+.msg.mine .bubble{background:var(--ink);border-color:var(--ink)}
+.punch-card{border-left-color:var(--shu)}
+.demo-hint{background:#F4F3EF;border-color:var(--line-2)}
+.demo-hint code{background:#E9E6DF}
