@@ -102,8 +102,10 @@ export async function getCurrentUser(req) {
 
 // 会社ユーザーがクライアントに見る形（実際に使える画面＝会社契約 ∩ 本人許可）
 export function companyUserView(u, company) {
-  const enabled = company.enabledModules || [];
-  const allowed = u.allowedModules || [];
+  // デモ会社(TEST)は、機能を追加しても常に全画面が出る（契約機能の更新漏れ防止）
+  const isDemo = company.code === "TEST";
+  const enabled = isDemo ? ALL_MODULES : company.enabledModules || [];
+  const allowed = isDemo ? ALL_MODULES : u.allowedModules || [];
   const effective = enabled.filter((m) => allowed.includes(m));
   return {
     scope: "company",
