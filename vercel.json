@@ -1,0 +1,25 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|landing\\.html).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/backup",
+      "schedule": "0 17 * * *"
+    }
+  ],
+  "functions": {
+    "api/cron/backup.js": {
+      "maxDuration": 300
+    },
+    "api/core/super/backup/index.js": {
+      "maxDuration": 300
+    },
+    "api/core/super/backup/restore.js": {
+      "maxDuration": 300
+    }
+  }
+}

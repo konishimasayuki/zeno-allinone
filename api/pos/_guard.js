@@ -1,0 +1,23 @@
+// api/pos/_guard.js ── ポスレジ(pos)モジュール共通：アクセス制御とキー
+import { getCurrentUser } from "../_lib/core.js";
+
+export async function requirePos(req, res) {
+  const me = await getCurrentUser(req);
+  if (!me || me.scope !== "company" || !me.effectiveModules.includes("pos")) {
+    res.status(403).json({ ok: false, error: "forbidden" });
+    return null;
+  }
+  return { me, tenant: me.company };
+}
+
+export const posKey = {
+  product: (t, id) => `zeno:${t}:pos:product:${id}`,
+  products: (t) => `zeno:${t}:pos:products`,
+  productSeq: (t) => `zeno:${t}:pos:seq:product`,
+  sale: (t, id) => `zeno:${t}:pos:sale:${id}`,
+  // 日別の売上ID一覧（SET）。日付は日本時間 YYYY-MM-DD
+  salesDay: (t, d) => `zeno:${t}:pos:sales:${d}`,
+  saleSeq: (t, d) => `zeno:${t}:pos:seq:sale:${d}`,
+};
+
+export const jstDate = (ms = Date.now()) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
