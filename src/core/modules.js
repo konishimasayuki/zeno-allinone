@@ -8,5 +8,8 @@ export const MODULES = [
   { id: "ga",         no: "⑥", label: "総務管理",       desc: "電子契約・リーガル・eラーニング・資産", color: "#2A6F8E" },
   { id: "quote",      no: "⑧", label: "見積・請求",     desc: "見積書・請求書（10%/軽減8%混在対応）", color: "#C2410C" },
   { id: "pos",        no: "⑨", label: "ポスレジ",       desc: "レジ会計・軽減税率レシート・日計", color: "#0F766E" },
+  { id: "attendance", no: "⑩", label: "勤怠管理",       desc: "出退勤打刻・月次集計・残業", color: "#4338CA" },
+  { id: "tasks",      no: "⑪", label: "タスク管理",     desc: "かんばん・担当・期限", color: "#BE185D" },
+  { id: "chat",       no: "⑫", label: "社内チャット",   desc: "チャンネル別のやり取り", color: "#0369A1" },
   { id: "settings",   no: "⑦", label: "設定",           desc: "ユーザー・マスタ管理", color: "#334155" },
 ];

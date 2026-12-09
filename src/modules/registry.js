@@ -8,6 +8,9 @@ import AccountingModule from "./accounting/index.jsx";
 import PayrollModule from "./payroll/index.jsx";
 import QuoteModule from "./quote/index.jsx";
 import PosModule from "./pos/index.jsx";
+import AttendanceModule from "./attendance/index.jsx";
+import TasksModule from "./tasks/index.jsx";
+import ChatModule from "./chat/index.jsx";
 
 export const MODULE_COMPONENTS = {
   sales: SalesModule,
@@ -18,4 +21,7 @@ export const MODULE_COMPONENTS = {
   payroll: PayrollModule,
   quote: QuoteModule,
   pos: PosModule,
+  attendance: AttendanceModule,
+  tasks: TasksModule,
+  chat: ChatModule,
 };

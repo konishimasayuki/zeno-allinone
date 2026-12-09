@@ -7,7 +7,7 @@ import { redis } from "./redis.js";
 export const SUPER_CODE = "z";
 
 // 全機能（①〜⑦）の id。modules.js と一致させること。
-export const ALL_MODULES = ["sales", "quote", "pos", "inventory", "accounting", "payroll", "hr", "ga", "settings"];
+export const ALL_MODULES = ["sales", "quote", "pos", "attendance", "tasks", "chat", "inventory", "accounting", "payroll", "hr", "ga", "settings"];
 
 const SID_COOKIE = "zeno_sid";
 const SESSION_MAXAGE = 60 * 60 * 24 * 3650; // 約10年 = ログアウトまで保持

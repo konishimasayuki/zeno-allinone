@@ -813,3 +813,34 @@ body{
 .rc-sub{color:#444;font-size:11px}
 .rc-hr{border-top:1px dashed #000;margin:7px 0}
 @media print{ .receipt{box-shadow:none;width:80mm;padding:4mm} }
+
+/* ---- ⑩勤怠 ⑪タスク ⑫チャット ---- */
+.punch-card{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:5px solid #4338CA;border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.punch-date{font-size:13px;color:var(--muted)}.punch-state{font-size:20px;font-weight:800;margin-top:2px}
+.punch-btns{display:flex;gap:10px}.punch-btns .btn-primary{width:auto;padding:14px 30px;font-size:16px}
+.month-nav{display:flex;align-items:center;gap:10px;margin-left:auto}
+.tbl-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+.data-tbl{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.data-tbl th,.data-tbl td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.data-tbl thead th{background:#F4F7FB;font-size:12.5px;color:var(--ink-2)}
+.data-tbl td.ot{color:#B23A48;font-weight:800}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+@media (max-width:760px){.kanban{grid-template-columns:1fr}}
+.kcol{background:#E9EEF6;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.kcol-h{font-weight:800;display:flex;justify-content:space-between;font-size:14px}.kcol-h span{color:var(--muted)}
+.kcard{background:#fff;border-radius:10px;border:1px solid var(--line);border-left:4px solid #94A3B8}
+.kcard.pr-高{border-left-color:#B23A48}.kcard.pr-中{border-left-color:#D97706}.kcard.pr-低{border-left-color:#0B6E52}
+.kcard-main{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;background:transparent;border:0;padding:10px 12px 6px;cursor:pointer;font-family:inherit;font-size:14px}
+.kdue{font-size:12px;color:var(--muted)}.kdue.late{color:#B23A48;font-weight:800}
+.kmove{display:flex;gap:6px;padding:0 10px 10px}
+.kmove button{flex:1;border:1px solid var(--line-2);background:#fff;border-radius:8px;padding:5px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink-2)}
+.chat-box{display:flex;flex-direction:column;height:calc(100dvh - 260px);min-height:320px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.chat-list{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#F1F5FA}
+.msg{display:flex;flex-direction:column;align-items:flex-start;max-width:78%}
+.msg.mine{align-self:flex-end;align-items:flex-end}
+.msg-name{font-size:11.5px;color:var(--muted);margin:0 6px 2px}
+.bubble{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 13px;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.msg.mine .bubble{background:#0369A1;color:#fff;border-color:#0369A1}
+.msg-time{font-size:10.5px;color:var(--muted);margin:2px 6px 0}
+.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.chat-form input{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:11px 13px;font-size:16px;font-family:inherit}
