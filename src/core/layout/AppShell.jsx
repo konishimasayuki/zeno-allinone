@@ -1,3 +1,4 @@
+import Logo from "../../shared/Logo.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { MODULES } from "../modules.js";
@@ -24,7 +25,7 @@ function Shell() {
     <div className="shell">
       <header className="topbar">
         <button className="hamburger" onClick={() => setMenuOpen((v) => !v)} aria-label="メニュー">≡</button>
-        <span className="topbar-brand">ZENO</span>
+        <span className="topbar-brand"><Logo size={26} /></span>
         {cur && <span className="topbar-cur" style={{ color: cur.color }}>{cur.no} {cur.label}</span>}
         <div className="topbar-right">
           <TopbarDate />

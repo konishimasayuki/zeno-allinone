@@ -1,3 +1,4 @@
+import Logo from "../../shared/Logo.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { MODULES } from "../modules.js";
@@ -32,7 +33,7 @@ export default function SuperConsole() {
   return (
     <div className="super">
       <header className="topbar super-bar">
-        <span className="topbar-brand">ZENO</span>
+        <span className="topbar-brand"><Logo size={26} inverse /></span>
         <span className="super-badge">運営コンソール</span>
         <div className="topbar-right">
           <AccountMenu user={{ ...user, scope: "super" }} logout={logout} allowInquiry={false} />

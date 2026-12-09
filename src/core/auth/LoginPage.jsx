@@ -1,3 +1,4 @@
+import Logo from "../../shared/Logo.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 
@@ -54,7 +55,7 @@ function LoginForm({ login }) {
     <div className="login-wrap">
       <div className="login-card">
         <div className="login-brand">
-          <span className="login-logo">ZENO</span>
+          <Logo size={52} />
           <span className="login-tag">一括業務管理システム</span>
         </div>
         <h1 className="login-title">ログイン</h1>
@@ -120,7 +121,7 @@ function SetupForm({ onDone }) {
     <div className="login-wrap">
       <div className="login-card">
         <div className="login-brand">
-          <span className="login-logo">ZENO</span>
+          <Logo size={52} />
           <span className="login-tag">初回セットアップ</span>
         </div>
         <h1 className="login-title">スーパー管理者を作成</h1>

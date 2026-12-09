@@ -844,3 +844,5 @@ body{
 .msg-time{font-size:10.5px;color:var(--muted);margin:2px 6px 0}
 .chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .chat-form input{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:11px 13px;font-size:16px;font-family:inherit}
+.login-brand{flex-direction:column;align-items:flex-start;gap:8px}
+.topbar-brand{display:inline-flex;align-items:center}

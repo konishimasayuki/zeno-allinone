@@ -1,3 +1,4 @@
+import Logo from "../../shared/Logo.jsx";
 // src/core/bootstrap/BootstrapPage.jsx ── /bootstrap で開く、ログイン不要の会社作成ページ
 // 秘密キーなし。このURLを知っている人は誰でも会社を作成できる。
 import { useState } from "react";
@@ -8,7 +9,7 @@ export default function BootstrapPage() {
     <div className="login-wrap">
       <div className="login-card" style={{ maxWidth: 520 }}>
         <div className="login-brand">
-          <span className="login-logo">ZENO</span>
+          <Logo size={52} />
           <span className="login-tag">会社を追加（/bootstrap）</span>
         </div>
         <p className="setup-note">
