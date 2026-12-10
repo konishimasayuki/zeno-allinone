@@ -1043,3 +1043,46 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .hm-mods button{border:1px solid #E6E3DC;background:#fff;border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:6px}
 .hm-mods button:hover{border-color:#141414}.hm-mods small{color:#D4451F;font-size:11px;font-weight:700}.hm-mods b{font-size:14px}
 @media (max-width:900px){.hm-kpis{grid-template-columns:repeat(2,1fr)}.hm-mid,.hm-low{grid-template-columns:1fr}.hm-bars{height:190px;gap:8px}}
+
+/* ---- 設定（会社情報・社員アカウント）---- */
+.nav-co{background:#1E1E1E;border-radius:10px;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:2px}
+.nav-co small{color:#8A8A86;font-size:10.5px}.nav-co b{color:#fff;font-size:13px}
+.subnav{display:flex;flex-direction:column;padding:2px 0 6px 18px}
+.subnav button{background:transparent;border:0;color:#9B998F;text-align:left;padding:8px 10px;font:600 12.5px inherit;font-family:inherit;cursor:pointer;border-radius:6px}
+.subnav button:hover{color:#fff}.subnav button.on{color:#fff;font-weight:800}.subnav button.on::before{content:"— ";color:#D4451F}
+.st-page{max-width:1200px}
+.st-head{margin-bottom:14px}.st-head small{color:#8A8A86;font-size:11px;display:block}.st-head h2{margin:2px 0 0;font-size:22px;font-weight:800}
+.st-two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.st-two.users{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.st-card{background:#fff;border:1px solid #E6E3DC;border-radius:16px;padding:20px 22px}
+.st-card h3{margin:0 0 14px;font-size:15px;font-weight:800}
+.st-imgs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.st-img{position:relative;border:1.5px dashed #D5D1C8;border-radius:12px;min-height:96px;display:grid;place-items:center;color:#7A786F;font-size:13px;padding:10px;background:#FCFBF9}
+.st-img.seal span{color:#D4451F}.st-img img{max-width:100%;max-height:90px;object-fit:contain}
+.st-img-btns{position:absolute;right:8px;bottom:6px;display:flex;gap:6px}
+.st-img-btns label,.st-img-btns button{font:700 11px inherit;font-family:inherit;border:1px solid #D5D1C8;background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer}
+.st-mods{display:flex;flex-direction:column}
+.st-mod{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #EFEDE8;font-size:14px}
+.st-mod:last-child{border-bottom:0}.st-mod small{color:#D4451F;font-weight:700;font-size:12px;width:22px}.st-mod b{flex:1;font-weight:700}
+.st-on{background:#E3F3EC;color:#0B6E52;border-radius:6px;font-size:11.5px;font-weight:800;padding:3px 10px}
+.st-off{color:#9B998F;font-size:12px}
+.st-add{border:1px solid #D5D1C8;background:#fff;border-radius:8px;padding:5px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer}
+.st-add:hover{border-color:#141414}
+.st-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.st-pills{display:flex;gap:8px;flex-wrap:wrap}
+.st-pills button{border:1px solid #E6E3DC;background:#fff;border-radius:999px;padding:8px 16px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.st-pills button.on{background:#141414;color:#fff;border-color:#141414}
+.st-table{width:100%;border-collapse:collapse;font-size:13px}
+.st-table th{text-align:left;color:#7A786F;font-weight:600;font-size:12px;padding:8px 8px;border-bottom:1px solid #E6E3DC}
+.st-table td{padding:11px 8px;border-bottom:1px solid #F0EEE8}
+.sx-row{cursor:pointer}.sx-row:hover td{background:#FAF9F6}.sx-row.sel td{background:#F4F3EF}
+.st-table.mx td:not(:first-child),.st-table.mx th:not(:first-child){text-align:center;width:64px}
+.st-badge{display:inline-block;border-radius:6px;font-size:11.5px;font-weight:800;padding:2px 10px}
+.st-badge.ok{background:#E3F3EC;color:#0B6E52}.st-badge.off{background:#E8EEFB;color:#2748A8}.st-badge.warn{background:#FBE3DB;color:#B3341A}
+.st-me{margin-left:6px;color:#D4451F;font-size:10.5px;font-weight:800}
+.st-link{background:none;border:0;color:#D4451F;font-weight:700;cursor:pointer;font-family:inherit;padding:0}
+@media (max-width:900px){.st-two,.st-two.users{grid-template-columns:1fr}}
+
+.st-card .utable-wrap{border:0;border-radius:0;background:transparent}
+.st-card .fld,.st-card .form2>*{min-width:0}.st-card .fld input,.st-card .fld select,.st-card .fld textarea{width:100%;box-sizing:border-box;min-width:0}
+.st-table td,.st-table th{white-space:nowrap}

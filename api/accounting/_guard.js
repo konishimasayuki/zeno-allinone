@@ -1,9 +1,9 @@
 // api/accounting/_guard.js ── 会計(accounting)モジュール共通：アクセス制御とキー
-import { getCurrentUser } from "../_lib/core.js";
+import { getCurrentUser, canUse } from "../_lib/core.js";
 
 export async function requireAccounting(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("accounting")) {
+  if (!canUse(me, "accounting", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

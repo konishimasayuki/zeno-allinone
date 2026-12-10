@@ -1,10 +1,10 @@
 // api/_lib/mod.js ── 各モジュール共通：モジュール別アクセス制御と日本時間ユーティリティ
-import { getCurrentUser } from "./core.js";
+import { getCurrentUser, canUse } from "./core.js";
 
 export function guard(moduleId) {
   return async (req, res) => {
     const me = await getCurrentUser(req);
-    if (!me || me.scope !== "company" || !me.effectiveModules.includes(moduleId)) {
+    if (!canUse(me, moduleId, req.method)) {
       res.status(403).json({ ok: false, error: "forbidden" });
       return null;
     }

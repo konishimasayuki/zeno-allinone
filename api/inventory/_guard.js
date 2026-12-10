@@ -1,9 +1,9 @@
 // api/inventory/_guard.js ── 在庫(inventory)モジュール共通：アクセス制御とキー
-import { getCurrentUser } from "../_lib/core.js";
+import { getCurrentUser, canUse } from "../_lib/core.js";
 
 export async function requireInventory(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("inventory")) {
+  if (!canUse(me, "inventory", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

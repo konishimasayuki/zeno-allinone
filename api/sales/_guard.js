@@ -1,10 +1,10 @@
 // api/sales/_guard.js ── 営業(sales)モジュール共通：アクセス制御とキー
-import { getCurrentUser } from "../_lib/core.js";
+import { getCurrentUser, canUse } from "../_lib/core.js";
 
 // sales を使える会社ユーザーだけ許可。tenant(会社コード)を返す。
 export async function requireSales(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("sales")) {
+  if (!canUse(me, "sales", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

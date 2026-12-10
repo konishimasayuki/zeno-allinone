@@ -1,9 +1,9 @@
 // api/pos/_guard.js ── ポスレジ(pos)モジュール共通：アクセス制御とキー
-import { getCurrentUser } from "../_lib/core.js";
+import { getCurrentUser, canUse } from "../_lib/core.js";
 
 export async function requirePos(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("pos")) {
+  if (!canUse(me, "pos", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

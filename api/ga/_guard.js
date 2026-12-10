@@ -1,9 +1,9 @@
 // api/ga/_guard.js ── 総務(ga)モジュール共通：アクセス制御とキー
-import { getCurrentUser } from "../_lib/core.js";
+import { getCurrentUser, canUse } from "../_lib/core.js";
 
 export async function requireGa(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("ga")) {
+  if (!canUse(me, "ga", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

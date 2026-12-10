@@ -34,6 +34,11 @@ export default async function handler(req, res) {
     if (Array.isArray(b.allowedModules)) {
       next.allowedModules = b.allowedModules.filter((m) => (company.enabledModules || []).includes(m));
     }
+    if (Array.isArray(b.editModules) || Array.isArray(b.allowedModules)) {
+      const src = Array.isArray(b.editModules) ? b.editModules : (next.editModules || next.allowedModules || []);
+      next.editModules = src.filter((m) => (next.allowedModules || []).includes(m));
+    }
+    if (typeof b.role === "string") next.role = b.role.slice(0, 20);
     if (typeof b.canManageUsers === "boolean") {
       if (isSelf && !b.canManageUsers) return res.status(400).json({ ok: false, error: "self_admin" });
       next.canManageUsers = b.canManageUsers;

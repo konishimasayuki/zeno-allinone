@@ -1,10 +1,10 @@
 // api/payroll/_guard.js ── 労務(payroll)モジュール共通：アクセス制御・キー・人事台帳参照
-import { getCurrentUser, mgetByIds } from "../_lib/core.js";
+import { getCurrentUser, canUse, mgetByIds } from "../_lib/core.js";
 import { redis } from "../_lib/redis.js";
 
 export async function requirePayroll(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("payroll")) {
+  if (!canUse(me, "payroll", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

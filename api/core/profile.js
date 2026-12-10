@@ -4,7 +4,7 @@
 import { redis } from "../_lib/redis.js";
 import { getCurrentUser, k } from "../_lib/core.js";
 
-const FIELDS = ["companyName", "representative", "postal", "address", "tel", "fax", "email", "invoiceNo", "bankInfo", "note"];
+const FIELDS = ["companyName", "representative", "postal", "address", "tel", "fax", "email", "invoiceNo", "fiscalMonth", "closingPay", "bankInfo", "note"];
 const IMG_MAX = 400 * 1024; // dataURL の上限（約400KB）
 const profileKey = (c) => `zeno:${c}:core:profile`;
 

@@ -107,6 +107,9 @@ export function companyUserView(u, company) {
   const enabled = isDemo ? ALL_MODULES : company.enabledModules || [];
   const allowed = isDemo ? ALL_MODULES : u.allowedModules || [];
   const effective = enabled.filter((m) => allowed.includes(m));
+  // 「編集」できる画面（未設定の既存ユーザーは、見られる画面すべて編集可）。ここに無い画面は閲覧のみ
+  const edit = isDemo ? ALL_MODULES : (Array.isArray(u.editModules) ? u.editModules : allowed);
+  const editModules = effective.filter((m) => edit.includes(m));
   return {
     scope: "company",
     id: u.id,
@@ -116,6 +119,8 @@ export function companyUserView(u, company) {
     enabledModules: enabled,
     allowedModules: allowed,
     effectiveModules: effective,
+    editModules,
+    role: u.role || "",
     canManageUsers: !!u.canManageUsers,
     isActive: u.isActive !== false,
     createdAt: u.createdAt || null,
@@ -128,10 +133,21 @@ export function safeUser(u) {
     id: u.id,
     name: u.name,
     allowedModules: u.allowedModules || [],
+    editModules: Array.isArray(u.editModules) ? u.editModules : (u.allowedModules || []),
+    role: u.role || "",
+    lastLogin: u.lastLogin || null,
     canManageUsers: !!u.canManageUsers,
     isActive: u.isActive !== false,
     createdAt: u.createdAt || null,
   };
+}
+
+// 画面(モジュール)を使えるか。閲覧(GET)は「見る」権限、更新(POST/PUT/DELETE)は「編集」権限が必要
+export function canUse(me, moduleId, method = "GET") {
+  if (!me || me.scope !== "company") return false;
+  if (!me.effectiveModules.includes(moduleId)) return false;
+  if (method === "GET" || method === "HEAD") return true;
+  return (me.editModules || me.effectiveModules).includes(moduleId);
 }
 
 // ---- 複数キーを1往復で取得（N+1回避）----

@@ -19,6 +19,7 @@ function Shell() {
   const visible = MODULES.filter((m) => user.effectiveModules.includes(m.id));
   const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [setTab, setSetTab] = useState("profile");
 
   const cur = MODULES.find((m) => m.id === active) || null;
 
@@ -38,27 +39,35 @@ function Shell() {
 
       <div className="body">
         <nav className={"sidenav" + (menuOpen ? " open" : "")}>
+          <div className="nav-co"><small>会社</small><b>{user.companyName}</b></div>
           <button className={"navitem" + (active === "home" ? " active" : "")} style={{ "--mc": "#D4451F" }} onClick={() => { setActive("home"); setMenuOpen(false); }}>
             <span className="navno">●</span>
             <span className="navlabel">ホーム<small>ダッシュボード</small></span>
           </button>
           {visible.map((m) => (
-            <button
-              key={m.id}
-              className={"navitem" + (m.id === active ? " active" : "")}
-              style={{ "--mc": m.color }}
-              onClick={() => { setActive(m.id); setMenuOpen(false); }}
-            >
-              <span className="navno">{m.no}</span>
-              <span className="navlabel">{m.label}<small>{m.desc}</small></span>
-            </button>
+            <div key={m.id}>
+              <button
+                className={"navitem" + (m.id === active ? " active" : "")}
+                style={{ "--mc": m.color }}
+                onClick={() => { setActive(m.id); setMenuOpen(false); }}
+              >
+                <span className="navno">{m.no}</span>
+                <span className="navlabel">{m.label}<small>{m.desc}</small></span>
+              </button>
+              {m.id === "settings" && active === "settings" && (
+                <div className="subnav">
+                  <button className={setTab === "profile" ? "on" : ""} onClick={() => { setSetTab("profile"); setMenuOpen(false); }}>会社・モジュール設定</button>
+                  <button className={setTab === "users" ? "on" : ""} onClick={() => { setSetTab("users"); setMenuOpen(false); }}>社員アカウント・権限</button>
+                </div>
+              )}
+            </div>
           ))}
           {visible.length === 0 && <p className="nav-empty">表示できる画面がありません</p>}
         </nav>
         {menuOpen && <div className="nav-scrim" onClick={() => setMenuOpen(false)} />}
 
         <main className="content">
-          {active === "home" ? <Home user={user} go={(id) => setActive(id)} /> : <ModuleView moduleId={active} module={cur} />}
+          {active === "home" ? <Home user={user} go={(id) => setActive(id)} /> : <ModuleView moduleId={active} module={cur} setTab={setTab} />}
         </main>
       </div>
     </div>
@@ -81,11 +90,11 @@ function TopbarDate() {
   return <span className="topbar-date">{today}</span>;
 }
 
-function ModuleView({ moduleId, module }) {
+function ModuleView({ moduleId, module, setTab }) {
   const { user } = useAuth();
 
   // 設定はコアが担当
-  if (moduleId === "settings") return <SettingsView user={user} />;
+  if (moduleId === "settings") return <SettingsView user={user} tab={setTab} />;
 
   // 各モジュール（登録済みならそのコンポーネント）
   const Comp = MODULE_COMPONENTS[moduleId];
@@ -104,21 +113,16 @@ function ModuleView({ moduleId, module }) {
   );
 }
 
-// ⑦設定：会社情報 / ユーザー管理
-function SettingsView({ user }) {
-  const [tab, setTab] = useState("profile");
+// ⑦設定：会社情報・モジュール設定 / 社員アカウント・権限（切り替えは左メニューの下位項目）
+function SettingsView({ user, tab }) {
   return (
-    <div className="page">
-      <h2 className="page-h" style={{ color: "#334155" }}>⑦ 設定</h2>
-      <div className="tabs" style={{ marginBottom: 16 }}>
-        <button className={"tab" + (tab === "profile" ? " on" : "")} onClick={() => setTab("profile")}>会社情報</button>
-        <button className={"tab" + (tab === "users" ? " on" : "")} onClick={() => setTab("users")}>ユーザー管理</button>
-      </div>
+    <div className="page st-page">
+      <div className="st-head"><small>設定</small><h2>{tab === "profile" ? "会社情報・モジュール設定" : "社員アカウント・権限"}</h2></div>
       {tab === "profile"
-        ? <CompanyProfile canEdit={!!user.canManageUsers} />
+        ? <CompanyProfile canEdit={!!user.canManageUsers} user={user} />
         : user.canManageUsers
           ? <UsersPage enabledModules={user.enabledModules} />
-          : <p className="muted">ユーザー管理の権限がありません。</p>}
+          : <p className="muted">アカウント管理の権限がありません。</p>}
     </div>
   );
 }

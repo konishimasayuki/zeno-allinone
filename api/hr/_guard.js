@@ -1,9 +1,9 @@
 // api/hr/_guard.js ── 人事(hr)モジュール共通：アクセス制御とキー
-import { getCurrentUser } from "../_lib/core.js";
+import { getCurrentUser, canUse } from "../_lib/core.js";
 
 export async function requireHr(req, res) {
   const me = await getCurrentUser(req);
-  if (!me || me.scope !== "company" || !me.effectiveModules.includes("hr")) {
+  if (!canUse(me, "hr", req.method)) {
     res.status(403).json({ ok: false, error: "forbidden" });
     return null;
   }

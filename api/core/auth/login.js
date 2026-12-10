@@ -5,6 +5,15 @@ import {
 } from "../../_lib/core.js";
 import { lockedMinutes, recordFail, clearLock } from "../../_lib/lockout.js";
 
+// ログイン履歴（会社ごと・新しい順に最大300件）
+async function logLogin(code, id, ok, req) {
+  try {
+    const ua = String(req.headers?.["user-agent"] || "").slice(0, 120);
+    await redis.lpush(`zeno:${code}:core:loginlog`, JSON.stringify({ at: Date.now(), id: String(id).slice(0, 40), ok, ua }));
+    await redis.ltrim(`zeno:${code}:core:loginlog`, 0, 299);
+  } catch {}
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "method" });
 
@@ -18,6 +27,7 @@ export default async function handler(req, res) {
   if (lockedMin > 0) return res.status(429).json({ ok: false, error: "locked", minutes: lockedMin });
 
   const fail = async () => {
+    await logLogin(companyCode, loginId, false, req);
     const f = await recordFail(companyCode, loginId);
     if (f.locked) return res.status(429).json({ ok: false, error: "locked", minutes: f.minutes });
     return res.status(401).json({ ok: false, error: "invalid", remaining: f.remaining });
@@ -59,6 +69,8 @@ export default async function handler(req, res) {
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) return fail();
   await clearLock(companyCode, loginId);
+  await redis.set(k.user(companyCode, loginId), { ...user, lastLogin: Date.now() });
+  await logLogin(companyCode, loginId, true, req);
 
   const token = await createSession("company", companyCode, loginId);
   setSessionCookie(res, token);

@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST") {
-    const { loginId, name, password, allowedModules, canManageUsers } = req.body || {};
+    const { loginId, name, password, allowedModules, editModules, role, canManageUsers } = req.body || {};
     if (!loginId || !password) return res.status(400).json({ ok: false, error: "missing" });
 
     const exists = await redis.get(k.user(code, loginId));
@@ -33,8 +33,11 @@ export default async function handler(req, res) {
     const requested = Array.isArray(allowedModules) ? allowedModules : [];
     const allowed = requested.filter((m) => enabled.includes(m));
 
+    const edit = Array.isArray(editModules) ? editModules.filter((m) => allowed.includes(m)) : allowed;
     const user = {
       id: loginId,
+      role: String(role || "").slice(0, 20),
+      editModules: edit,
       name: name || loginId,
       company: code,
       passwordHash: await hashPassword(password),
