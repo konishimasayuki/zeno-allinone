@@ -27,5 +27,6 @@ export async function createSale(tenant, staff, { mode, method, tendered, items,
   };
   await redis.set(posKey.sale(tenant, id), sale);
   await redis.sadd(posKey.salesDay(tenant, date), id);
+  await redis.incrby(posKey.sum(tenant, date.slice(0, 7)), calc.total);
   return { sale };
 }

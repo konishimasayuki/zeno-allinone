@@ -6,6 +6,7 @@ import UsersPage from "../settings/UsersPage.jsx";
 import CompanyProfile from "../settings/CompanyProfile.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
 import DemoSeeder from "./DemoSeeder.jsx";
+import Home from "./Home.jsx";
 import { MODULE_COMPONENTS } from "../../modules/registry.js";
 
 export default function AppShell() {
@@ -16,7 +17,7 @@ export default function AppShell() {
 function Shell() {
   const { user, logout } = useAuth();
   const visible = MODULES.filter((m) => user.effectiveModules.includes(m.id));
-  const [active, setActive] = useState(visible[0]?.id || null);
+  const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
 
   const cur = MODULES.find((m) => m.id === active) || null;
@@ -26,6 +27,7 @@ function Shell() {
       <header className="topbar">
         <button className="hamburger" onClick={() => setMenuOpen((v) => !v)} aria-label="メニュー">≡</button>
         <span className="topbar-brand"><Logo size={26} /></span>
+        {active === "home" && <span className="topbar-cur" style={{ color: "#141414" }}>ホーム</span>}
         {cur && <span className="topbar-cur" style={{ color: cur.color }}>{cur.no} {cur.label}</span>}
         <div className="topbar-right">
           <TopbarDate />
@@ -36,6 +38,10 @@ function Shell() {
 
       <div className="body">
         <nav className={"sidenav" + (menuOpen ? " open" : "")}>
+          <button className={"navitem" + (active === "home" ? " active" : "")} style={{ "--mc": "#D4451F" }} onClick={() => { setActive("home"); setMenuOpen(false); }}>
+            <span className="navno">●</span>
+            <span className="navlabel">ホーム<small>ダッシュボード</small></span>
+          </button>
           {visible.map((m) => (
             <button
               key={m.id}
@@ -52,7 +58,7 @@ function Shell() {
         {menuOpen && <div className="nav-scrim" onClick={() => setMenuOpen(false)} />}
 
         <main className="content">
-          <ModuleView moduleId={active} module={cur} />
+          {active === "home" ? <Home user={user} go={(id) => setActive(id)} /> : <ModuleView moduleId={active} module={cur} />}
         </main>
       </div>
     </div>

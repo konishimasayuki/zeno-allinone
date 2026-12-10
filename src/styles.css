@@ -1008,3 +1008,38 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .sd-void{background:#FBEAE5;color:#B3341A;border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px;margin-bottom:8px}
 .sd-items{border-top:1px solid #E6E3DC;padding-top:8px;display:flex;flex-direction:column;gap:4px}
 .sd-items div{display:flex;justify-content:space-between;gap:10px}
+
+/* ---- ホーム（ダッシュボード）---- */
+.hm{max-width:1200px;display:flex;flex-direction:column;gap:16px}
+.hm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hm-head small{color:#8A8A86;font-size:11px}.hm-head h2{margin:0;font-size:22px;font-weight:800}
+.hm-card{background:#fff;border:1px solid #E6E3DC;border-radius:16px;padding:18px 20px;text-align:left;font-family:inherit}
+.hm-card header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hm-card header b{font-size:14px}.hm-card header span:not(.hm-badge){font-size:12px;color:#8A8A86}
+.hm-badge{background:#FBE3DB;color:#C2391A;border-radius:999px;font-size:11px;font-weight:800;padding:2px 9px}
+.hm-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.hm-kpi{display:flex;flex-direction:column;gap:4px;cursor:pointer;border:1px solid #E6E3DC}
+.hm-kpi:hover{border-color:#141414}
+.hm-kpi span{font-size:12px;color:#7A786F}.hm-kpi b{font-size:28px;font-weight:800;letter-spacing:-.01em;font-family:Sora,inherit}.hm-kpi b.txt{font-size:26px}
+.hm-kpi em{font-style:normal;font-size:12px;font-weight:700;color:#6B6A63}.hm-kpi em.up{color:#0B6E52}.hm-kpi em.down{color:#B3341A}
+.hm-mid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px}
+.hm-bars{display:flex;align-items:flex-end;gap:14px;height:230px;padding-top:6px}
+.hm-bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.hm-bar>span{font-size:12px;color:#55534C}.hm-bar>span.cur{color:#C2391A;font-weight:800}
+.hm-bar>i{display:block;width:100%;background:#DAD6CD;border-radius:6px 6px 0 0;flex:none;max-height:calc(100% - 44px);min-height:3px}
+.hm-bar>i.cur{background:#C8472A}.hm-bar>small{font-size:12px;color:#7A786F;margin-top:4px}
+.hm-tips{background:#141414;border-color:#141414;color:#fff;display:flex;flex-direction:column;gap:10px}
+.hm-tips.wide{grid-column:1/-1}.hm-tips header{margin:0}.hm-tips header b{color:#fff}
+.hm-tip{background:#222;border:0;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;text-align:left;cursor:pointer;color:#C9C7BF;font:inherit;font-size:13px;line-height:1.55}
+.hm-tip b{color:#fff;font-size:13px}.hm-tip:hover{background:#2B2B2B}.hm-tipnone{color:#9B998F;font-size:13px;margin:0}
+.hm-low{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.hm-line{display:flex;gap:10px;align-items:baseline;font-size:13px;padding:5px 0;line-height:1.5}
+.hm-tag{font-style:normal;font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px;flex:none;background:#E8EEFB;color:#2748A8}
+.hm-tag.red{background:#FBE3DB;color:#B3341A}.hm-tag.amber{background:#FBEFD2;color:#8A5A00}.hm-tag.blue{background:#E8EEFB;color:#2748A8}
+.hm-task{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer}
+.hm-task input{width:17px;height:17px;accent-color:#141414;flex:none}.hm-task span.done{text-decoration:line-through;color:#9B998F}
+.hm-task small{margin-left:auto;color:#8A8A86;font-size:11px;flex:none}.hm-task small.late{color:#B3341A;font-weight:800}
+.hm-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.hm-mods button{border:1px solid #E6E3DC;background:#fff;border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:6px}
+.hm-mods button:hover{border-color:#141414}.hm-mods small{color:#D4451F;font-size:11px;font-weight:700}.hm-mods b{font-size:14px}
+@media (max-width:900px){.hm-kpis{grid-template-columns:repeat(2,1fr)}.hm-mid,.hm-low{grid-template-columns:1fr}.hm-bars{height:190px;gap:8px}}

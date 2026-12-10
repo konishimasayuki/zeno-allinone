@@ -30,5 +30,6 @@ export default async function handler(req, res) {
   }
   const next = { ...sale, voided: { at: Date.now(), by: me.name, reason: String(b.reason || "").trim().slice(0, 60), reopened } };
   await redis.set(posKey.sale(tenant, sale.id), next);
+  await redis.incrby(posKey.sum(tenant, sale.date.slice(0, 7)), -sale.total);
   return res.status(200).json({ ok: true, data: next });
 }

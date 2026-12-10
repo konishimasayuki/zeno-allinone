@@ -25,6 +25,7 @@ export const posKey = {
   order: (t, id) => `zeno:${t}:pos:order:${id}`,
   orderSeq: (t) => `zeno:${t}:pos:seq:order`,
   tableOrders: (t, tableId) => `zeno:${t}:pos:tblorders:${tableId}`, // 会計前のオーダーID（SET）
+  sum: (t, ym) => `zeno:${t}:pos:sum:${ym}`, // 月次売上合計（ダッシュボード用。取消で減算）
   saleSeq: (t, d) => `zeno:${t}:pos:seq:sale:${d}`,
 };
 
