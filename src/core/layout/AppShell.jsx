@@ -2,6 +2,7 @@ import Logo from "../../shared/Logo.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { MODULES } from "../modules.js";
+import { visibleNav, locate, Planned } from "../nav.jsx";
 import UsersPage from "../settings/UsersPage.jsx";
 import CompanyProfile from "../settings/CompanyProfile.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
@@ -20,6 +21,10 @@ function Shell() {
   const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [setTab, setSetTab] = useState("profile");
+  const nav = visibleNav(user.effectiveModules);
+  const [sub, setSub] = useState(null);
+  const open = (gid, sid) => { setActive(gid); setSub(sid); setMenuOpen(false); };
+  const goModule = (mid) => { if (mid === "settings") return setActive("settings"); const l = locate(mid, nav); if (l) open(l.group, l.sub); };
 
   const cur = MODULES.find((m) => m.id === active) || null;
 
@@ -29,7 +34,7 @@ function Shell() {
         <button className="hamburger" onClick={() => setMenuOpen((v) => !v)} aria-label="メニュー">≡</button>
         <span className="topbar-brand"><Logo size={26} /></span>
         {active === "home" && <span className="topbar-cur" style={{ color: "#141414" }}>ホーム</span>}
-        {cur && <span className="topbar-cur" style={{ color: cur.color }}>{cur.no} {cur.label}</span>}
+        {active !== "home" && (() => { const g = nav.find((x) => x.id === active); return g ? <span className="topbar-cur" style={{ color: g.color }}>{g.no} {g.label}</span> : cur ? <span className="topbar-cur" style={{ color: cur.color }}>{cur.no} {cur.label}</span> : null; })()}
         <div className="topbar-right">
           <TopbarDate />
           <span className="topbar-company">{user.companyName}</span>
@@ -40,34 +45,42 @@ function Shell() {
       <div className="body">
         <nav className={"sidenav" + (menuOpen ? " open" : "")}>
           <div className="nav-co"><small>会社</small><b>{user.companyName}</b></div>
-          <button className={"navitem" + (active === "home" ? " active" : "")} style={{ "--mc": "#D4451F" }} onClick={() => { setActive("home"); setMenuOpen(false); }}>
-            <span className="navno">●</span>
-            <span className="navlabel">ホーム<small>ダッシュボード</small></span>
+          <button className={"navitem" + (active === "home" ? " active" : "")} style={{ "--mc": "#D4451F" }} onClick={() => { setActive("home"); setSub(null); setMenuOpen(false); }}>
+            <span className="navno">◎</span>
+            <span className="navlabel">ホーム</span>
           </button>
-          {visible.map((m) => (
-            <div key={m.id}>
-              <button
-                className={"navitem" + (m.id === active ? " active" : "")}
-                style={{ "--mc": m.color }}
-                onClick={() => { setActive(m.id); setMenuOpen(false); }}
-              >
-                <span className="navno">{m.no}</span>
-                <span className="navlabel">{m.label}<small>{m.desc}</small></span>
+          {nav.map((g) => (
+            <div key={g.id}>
+              <button className={"navitem" + (g.id === active ? " active" : "")} style={{ "--mc": g.color }} onClick={() => open(g.id, g.subs[0].id)}>
+                <span className="navno">{g.no}</span>
+                <span className="navlabel">{g.label}</span>
               </button>
-              {m.id === "settings" && active === "settings" && (
+              {g.id === active && (
+                <div className="subnav">
+                  {g.subs.map((x) => <button key={x.id} className={sub === x.id ? "on" : ""} onClick={() => open(g.id, x.id)}>{x.label}</button>)}
+                </div>
+              )}
+            </div>
+          ))}
+          {user.effectiveModules.includes("settings") && (
+            <div>
+              <button className={"navitem" + (active === "settings" ? " active" : "")} style={{ "--mc": "#334155" }} onClick={() => { setActive("settings"); setSub(null); setMenuOpen(false); }}>
+                <span className="navno">⚙</span><span className="navlabel">設定</span>
+              </button>
+              {active === "settings" && (
                 <div className="subnav">
                   <button className={setTab === "profile" ? "on" : ""} onClick={() => { setSetTab("profile"); setMenuOpen(false); }}>会社・モジュール設定</button>
                   <button className={setTab === "users" ? "on" : ""} onClick={() => { setSetTab("users"); setMenuOpen(false); }}>社員アカウント・権限</button>
                 </div>
               )}
             </div>
-          ))}
-          {visible.length === 0 && <p className="nav-empty">表示できる画面がありません</p>}
+          )}
+          {nav.length === 0 && !user.effectiveModules.includes("settings") && <p className="nav-empty">表示できる画面がありません</p>}
         </nav>
         {menuOpen && <div className="nav-scrim" onClick={() => setMenuOpen(false)} />}
 
         <main className="content">
-          {active === "home" ? <Home user={user} go={(id) => setActive(id)} /> : <ModuleView moduleId={active} module={cur} setTab={setTab} />}
+          {active === "home" ? <Home user={user} nav={nav} go={goModule} open={open} /> : active === "settings" ? <ModuleView moduleId="settings" module={cur} setTab={setTab} /> : <NavView nav={nav} gid={active} sid={sub} />}
         </main>
       </div>
     </div>
@@ -88,6 +101,15 @@ function TopbarDate() {
     return () => clearInterval(t);
   }, []);
   return <span className="topbar-date">{today}</span>;
+}
+
+function NavView({ nav, gid, sid }) {
+  const g = nav.find((x) => x.id === gid);
+  const sb = g && (g.subs.find((x) => x.id === sid) || g.subs[0]);
+  if (!sb) return null;
+  if (!sb.Comp) return <Planned group={g} sub={sb} />;
+  const C = sb.Comp;
+  return <C key={g.id + sb.id} />;
 }
 
 function ModuleView({ moduleId, module, setTab }) {

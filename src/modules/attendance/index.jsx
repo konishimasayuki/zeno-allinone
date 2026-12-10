@@ -68,7 +68,7 @@ export default function AttendanceModule() {
 
   return (
     <div className="page ledger">
-      <h2 className="page-h" style={{ color: ACCENT }}>⑩ 勤怠管理</h2>
+      <h2 className="page-h" style={{ color: ACCENT }}>勤怠・打刻</h2>
 
       <div className="punch-card">
         <div>

@@ -40,7 +40,7 @@ export default function TasksModule() {
   return (
     <div className="page ledger">
       <div className="ledger-top">
-        <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>⑪ タスク管理</h2>
+        <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>タスク・日報</h2>
         <button className="btn-primary sm" onClick={() => setEdit({ ...EMPTY, assignee: user.name })}>＋ タスクを追加</button>
       </div>
       <div className="tabs">{people.map((p) => <button key={p} className={"tab" + (who === p ? " on" : "")} onClick={() => setWho(p)}>{p}</button>)}</div>

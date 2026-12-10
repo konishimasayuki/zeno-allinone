@@ -57,7 +57,7 @@ export default function ChatModule() {
 
   return (
     <div className="page chat-page">
-      <h2 className="page-h" style={{ color: ACCENT }}>⑫ 社内チャット</h2>
+      <h2 className="page-h" style={{ color: ACCENT }}>チャット・会議</h2>
       <div className="tabs">{channels.map((c) => <button key={c.id} className={"tab" + (ch === c.id ? " on" : "")} onClick={() => setCh(c.id)}># {c.name}</button>)}</div>
       <div className="chat-box">
         <div className="chat-list">

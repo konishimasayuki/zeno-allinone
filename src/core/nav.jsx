@@ -1,0 +1,138 @@
+// src/core/nav.jsx ── 左メニュー（説明資料のメニュー構成）。01〜08のグループと、その下の画面。
+// module：その画面を使うのに必要な権限（モジュールID）。Comp が無い画面は「準備中」ページ（planned に実装予定の内容）を出す。
+import CustomerLedger from "../modules/sales/CustomerLedger.jsx";
+import DealPipeline from "../modules/sales/DealPipeline.jsx";
+import Campaigns from "../modules/sales/Campaigns.jsx";
+import AiChat from "../modules/sales/AiChat.jsx";
+import DocList from "../modules/quote/DocList.jsx";
+import ItemMaster from "../modules/inventory/ItemMaster.jsx";
+import Stocktake from "../modules/inventory/Stocktake.jsx";
+import Orders from "../modules/inventory/Orders.jsx";
+import Forecast from "../modules/inventory/Forecast.jsx";
+import Movements from "../modules/inventory/Movements.jsx";
+import Expenses from "../modules/accounting/Expenses.jsx";
+import Journal from "../modules/accounting/Journal.jsx";
+import Financial from "../modules/accounting/Financial.jsx";
+import CashFlow from "../modules/accounting/CashFlow.jsx";
+import PayrollSettings from "../modules/payroll/PayrollSettings.jsx";
+import SalaryRun from "../modules/payroll/SalaryRun.jsx";
+import BonusRun from "../modules/payroll/BonusRun.jsx";
+import YearEnd from "../modules/payroll/YearEnd.jsx";
+import Gensen from "../modules/payroll/Gensen.jsx";
+import EmployeeBook from "../modules/hr/EmployeeBook.jsx";
+import ShiftBoard from "../modules/hr/ShiftBoard.jsx";
+import StressCheck from "../modules/hr/StressCheck.jsx";
+import OrgChart from "../modules/hr/OrgChart.jsx";
+import Contracts from "../modules/ga/Contracts.jsx";
+import AssetLedger from "../modules/ga/AssetLedger.jsx";
+import Elearning from "../modules/ga/Elearning.jsx";
+import SupplierLedger from "../modules/ga/SupplierLedger.jsx";
+import Register from "../modules/pos/Register.jsx";
+import OrderBoard from "../modules/pos/OrderBoard.jsx";
+import Tables from "../modules/pos/Tables.jsx";
+import Products from "../modules/pos/Products.jsx";
+import Sales from "../modules/pos/Sales.jsx";
+import Attendance from "../modules/attendance/index.jsx";
+import Tasks from "../modules/tasks/index.jsx";
+import Chat from "../modules/chat/index.jsx";
+
+const noop = () => {};
+const wrap = (C, props = {}) => (p) => <C onBack={noop} {...props} {...p} />;
+
+export const NAV = [
+  { id: "sales", no: "01", label: "営業管理", color: "#1657B0", subs: [
+    { id: "customers", label: "顧客台帳・商談", module: "sales", Comp: wrap(CustomerLedger) },
+    { id: "meishi", label: "名刺管理", module: "sales", planned: ["名刺の写真を読み取り、結果を確認して顧客台帳に登録", "スマートフォンで撮影した名刺を取り込み", "同じ会社・同じ人の重複を検出"] },
+    { id: "deals", label: "商談詳細", module: "sales", Comp: wrap(DealPipeline) },
+    { id: "activity", label: "活動履歴", module: "sales", planned: ["訪問・電話・メール・会議の記録と次のアクションを時系列で管理", "今月の活動件数を種類別・担当者別に集計", "2週間連絡のない顧客を表示してフォローを促す", "活動の記録をCSVで出力"] },
+    { id: "quote", label: "見積書", module: "quote", Comp: wrap(DocList, { type: "quote" }) },
+    { id: "invoice", label: "請求・入金管理", module: "quote", Comp: wrap(DocList, { type: "invoice" }) },
+    { id: "ai", label: "営業AI・売上分析", module: "sales", Comp: wrap(AiChat) },
+    { id: "promo", label: "販促メール", module: "sales", Comp: wrap(Campaigns) },
+  ] },
+  { id: "inventory", no: "02", label: "在庫・供給管理", color: "#9A5A0B", subs: [
+    { id: "items", label: "商品マスタ", module: "inventory", Comp: wrap(ItemMaster) },
+    { id: "stock", label: "在庫・店舗間移動", module: "inventory", planned: ["店舗・倉庫ごとの在庫数と在庫金額を一覧で表示", "店舗間の移動を登録し、出庫と入庫を同時に記録", "バーコード・JANで検索"] },
+    { id: "movement", label: "入出庫", module: "inventory", Comp: wrap(Movements) },
+    { id: "stocktake", label: "棚卸し", module: "inventory", Comp: wrap(Stocktake) },
+    { id: "order", label: "発注・AI需要予測", module: "inventory", Comp: wrap(Orders) },
+    { id: "forecast", label: "AI需要予測", module: "inventory", Comp: wrap(Forecast) },
+    { id: "supplier", label: "仕入先", module: "ga", Comp: wrap(SupplierLedger) },
+  ] },
+  { id: "accounting", no: "03", label: "会計管理", color: "#0B6E52", subs: [
+    { id: "expenses", label: "経費精算", module: "accounting", Comp: wrap(Expenses) },
+    { id: "journal", label: "仕訳帳・固定資産台帳", module: "accounting", Comp: wrap(Journal) },
+    { id: "financial", label: "財務三表", module: "accounting", Comp: wrap(Financial) },
+    { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashFlow) },
+    { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", planned: ["弥生・freee・マネーフォワード形式で仕訳を出力", "他の会計ソフトの仕訳を取り込み"] },
+    { id: "bank", label: "口座・入出金", module: "accounting", planned: ["銀行口座とクレジットカードの明細を取り込み", "請求・買掛金・経費と自動で照合", "照合済み・確認・未照合の状態を一覧で管理"] },
+  ] },
+  { id: "payroll", no: "04", label: "労務管理", color: "#B23A48", subs: [
+    { id: "salary", label: "給与計算", module: "payroll", Comp: wrap(SalaryRun) },
+    { id: "bonus", label: "賞与計算", module: "payroll", Comp: wrap(BonusRun) },
+    { id: "slip", label: "明細Web配信", module: "payroll", planned: ["給与明細を社員のスマートフォンで確認できるよう配信", "配信済み・未読の状況を表示"] },
+    { id: "nencho", label: "年末調整", module: "payroll", Comp: wrap(YearEnd) },
+    { id: "gensen", label: "源泉徴収票", module: "payroll", Comp: wrap(Gensen) },
+    { id: "insurance", label: "社会保険・労働保険", module: "payroll", planned: ["資格取得届・資格喪失届・被扶養者の届出を期限つきで管理", "今月の社会保険料（会社負担）と労災・雇用保険料を表示", "電子申請用のデータを作成"] },
+    { id: "subsidy", label: "助成金診断AI", module: "payroll", planned: ["会社の状況から使える助成金の候補をAIが提示", "申請に必要な書類と期限を案内"] },
+    { id: "overtime", label: "残業・36協定", module: "payroll", planned: ["社員ごとの今月の残業時間を36協定の上限と比べて表示", "月45時間を超える見込みの社員を表示", "36協定の月・年の上限、特別条項、有効期限を登録"] },
+    { id: "psettings", label: "給与設定", module: "payroll", Comp: wrap(PayrollSettings) },
+  ] },
+  { id: "hr", no: "05", label: "人事管理", color: "#6A34A0", subs: [
+    { id: "book", label: "人事台帳", module: "hr", Comp: wrap(EmployeeBook) },
+    { id: "detail", label: "社員詳細", module: "hr", planned: ["社員ごとの基本情報・契約・資格・評価履歴を1画面で確認", "入社手続き中の社員を表示"] },
+    { id: "attendance", label: "勤怠・打刻", module: "attendance", Comp: Attendance },
+    { id: "shift", label: "シフト作成", module: "hr", Comp: wrap(ShiftBoard) },
+    { id: "leave", label: "休暇・各種申請", module: "hr", planned: ["有給・打刻修正・シフト交代・特別休暇の申請を一覧で表示", "申請ごとの承認者に沿って承認", "有給の取得日数と年5日の取得義務の未達者を表示"] },
+    { id: "stress", label: "ストレスチェック", module: "hr", Comp: wrap(StressCheck) },
+    { id: "org", label: "組織図・人事評価", module: "hr", Comp: wrap(OrgChart) },
+  ] },
+  { id: "ga", no: "06", label: "総務管理", color: "#2A6F8E", subs: [
+    { id: "circular", label: "社内回覧", module: "ga", planned: ["回覧文書を作成して社員に配信", "既読・未読の状況を確認し、未読の社員にリマインド"] },
+    { id: "contract", label: "電子契約", module: "ga", Comp: wrap(Contracts) },
+    { id: "license", label: "資格・免許の期限", module: "ga", planned: ["社員の資格・免許の期限を一覧で管理", "期限が近い資格を表示して更新を促す"] },
+    { id: "asset", label: "備品・資産管理", module: "ga", Comp: wrap(AssetLedger) },
+    { id: "elearning", label: "eラーニング", module: "ga", Comp: wrap(Elearning) },
+  ] },
+  { id: "pos", no: "07", label: "POSレジ", color: "#0F766E", subs: [
+    { id: "register", label: "レジ", module: "pos", Comp: wrap(Register) },
+    { id: "orders", label: "テーブルオーダー・厨房", module: "pos", Comp: wrap(OrderBoard) },
+    { id: "tables", label: "テーブル・QR", module: "pos", Comp: wrap(Tables) },
+    { id: "reserve", label: "予約管理", module: "pos", planned: ["電話・Web・SNSからの予約を1つの台帳で管理", "席ごと・時間帯ごとの予約表を表示", "本日の予約数と無断キャンセルの件数を表示"] },
+    { id: "online", label: "オンライン決済", module: "pos", planned: ["事前決済の予約・注文の入金を管理"] },
+    { id: "close", label: "レジ締め・ドロア", module: "pos", planned: ["本日の売上を現金とキャッシュレスに分けて表示", "金種別に現金を数え、帳簿との過不足を記録", "支払方法ごとの内訳を確認し日報を印刷"] },
+    { id: "products", label: "バーコード・メニュー登録", module: "pos", Comp: wrap(Products) },
+    { id: "sales", label: "売上分析", module: "pos", Comp: wrap(Sales) },
+  ] },
+  { id: "work", no: "08", label: "業務支援", color: "#BE185D", subs: [
+    { id: "chat", label: "チャット・会議", module: "chat", Comp: Chat },
+    { id: "minutes", label: "AI議事録", module: "chat", planned: ["会議の音声や文字起こしから、AIが議事録と決定事項を作成", "決定事項からタスクを作成"] },
+    { id: "tasks", label: "タスク・日報", module: "tasks", Comp: Tasks },
+    { id: "calendar", label: "カレンダー", module: "tasks", planned: ["予定とタスクの期限を月・週・日で表示", "今日の予定をホーム画面に表示"] },
+    { id: "assistant", label: "AIアシスタント", module: "chat", planned: ["画面右上の「AIに質問」から、会社のデータをもとに文章で回答", "回答に関連する画面を開くボタンを表示"] },
+    { id: "storage", label: "ストレージ", module: "chat", planned: ["契約書・領収書・帳票を保管して検索", "電子契約の締結済み書類を自動で保管"] },
+  ] },
+];
+
+// 使える（権限のある）グループと画面だけに絞る
+export function visibleNav(effective) {
+  return NAV.map((g) => ({ ...g, subs: g.subs.filter((s) => effective.includes(s.module)) })).filter((g) => g.subs.length > 0);
+}
+// モジュールID（sales, quote, pos…）から、開く先のグループ/画面
+export function locate(moduleId, nav) {
+  for (const g of nav) { const s = g.subs.find((x) => x.module === moduleId); if (s) return { group: g.id, sub: s.id }; }
+  return null;
+}
+
+export function Planned({ group, sub }) {
+  return (
+    <div className="page st-page">
+      <div className="st-head"><small>{group.label}</small><h2>{sub.label}</h2></div>
+      <section className="st-card" style={{ maxWidth: 640 }}>
+        <span className="st-badge off">準備中</span>
+        <h3 style={{ margin: "12px 0 8px" }}>この画面でできるようにする内容</h3>
+        <ul className="plan-list">{(sub.planned || []).map((t, i) => <li key={i}>{t}</li>)}</ul>
+      </section>
+    </div>
+  );
+}

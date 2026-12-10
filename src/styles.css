@@ -878,7 +878,7 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .navitem{color:#D9D9D5;border:0;border-radius:0 8px 8px 0;border-left:3px solid transparent;padding:10px 12px}
 .navitem:hover{background:#222}
 .navitem.active{background:#262626;color:#fff;border-left-color:var(--shu)}
-.navno{display:none}
+.navno{display:inline-block;font-size:12px;font-weight:700;color:#8A8A86;width:26px}.navitem.active .navno{color:#D4451F}
 .navlabel{font-weight:700;font-size:14px}
 .navlabel small{color:#8E8D88;font-size:10.5px}
 .navitem.active .navlabel small{color:#A8A7A2}
@@ -1086,3 +1086,10 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .st-card .utable-wrap{border:0;border-radius:0;background:transparent}
 .st-card .fld,.st-card .form2>*{min-width:0}.st-card .fld input,.st-card .fld select,.st-card .fld textarea{width:100%;box-sizing:border-box;min-width:0}
 .st-table td,.st-table th{white-space:nowrap}
+
+/* ---- 左メニューのグループ構成（説明資料どおり）---- */
+.content .back-btn{display:none}
+.navitem .navlabel{font-size:14px}
+.subnav{padding:2px 0 8px 22px}
+.subnav button{padding:7px 10px;font-size:12.5px}
+.plan-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.6}

@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { MODULES } from "../modules.js";
 
 const yen = (n) => "¥" + Math.round(n || 0).toLocaleString("ja-JP");
 const md = (s) => (s ? `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}` : "");
 
 // ホーム（ダッシュボード）：使えるモジュールの分だけ集計を出す
-export default function Home({ user, go }) {
+export default function Home({ user, nav, go, open }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState(false);
 
@@ -27,7 +26,6 @@ export default function Home({ user, go }) {
   if (err) return <div className="page"><p className="muted">ダッシュボードを読み込めませんでした。</p></div>;
   if (!d) return <div className="page"><p className="muted">読み込み中…</p></div>;
 
-  const mods = MODULES.filter((m) => user.effectiveModules.includes(m.id));
   const max = d.trend ? Math.max(...d.trend.values, 1) : 1;
   const manMax = d.trend ? Math.round(max / 10000) : 0;
   const last = d.trend ? d.trend.values.length - 1 : 0;
@@ -106,8 +104,8 @@ export default function Home({ user, go }) {
       <section className="hm-card">
         <header><b>モジュール</b></header>
         <div className="hm-mods">
-          {mods.map((m, i) => (
-            <button key={m.id} onClick={() => go(m.id)}><small>{String(i + 1).padStart(2, "0")}</small><b>{m.label}</b></button>
+          {nav.map((g) => (
+            <button key={g.id} onClick={() => open(g.id, g.subs[0].id)}><small>{g.no}</small><b>{g.label}</b></button>
           ))}
         </div>
       </section>
