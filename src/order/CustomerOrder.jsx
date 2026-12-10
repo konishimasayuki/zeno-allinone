@@ -2,15 +2,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Logo from "../shared/Logo.jsx";
 import { yen } from "../shared/tax.js";
+import { LANGS, T, initialLang } from "./i18n.js";
 
-const ST = { new: "受付済み", cooking: "調理中", served: "提供済み", cancelled: "取消" };
 const hm = (ms) => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 export default function CustomerOrder({ token }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState("menu");
-  const [cat, setCat] = useState("すべて");
+  const [cat, setCat] = useState("all");
+  const [q, setQ] = useState("");
+  const [lang, setLangState] = useState(initialLang());
+  const [langOpen, setLangOpen] = useState(false);
+  const t = T[lang];
+  const setLang = (l) => { setLangState(l); setLangOpen(false); try { localStorage.setItem("zeno_order_lang", l); } catch {} document.documentElement.lang = l; };
+  // 商品名・カテゴリは選択言語の訳があればそれを、なければ日本語を表示（手動で直した訳がそのまま出る）
+  const pname = (p) => (lang !== "ja" && p.tr?.[lang]?.name) || p.name;
+  const pcat = (p) => (lang !== "ja" && p.tr?.[lang]?.category) || p.category;
+  const hname = (i) => (lang !== "ja" && data.names?.[i.productId]?.[lang]?.name) || i.name;
   const [cart, setCart] = useState({});
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,13 +30,24 @@ export default function CustomerOrder({ token }) {
     try {
       const r = await fetch(`/api/order/${token}`);
       const j = await r.json();
-      if (!j.ok) { setErr(j.error === "invalid_qr" ? "このQRコードは無効です。お店の方にお声がけください。" : "読み込めませんでした。"); return; }
+      if (!j.ok) { setErr(j.error === "invalid_qr" ? "invalid" : "loadFail"); return; }
       setData(j); setErr("");
     } catch { /* 通信エラー時は直前の表示を維持 */ }
   }
   useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, []);
 
-  const cats = useMemo(() => (data ? ["すべて", ...Array.from(new Set(data.products.map((p) => p.category).filter(Boolean)))] : []), [data]);
+  // カテゴリは日本語名をキーにし、表示は選択言語の訳（その言語の訳が付いた最初の商品から取る）
+  const cats = useMemo(() => {
+    if (!data) return [];
+    const m = new Map();
+    for (const p of data.products) if (p.category && !m.has(p.category)) m.set(p.category, p);
+    return [...m.entries()];
+  }, [data]);
+  const visible = useMemo(() => {
+    if (!data) return [];
+    const k = q.normalize("NFKC").trim().toLowerCase();
+    return data.products.filter((p) => (cat === "all" || p.category === cat) && (!k || [p.name, p.tr?.en?.name, p.tr?.ko?.name, p.tr?.zh?.name].some((s) => (s || "").normalize("NFKC").toLowerCase().includes(k))));
+  }, [data, cat, q]);
   const lines = useMemo(() => (data ? data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] })) : []), [data, cart]);
   const count = lines.reduce((a, l) => a + l.qty, 0);
   const sum = lines.reduce((a, l) => a + l.qty * l.price, 0);
@@ -41,55 +61,68 @@ export default function CustomerOrder({ token }) {
     try {
       const r = await fetch(`/api/order/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: lines.map((l) => ({ productId: l.id, qty: l.qty })) }) });
       const j = await r.json();
-      if (!j.ok) { say(j.error === "too_many" ? "注文が多すぎます。少し待ってからお試しください" : "注文できませんでした。もう一度お試しください"); }
-      else { setCart({}); setSheet(false); setTab("history"); say("ご注文を受け付けました"); await load(); }
-    } catch { say("通信に失敗しました。もう一度お試しください"); }
+      if (!j.ok) { say(j.error === "too_many" ? t.tooMany : t.failOrder); }
+      else { setCart({}); setSheet(false); setTab("history"); say(t.okOrder); await load(); }
+    } catch { say(t.netFail); }
     setBusy(false);
   }
 
-  if (err) return <div className="co co-center"><Logo size={40} /><p>{err}</p></div>;
-  if (!data) return <div className="co co-center"><Logo size={40} /><p className="co-muted">読み込み中…</p></div>;
+  if (err) return <div className="co co-center"><Logo size={40} /><p>{T[lang][err]}</p></div>;
+  if (!data) return <div className="co co-center"><Logo size={40} /><p className="co-muted">{t.loading}</p></div>;
 
   return (
     <div className="co">
       <header className="co-head">
         <Logo size={26} text={false} inverse />
         <div><b>{data.shop}</b><span>{data.table.name}</span></div>
+        <div className="co-lang">
+          <button className="co-lang-btn" onClick={() => setLangOpen((v) => !v)} aria-label="Language">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+            {LANGS.find(([l]) => l === lang)[1]} ▾
+          </button>
+          {langOpen && <div className="co-lang-menu">{LANGS.map(([l, n]) => <button key={l} className={l === lang ? "on" : ""} onClick={() => setLang(l)}>{n}</button>)}</div>}
+        </div>
       </header>
       <nav className="co-tabs">
-        <button className={tab === "menu" ? "on" : ""} onClick={() => setTab("menu")}>メニュー</button>
-        <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>注文履歴・お会計{data.orders.length > 0 && <i>{data.orders.length}</i>}</button>
+        <button className={tab === "menu" ? "on" : ""} onClick={() => setTab("menu")}>{t.menu}</button>
+        <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>{t.history}{data.orders.length > 0 && <i>{data.orders.length}</i>}</button>
       </nav>
 
       {tab === "menu" ? (
         <main className="co-main">
-          <div className="co-cats">{cats.map((c) => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c}</button>)}</div>
-          {data.products.filter((p) => cat === "すべて" || p.category === cat).map((p) => (
+          <input className="co-search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="co-cats">
+            <button className={cat === "all" ? "on" : ""} onClick={() => setCat("all")}>{t.all}</button>
+            {cats.map(([c, p]) => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{pcat(p)}</button>)}
+          </div>
+          {visible.map((p) => (
             <div className="co-item" key={p.id}>
-              <div><b>{p.name}</b><span>{yen(p.price)}（税込）</span></div>
+              {p.img ? <img className="co-thumb" src={`/api/order/img?token=${token}&p=${p.id}&v=${p.img}`} alt={pname(p)} loading="lazy" /> : <span className="co-thumb co-nothumb">{pname(p).slice(0, 1)}</span>}
+              <div className="co-item-body"><b>{pname(p)}</b><span>{yen(p.price)}{t.incl}</span></div>
               {cart[p.id] ? (
-                <div className="co-qty"><button onClick={() => dec(p.id)} aria-label="減らす">−</button><b>{cart[p.id]}</b><button onClick={() => add(p.id)} aria-label="増やす">＋</button></div>
+                <div className="co-qty"><button onClick={() => dec(p.id)} aria-label={t.dec}>−</button><b>{cart[p.id]}</b><button onClick={() => add(p.id)} aria-label={t.inc}>＋</button></div>
               ) : (
-                <button className="co-add" onClick={() => add(p.id)}>追加</button>
+                <button className="co-add" onClick={() => add(p.id)}>{t.add}</button>
               )}
             </div>
           ))}
+          {visible.length === 0 && <p className="co-muted">{t.noMatch}</p>}
           <div style={{ height: 96 }} />
         </main>
       ) : (
         <main className="co-main">
           <div className="co-bill">
-            <span>現在のお会計（税込）</span>
+            <span>{t.bill}</span>
             <b>{yen(data.bill.total)}</b>
-            {data.bill.groups.filter((g) => g.base > 0).map((g) => <small key={g.rate}>{g.rate}%対象 {yen(g.gross)}（内消費税 {yen(g.tax)}）</small>)}
-            <em>お支払いはレジでお願いします。</em>
+            {data.bill.groups.filter((g) => g.base > 0).map((g) => <small key={g.rate}>{t.taxOf(g.rate, yen(g.gross), yen(g.tax))}</small>)}
+            <em>{t.payAtReg}</em>
           </div>
-          <h3 className="co-h">注文履歴</h3>
-          {data.orders.length === 0 && <p className="co-muted">まだ注文がありません。</p>}
+          <h3 className="co-h">{t.orders}</h3>
+          {data.orders.length === 0 && <p className="co-muted">{t.none}</p>}
           {data.orders.map((o) => (
             <div className={"co-order st-" + o.status} key={o.id}>
-              <div className="co-ohead"><span>{hm(o.createdAt)}　注文 #{o.no}</span><span className="co-st">{ST[o.status] || o.status}</span></div>
-              {o.items.map((i, n) => <div className="co-line" key={n}><span>{i.name} × {i.qty}</span><span>{yen(i.price * i.qty)}</span></div>)}
+              <div className="co-ohead"><span>{hm(o.createdAt)}　{t.orderNo(o.no)}</span><span className="co-st">{t.st[o.status] || o.status}</span></div>
+              {o.items.map((i, n) => <div className="co-line" key={n}><span>{hname(i)} × {i.qty}</span><span>{yen(i.price * i.qty)}</span></div>)}
             </div>
           ))}
           <div style={{ height: 40 }} />
@@ -98,24 +131,24 @@ export default function CustomerOrder({ token }) {
 
       {tab === "menu" && count > 0 && (
         <button className="co-cartbar" onClick={() => setSheet(true)}>
-          <span>カートを見る（{count}点）</span><b>{yen(sum)}</b>
+          <span>{t.cart(count)}</span><b>{yen(sum)}</b>
         </button>
       )}
 
       {sheet && (
         <div className="co-sheet-back" onClick={() => setSheet(false)}>
           <div className="co-sheet" onClick={(e) => e.stopPropagation()}>
-            <h3>ご注文内容</h3>
+            <h3>{t.orderTitle}</h3>
             {lines.map((l) => (
               <div className="co-line big" key={l.id}>
-                <span>{l.name}</span>
+                <span>{pname(l)}</span>
                 <span className="co-qty"><button onClick={() => dec(l.id)}>−</button><b>{l.qty}</b><button onClick={() => add(l.id)}>＋</button></span>
                 <span>{yen(l.qty * l.price)}</span>
               </div>
             ))}
-            <div className="co-sum"><span>今回の合計（税込）</span><b>{yen(sum)}</b></div>
-            <button className="co-send" disabled={busy || lines.length === 0} onClick={send}>{busy ? "送信中…" : "この内容で注文する"}</button>
-            <button className="co-close" onClick={() => setSheet(false)}>メニューに戻る</button>
+            <div className="co-sum"><span>{t.thisTotal}</span><b>{yen(sum)}</b></div>
+            <button className="co-send" disabled={busy || lines.length === 0} onClick={send}>{busy ? t.sending : t.send}</button>
+            <button className="co-close" onClick={() => setSheet(false)}>{t.back}</button>
           </div>
         </div>
       )}

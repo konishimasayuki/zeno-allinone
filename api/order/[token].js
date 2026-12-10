@@ -28,8 +28,10 @@ export default async function handler(req, res) {
       ok: true,
       shop: profile.companyName || "お店",
       table: { name: table.name },
-      products: prods.map((p) => ({ id: p.id, name: p.name, price: p.price, category: p.category || "" })),
-      orders: orders.reverse().map((o) => ({ id: o.id, no: o.no, createdAt: o.createdAt, status: o.status, items: o.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })) })),
+      products: prods.map((p) => ({ id: p.id, name: p.name, price: p.price, category: p.category || "", img: p.imgV || 0, tr: p.tr || {} })),
+      // 注文履歴の品名を多言語表示するための辞書（商品ID→各言語名）
+      names: Object.fromEntries(prods.map((p) => [p.id, p.tr || {}])),
+      orders: orders.reverse().map((o) => ({ id: o.id, no: o.no, createdAt: o.createdAt, status: o.status, items: o.items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price })) })),
       bill,
     });
   }

@@ -11,6 +11,7 @@ export default function Register({ onBack }) {
   const [mode, setMode] = useState("eatin");
   const [cart, setCart] = useState({}); // productId -> qty
   const [cat, setCat] = useState("すべて");
+  const [q, setQ] = useState("");
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState(null);
 
@@ -56,9 +57,11 @@ export default function Register({ onBack }) {
             <button className={mode === "takeout" ? "on" : ""} onClick={() => setMode("takeout")}>持ち帰り（飲食料品 8%）</button>
           </div>
           <div className="tabs">{cats.map((c) => <button key={c} className={"tab" + (cat === c ? " on" : "")} onClick={() => setCat(c)}>{c}</button>)}</div>
+          <input className="search" style={{ width: "100%", margin: "0 0 10px" }} placeholder="商品を検索" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="prod-grid">
-            {products.filter((p) => cat === "すべて" || p.category === cat).map((p) => (
+            {products.filter((p) => (cat === "すべて" || p.category === cat) && (!q.trim() || p.name.includes(q.trim()))).map((p) => (
               <button key={p.id} className="prod-btn" onClick={() => add(p)}>
+                {p.imgV ? <img className="prod-img" src={`/api/pos/img?p=${p.id}&v=${p.imgV}`} alt="" loading="lazy" /> : null}
                 <span className="prod-name">{p.name}</span>
                 <span className="prod-price">{yen(p.price)}{rateOf(p) === 8 && <em className="r8">8%※</em>}</span>
               </button>

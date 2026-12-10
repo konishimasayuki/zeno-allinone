@@ -12,6 +12,7 @@ export async function requirePos(req, res) {
 
 export const posKey = {
   product: (t, id) => `zeno:${t}:pos:product:${id}`,
+  img: (t, id) => `zeno:${t}:pos:img:${id}`, // 商品画像（data URL）。一覧とは別キーにして一覧を軽く保つ
   products: (t) => `zeno:${t}:pos:products`,
   productSeq: (t) => `zeno:${t}:pos:seq:product`,
   sale: (t, id) => `zeno:${t}:pos:sale:${id}`,

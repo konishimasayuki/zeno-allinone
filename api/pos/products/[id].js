@@ -1,7 +1,7 @@
 // api/pos/products/[id].js ── 商品：更新(PUT) / 削除(DELETE)
 import { redis } from "../../_lib/redis.js";
 import { requirePos, posKey } from "../_guard.js";
-import { cleanProduct } from "./index.js";
+import { cleanProduct, applyExtras } from "./index.js";
 
 export default async function handler(req, res) {
   const ctx = await requirePos(req, res);
@@ -12,12 +12,15 @@ export default async function handler(req, res) {
   if (!cur) return res.status(404).json({ ok: false, error: "not_found" });
 
   if (req.method === "PUT") {
-    const next = { ...cur, ...cleanProduct({ ...cur, ...(req.body || {}) }), updatedAt: Date.now() };
-    await redis.set(posKey.product(tenant, id), next);
-    return res.status(200).json({ ok: true, data: next });
+    const b = req.body || {};
+    const next = { ...cur, ...cleanProduct({ ...cur, ...b }), updatedAt: Date.now() };
+    const x = await applyExtras(tenant, next, b, cur);
+    await redis.set(posKey.product(tenant, id), x.prod);
+    return res.status(200).json({ ok: true, data: x.prod, trError: x.trError });
   }
   if (req.method === "DELETE") {
     await redis.del(posKey.product(tenant, id));
+    await redis.del(posKey.img(tenant, id));
     await redis.srem(posKey.products(tenant), id);
     return res.status(200).json({ ok: true });
   }

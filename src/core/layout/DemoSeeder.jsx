@@ -23,7 +23,7 @@ const STEPS = [
 ];
 
 export default function DemoSeeder({ user, children }) {
-  const need = user.company === "TEST" && !localStorage.getItem("zeno_demo_seeded_v2");
+  const need = user.company === "TEST" && !localStorage.getItem("zeno_demo_seeded_v3");
   const [done, setDone] = useState(!need);
   const [step, setStep] = useState(0);
 
@@ -38,7 +38,7 @@ export default function DemoSeeder({ user, children }) {
         if (!user.effectiveModules.includes(mod)) continue;
         for (const [url, body] of calls) await post(url, body);
       }
-      try { localStorage.setItem("zeno_demo_seeded_v2", "1"); } catch {}
+      try { localStorage.setItem("zeno_demo_seeded_v3", "1"); } catch {}
       setDone(true);
     })();
     return () => { stop = true; };

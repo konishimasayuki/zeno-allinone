@@ -966,3 +966,39 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .co-send{width:100%;border:0;background:#D4451F;color:#fff;border-radius:12px;padding:16px;font:800 17px inherit;font-family:inherit;cursor:pointer}
 .co-send:disabled{opacity:.5}.co-close{width:100%;border:0;background:transparent;color:#6B6A65;padding:14px;font:700 14px inherit;font-family:inherit;cursor:pointer}
 .co-toast{position:fixed;left:50%;transform:translateX(-50%);top:76px;background:#141414;color:#fff;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;z-index:30;white-space:nowrap}
+
+/* ---- 商品マスタ（画像・カテゴリ・多言語） ---- */
+.pm-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.pm-tools .search{flex:1;min-width:220px}
+.pm-file{cursor:pointer;display:inline-flex;align-items:center}
+.pm-msg{background:#FFF5F1;border:1px solid #F3C9BA;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:0 0 10px}
+.pm-cats{flex-wrap:wrap}.pm-cats .tab em{font-style:normal;opacity:.65;margin-left:6px;font-size:12px}
+.pm-group{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:0 12px}
+.pm-group summary{display:flex;justify-content:space-between;padding:12px 2px;cursor:pointer;list-style:none;font-size:15px}
+.pm-group summary span{color:var(--muted);font-size:13px}
+.pm-rows{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.pm-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;cursor:pointer;font-family:inherit;text-align:left;width:100%}
+.pm-row:last-child{border-bottom:0}.pm-row:hover{background:#FAF9F6}
+.pm-row img,.pm-noimg{width:56px;height:42px;border-radius:6px;object-fit:cover;flex:none;background:#F4F3EF}
+.pm-noimg{display:grid;place-items:center;font-size:9px;color:#9B998F}
+.pm-name{display:flex;flex-direction:column;min-width:0;flex:1}.pm-name b{font-size:14.5px}.pm-name small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-tr{font-size:11.5px;color:var(--muted);flex:none}.pm-price{font-weight:800;font-variant-numeric:tabular-nums;flex:none;min-width:64px;text-align:right}
+.pm-edit-top{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.pm-thumb{width:160px;height:120px;border-radius:10px;background:#F4F3EF;overflow:hidden;display:grid;place-items:center;color:#9B998F;font-size:12px;flex:none}.pm-thumb img{width:100%;height:100%;object-fit:cover}
+.pm-thumb-btns{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.pm-lang{display:grid;grid-template-columns:90px 1fr 120px;gap:6px;align-items:center;margin-bottom:6px}
+.pm-lang input{border:1px solid var(--line-2);border-radius:8px;padding:8px;font-size:14px;font-family:inherit;min-width:0;width:100%}
+.pm-lang-h{font-size:13px;font-weight:700}.pm-lang-h em{font-style:normal;margin-left:5px;font-size:10.5px;background:#141414;color:#fff;border-radius:4px;padding:1px 5px}
+@media(max-width:640px){.pm-lang{grid-template-columns:1fr 1fr}.pm-lang-h{grid-column:1/-1}.pm-price{min-width:0}}
+
+/* ---- お客様画面：サムネイル・言語切替・検索 ---- */
+.co-head{position:sticky}.co-lang{margin-left:auto;position:relative}
+.co-lang-btn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid #4A4A47;color:#fff;border-radius:999px;padding:7px 12px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.co-lang-menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:#141414;border-radius:12px;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);overflow:hidden;min-width:140px;z-index:10}
+.co-lang-menu button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:13px 16px;font:700 15px inherit;font-family:inherit;cursor:pointer;border-bottom:1px solid #EFEDE8}
+.co-lang-menu button.on{background:#F4F3EF;color:#D4451F}
+.co-search{width:100%;border:1px solid #D5D1C8;background:#fff;border-radius:12px;padding:12px 14px;font:500 16px inherit;font-family:inherit;margin-bottom:10px}
+.co-item{gap:12px}.co-item-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.co-thumb{width:84px;height:63px;border-radius:10px;object-fit:cover;flex:none;background:#EFEDE8}
+.co-nothumb{display:grid;place-items:center;font-weight:800;font-size:22px;color:#9B998F}
+.co-item div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prod-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#F4F3EF}
