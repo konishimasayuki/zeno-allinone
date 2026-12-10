@@ -49,9 +49,9 @@ export default async function handler(req, res) {
         const cur = merged.get(k);
         if (cur) cur.qty += it.qty; else merged.set(k, { name: it.name, qty: it.qty, price: it.price, rate: it.rate });
       }
-      const r = await createSale(tenant, me.name, { mode: "eatin", method: b.method, tendered: b.tendered, items: [...merged.values()], tableName: t.name });
+      const r = await createSale(tenant, me.name, { mode: "eatin", method: b.method, tendered: b.tendered, items: [...merged.values()], tableName: t.name, extra: { tableId: id, orderIds: orders.map((o) => o.id) } });
       if (r.error) return res.status(400).json({ ok: false, error: r.error });
-      for (const o of orders) await redis.set(posKey.order(tenant, o.id), { ...o, status: "paid", saleNo: r.sale.no });
+      for (const o of orders) await redis.set(posKey.order(tenant, o.id), { ...o, prevStatus: o.status, status: "paid", saleNo: r.sale.no });
       await redis.del(posKey.tableOrders(tenant, id));
       return res.status(200).json({ ok: true, data: r.sale });
     }

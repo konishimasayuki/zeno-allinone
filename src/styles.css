@@ -1002,3 +1002,9 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .co-nothumb{display:grid;place-items:center;font-weight:800;font-size:22px;color:#9B998F}
 .co-item div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .prod-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#F4F3EF}
+
+/* 会計済み・取消 */
+.cust-row.is-void{opacity:.55}.cust-row.is-void .cust-main b,.cust-row.is-void .cust-main span:last-child{text-decoration:line-through}
+.sd-void{background:#FBEAE5;color:#B3341A;border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px;margin-bottom:8px}
+.sd-items{border-top:1px solid #E6E3DC;padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.sd-items div{display:flex;justify-content:space-between;gap:10px}

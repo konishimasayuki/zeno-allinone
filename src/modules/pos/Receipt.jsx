@@ -25,6 +25,7 @@ export default function Receipt({ sale, onClose }) {
         {p.address && <div className="rc-c">{p.address}</div>}
         {p.tel && <div className="rc-c">TEL {p.tel}</div>}
         {p.invoiceNo && <div className="rc-c">登録番号 {p.invoiceNo}</div>}
+        {sale.voided && <div className="rc-c rc-b rc-big">【取消済】</div>}
         <div className="rc-hr" />
         <div className="rc-row"><span>{stamp}</span><span>No.{sale.no}</span></div>
         <div className="rc-row"><span>{sale.mode === "takeout" ? "持ち帰り" : "店内"}{sale.tableName ? `（${sale.tableName}）` : ""}</span><span>担当 {sale.staff}</span></div>

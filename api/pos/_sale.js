@@ -6,7 +6,7 @@ import { posKey, jstDate } from "./_guard.js";
 export const METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
 
 // items: [{ name, qty, price(税込), rate }]  → { error } | { sale }
-export async function createSale(tenant, staff, { mode, method, tendered, items, tableName }) {
+export async function createSale(tenant, staff, { mode, method, tendered, items, tableName, extra }) {
   const calc = calcTax(items, "inclusive", "floor");
   if (!METHODS.includes(method)) method = "現金";
   let given = null, change = 0;
@@ -23,6 +23,7 @@ export async function createSale(tenant, staff, { mode, method, tendered, items,
     id, no: id, date, createdAt: now, mode, method, tendered: given, change,
     items: calc.lines, groups: calc.groups, tax: calc.tax, total: calc.total, staff,
     ...(tableName ? { tableName } : {}),
+    ...(extra || {}),
   };
   await redis.set(posKey.sale(tenant, id), sale);
   await redis.sadd(posKey.salesDay(tenant, date), id);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { yen } from "../../shared/tax.js";
 import Receipt from "./Receipt.jsx";
+import SaleDetail from "./SaleDetail.jsx";
 
 const ST = { new: ["受付", "#D4451F"], cooking: ["調理中", "#B7791F"], served: ["提供済み", "#0B6E52"], cancelled: ["取消", "#8A8A86"] };
 const NEXT = { new: ["cooking", "調理中にする"], cooking: ["served", "提供済みにする"] };
@@ -20,6 +21,10 @@ export default function OrderBoard({ onBack }) {
   const [paying, setPaying] = useState(null);
   const [done, setDone] = useState(null);
   const [sound, setSound] = useState(true);
+  const [tab, setTab] = useState("open"); // open=注文中 / paid=会計済み
+  const [date, setDate] = useState(() => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10));
+  const [paid, setPaid] = useState([]);
+  const [show, setShow] = useState(null);
   const lastNew = useRef(null);
 
   async function load() {
@@ -32,6 +37,14 @@ export default function OrderBoard({ onBack }) {
     lastNew.current = n;
   }
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [sound]);
+
+  // 会計済み（テーブル会計の売上）。取消・会計ミスの確認用
+  async function loadPaid() {
+    const r = await fetch(`/api/pos/sales?date=${date}`, { credentials: "include" });
+    const j = await r.json();
+    setPaid(j.ok ? j.data.filter((s) => s.tableId) : []);
+  }
+  useEffect(() => { if (tab === "paid") loadPaid(); }, [tab, date]);
 
   async function setStatus(o, status) {
     await fetch(`/api/pos/orders/${o.id}`, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
@@ -48,6 +61,32 @@ export default function OrderBoard({ onBack }) {
         <h2 className="page-h" style={{ margin: 0 }}>オーダー受付</h2>
         <label className="chk" style={{ margin: "0 0 0 auto" }}><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> 新着音</label>
       </div>
+      <div className="tabs" style={{ margin: "10px 0" }}>
+        <button className={"tab" + (tab === "open" ? " on" : "")} onClick={() => setTab("open")}>注文中（{active.length}）</button>
+        <button className={"tab" + (tab === "paid" ? " on" : "")} onClick={() => setTab("paid")}>会計済み</button>
+      </div>
+      {tab === "paid" ? (
+        <>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="search" style={{ maxWidth: 170 }} />
+            <span className="muted">会計ミス・取消はタップして処理できます（取り消すと売上から除外されます）</span>
+          </div>
+          <div className="cust-list" style={{ marginTop: 10 }}>
+            {paid.map((s) => (
+              <button key={s.id} className={"cust-row" + (s.voided ? " is-void" : "")} onClick={() => setShow(s)}>
+                <div className="cust-main">
+                  <span className="cust-code">{s.tableName}</span>
+                  <span className="cust-name">{hm(s.createdAt)}　No.{s.no}</span>
+                  <span className="status st-prospect">{s.voided ? "取消済" : s.method}</span>
+                  <span style={{ marginLeft: "auto", fontWeight: 800 }}>{yen(s.total)}</span>
+                </div>
+                <div className="cust-sub">{s.items.map((i) => `${i.name}×${i.qty}`).join("、")}</div>
+              </button>
+            ))}
+            {paid.length === 0 && <p className="muted">この日のテーブル会計はありません。</p>}
+          </div>
+        </>
+      ) : (<>
       <p className="muted">お客様がQRから注文すると、ここに5秒ごとに表示されます。注文中：{active.length}卓 ／ 空席：{idle.length}卓</p>
 
       <div className="ob-grid">
@@ -75,6 +114,8 @@ export default function OrderBoard({ onBack }) {
         {active.length === 0 && <p className="muted">いま注文中のテーブルはありません。</p>}
       </div>
       {idle.length > 0 && <p className="muted" style={{ marginTop: 14 }}>空席：{idle.map((t) => t.name).join("、")}</p>}
+      </>)}
+      {show && <SaleDetail sale={show} onClose={() => setShow(null)} onChanged={() => { setShow(null); loadPaid(); load(); }} />}
 
       {paying && <PayTable table={paying} onClose={() => setPaying(null)} onDone={(s) => { setPaying(null); setDone(s); load(); }} />}
       {done && <Receipt sale={done} onClose={() => setDone(null)} />}
