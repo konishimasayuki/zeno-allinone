@@ -17,7 +17,17 @@ export const posKey = {
   sale: (t, id) => `zeno:${t}:pos:sale:${id}`,
   // 日別の売上ID一覧（SET）。日付は日本時間 YYYY-MM-DD
   salesDay: (t, d) => `zeno:${t}:pos:sales:${d}`,
+  // モバイルオーダー
+  table: (t, id) => `zeno:${t}:pos:table:${id}`,
+  tables: (t) => `zeno:${t}:pos:tables`,
+  tableSeq: (t) => `zeno:${t}:pos:seq:table`,
+  order: (t, id) => `zeno:${t}:pos:order:${id}`,
+  orderSeq: (t) => `zeno:${t}:pos:seq:order`,
+  tableOrders: (t, tableId) => `zeno:${t}:pos:tblorders:${tableId}`, // 会計前のオーダーID（SET）
   saleSeq: (t, d) => `zeno:${t}:pos:seq:sale:${d}`,
 };
+
+// 客向けURL用のトークン → { tenant, tableId }（テナント共通のキー）
+export const tokenKey = (token) => `zeno:order:token:${token}`;
 
 export const jstDate = (ms = Date.now()) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);

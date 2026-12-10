@@ -16,14 +16,14 @@ const STEPS = [
   ["accounting", ["/api/accounting/accounts", { seed: true }], ["/api/accounting/journal/seed"], ["/api/accounting/expenses/seed"], ["/api/accounting/cashflow/seed"]],
   ["ga", ["/api/ga/assets/seed"], ["/api/ga/contracts/seed"], ["/api/ga/elearning/seed"], ["/api/ga/suppliers/seed"]],
   ["quote", ["/api/quote/seed"]],
-  ["pos", ["/api/pos/products/seed"]],
+  ["pos", ["/api/pos/products/seed"], ["/api/pos/tables/seed"]],
   ["attendance", ["/api/attendance/seed"]],
   ["tasks", ["/api/tasks/seed"]],
   ["chat", ["/api/chat/seed"]],
 ];
 
 export default function DemoSeeder({ user, children }) {
-  const need = user.company === "TEST" && !localStorage.getItem("zeno_demo_seeded_v1");
+  const need = user.company === "TEST" && !localStorage.getItem("zeno_demo_seeded_v2");
   const [done, setDone] = useState(!need);
   const [step, setStep] = useState(0);
 
@@ -38,7 +38,7 @@ export default function DemoSeeder({ user, children }) {
         if (!user.effectiveModules.includes(mod)) continue;
         for (const [url, body] of calls) await post(url, body);
       }
-      try { localStorage.setItem("zeno_demo_seeded_v1", "1"); } catch {}
+      try { localStorage.setItem("zeno_demo_seeded_v2", "1"); } catch {}
       setDone(true);
     })();
     return () => { stop = true; };

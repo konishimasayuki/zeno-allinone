@@ -2,10 +2,9 @@
 // 会計時にサーバー側で単価・税率を確定して再計算する（クライアントの金額は信用しない）。
 import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
-import { calcTax } from "../../_lib/tax.js";
 import { requirePos, posKey, jstDate } from "../_guard.js";
+import { createSale, METHODS } from "../_sale.js";
 
-const METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
 
 export default async function handler(req, res) {
   const ctx = await requirePos(req, res);
@@ -38,26 +37,10 @@ export default async function handler(req, res) {
       const rate = p.isFood && mode === "takeout" ? 8 : 10;
       items.push({ name: p.name, qty, price: p.price, rate });
     }
-    const calc = calcTax(items, "inclusive", "floor");
 
-    let tendered = null, change = 0;
-    if (method === "現金") {
-      tendered = Math.round(Number(b.tendered));
-      if (!Number.isFinite(tendered) || tendered < calc.total) return res.status(400).json({ ok: false, error: "short_cash" });
-      change = tendered - calc.total;
-    }
-
-    const now = Date.now();
-    const date = jstDate(now);
-    const seq = await redis.incr(posKey.saleSeq(tenant, date));
-    const id = `${date.replace(/-/g, "")}-${String(seq).padStart(4, "0")}`;
-    const sale = {
-      id, no: id, date, createdAt: now, mode, method, tendered, change,
-      items: calc.lines, groups: calc.groups, tax: calc.tax, total: calc.total,
-      staff: me.name,
-    };
-    await redis.set(posKey.sale(tenant, id), sale);
-    await redis.sadd(posKey.salesDay(tenant, date), id);
+    const r = await createSale(tenant, me.name, { mode, method, tendered: b.tendered, items });
+    if (r.error) return res.status(400).json({ ok: false, error: r.error });
+    const sale = r.sale;
     return res.status(200).json({ ok: true, data: sale });
   }
 

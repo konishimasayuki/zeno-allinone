@@ -27,7 +27,7 @@ export default function Receipt({ sale, onClose }) {
         {p.invoiceNo && <div className="rc-c">登録番号 {p.invoiceNo}</div>}
         <div className="rc-hr" />
         <div className="rc-row"><span>{stamp}</span><span>No.{sale.no}</span></div>
-        <div className="rc-row"><span>{sale.mode === "takeout" ? "持ち帰り" : "店内"}</span><span>担当 {sale.staff}</span></div>
+        <div className="rc-row"><span>{sale.mode === "takeout" ? "持ち帰り" : "店内"}{sale.tableName ? `（${sale.tableName}）` : ""}</span><span>担当 {sale.staff}</span></div>
         <div className="rc-hr" />
         {sale.items.map((it, i) => (
           <div key={i}>
