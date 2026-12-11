@@ -5,60 +5,89 @@ const ACCENT = "#9A5A0B";
 const yen = (n) => "¥" + (Number(n) || 0).toLocaleString();
 const STATUS_CLASS = { "発注準備": "draft", "発注済": "prospect", "入荷済": "active", "キャンセル": "dormant" };
 
-export default function Orders({ onBack }) {
+const STATUS_LABEL = { "発注準備": "下書き", "発注済": "入荷待ち", "入荷済": "入荷済み", "キャンセル": "キャンセル" };
+const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+
+export default function Orders() {
   const [list, setList] = useState([]);
+  const [fc, setFc] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("すべて");
+  const [tab, setTab] = useState("発注の提案");
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  async function fetchList() {
-    const r = await fetch("/api/inventory/orders", { credentials: "include" });
-    const j = await r.json();
-    return j.ok ? j.data : [];
+  async function fetchAll() {
+    const [o, f] = await Promise.all([call("/api/inventory/orders", "GET"), call("/api/inventory/forecast?ai=0", "GET")]);
+    if (o.ok) setList(o.data);
+    if (f.ok) setFc(f.data);
   }
-  async function init() { setLoading(true); setList(await fetchList()); setLoading(false); }
+  async function init() { setLoading(true); await fetchAll(); setLoading(false); }
   useEffect(() => { init(); }, []);
 
-  const tabs = ["すべて", "発注準備", "発注済", "入荷済"];
-  const filtered = useMemo(() => tab === "すべて" ? list : list.filter((o) => o.status === tab), [list, tab]);
+  const tabs = ["発注の提案", "発注書", "入荷待ち"];
+  const proposals = useMemo(() => (fc ? fc.rows.filter((r) => r.recommend > 0) : []), [fc]);
+  const shownOrders = useMemo(() => (tab === "入荷待ち" ? list.filter((o) => o.status === "発注済") : list), [list, tab]);
+  const waiting = list.filter((o) => o.status === "発注済").length;
+
+  async function createFromProposals() {
+    setBusy(true);
+    const by = {};
+    for (const r of proposals) (by[r.supplier || "（仕入先未設定）"] = by[r.supplier || "（仕入先未設定）"] || []).push({ itemId: r.id, code: r.code, name: r.name, qty: r.recommend, cost: r.cost });
+    for (const [supplier, lines] of Object.entries(by)) await call("/api/inventory/orders", "POST", { supplier, lines });
+    setBusy(false); setMsg(`${Object.keys(by).length}社分の発注書を下書きで作成しました。内容を確認して仕入先に送ってください。`); setTab("発注書"); fetchAll();
+  }
 
   if (creating) return <OrderEditor onBack={() => { setCreating(false); init(); }} />;
   if (openId) return <OrderDetail id={openId} onBack={() => { setOpenId(null); init(); }} />;
 
+  const w = fc?.weekly;
+  const max = w ? Math.max(1, ...w.values) : 1;
+  const today = (new Date(Date.now() + 9 * 3600000).getUTCDay() + 6) % 7;
   return (
     <div className="page ledger">
       <div className="ledger-top">
-        <button className="back-btn" onClick={onBack}>← 在庫・供給管理</button>
-        <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>発注管理</h2>
-        <button className="btn-primary sm" style={{ background: ACCENT }} onClick={() => setCreating(true)}>＋ 発注を作成</button>
+        <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>発注・AI需要予測</h2>
+        <button className="btn-primary sm" style={{ background: "#16202e" }} onClick={() => setCreating(true)}>発注書を作成</button>
       </div>
-
-      {loading ? <p className="muted">読み込み中…</p> : list.length === 0 ? (
-        <div className="placeholder" style={{ borderColor: ACCENT }}>
-          <p><b>発注がまだありません。</b></p>
-          <p className="muted">「AI需要予測」から推奨品をまとめて発注、または「＋ 発注を作成」で手動作成できます。</p>
-        </div>
-      ) : (
+      {msg && <div className="sl-warn" style={{ background: "#E6F4F1", color: "#0F766E" }}>{msg}</div>}
+      <div className="tabs">{tabs.map((t) => <button key={t} className={"tab" + (tab === t ? " on" : "")} style={tab === t ? { background: ACCENT, borderColor: ACCENT } : undefined} onClick={() => setTab(t)}>{t}{t === "入荷待ち" && waiting > 0 ? `（${waiting}）` : ""}</button>)}</div>
+      {loading ? <p className="muted">読み込み中…</p> : (
         <>
-          <div className="tabs">
-            {tabs.map((t) => (
-              <button key={t} className={"tab" + (tab === t ? " on" : "")} onClick={() => setTab(t)}
-                style={tab === t ? { background: ACCENT, borderColor: ACCENT } : undefined}>{t}</button>
-            ))}
+          <div className="sl-grid2" style={{ gridTemplateColumns: "minmax(0,1.7fr) minmax(0,1fr)" }}>
+            <div className="sl-card"><div className="sl-card-h"><h4>曜日ごとの販売予測（全商品の点数）</h4><span className="muted" style={{ fontSize: 12 }}>{w?.basedOn ? "直近4週間の平均" : "販売実績がまだありません"}</span></div>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 150, padding: "8px 4px 0" }}>
+                {(w?.labels || []).map((l, i) => (
+                  <div key={l} style={{ flex: 1, textAlign: "center" }}>
+                    <div style={{ fontSize: 11 }}>{w.values[i]}</div>
+                    <div style={{ height: Math.max(4, (w.values[i] / max) * 110), background: i === today ? "#D4451F" : "#D8D3C8", borderRadius: 4 }} />
+                    <div style={{ fontSize: 11, marginTop: 4 }}>{l}</div>
+                  </div>))}
+              </div></div>
+            <div className="sl-card" style={{ background: "#16202e", color: "#fff" }}>
+              <h4 style={{ color: "#fff" }}>AIの発注提案</h4>
+              {proposals.length === 0 ? <p style={{ fontSize: 13, opacity: 0.8 }}>いま発注が必要な商品はありません。</p> : proposals.slice(0, 4).map((r) => (
+                <p key={r.id} style={{ display: "flex", justifyContent: "space-between", margin: "6px 0", fontSize: 13 }}><span>{r.name}</span><b>{r.recommend}{r.unit || ""}／{yen(r.recommend * r.cost)}</b></p>))}
+              <p style={{ fontSize: 11.5, opacity: 0.7 }}>{fc?.weekly?.basedOn ? "直近4週間のレジの販売実績と現在庫から計算しています。" : "販売実績がないため、現在庫と発注点から計算しています。"}</p>
+              <button className="btn-primary" style={{ background: "#D4451F", width: "100%" }} disabled={busy || proposals.length === 0} onClick={createFromProposals}>この内容で発注書を作成（{proposals.length}品目）</button>
+            </div>
           </div>
-          <div className="cust-list">
-            {filtered.map((o) => (
-              <button key={o.id} className="cust-row" onClick={() => setOpenId(o.id)}>
-                <div className="cust-main">
-                  <span className="cust-code">{o.code}</span>
-                  <span className="cust-name">{o.supplier}</span>
-                  <span className={"status st-" + (STATUS_CLASS[o.status] || "prospect")}>{o.status}</span>
-                </div>
-                <div className="cust-sub">{o.lines.length}品目　{yen(o.total)}　{new Date(o.createdAt).toLocaleDateString("ja-JP")}</div>
-              </button>
-            ))}
-          </div>
+          {tab !== "発注の提案" && (
+            <div className="sl-card"><h4>発注書の一覧</h4>
+              <div className="sl-scroll"><table className="sl-tbl"><thead><tr><th>発注番号</th><th>仕入先</th><th>発注日</th><th>納品予定</th><th>金額</th><th>送信方法</th><th>状態</th></tr></thead>
+                <tbody>{shownOrders.map((o) => (
+                  <tr key={o.id} onClick={() => setOpenId(o.id)} style={{ cursor: "pointer" }}><td>{o.code}</td><td><b>{o.supplier}</b></td><td>{new Date(o.createdAt).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })}</td><td>{o.expectedDate ? o.expectedDate.slice(5).replace("-", "/") : "—"}</td><td>{yen(o.total)}</td><td>{o.method || "—"}</td>
+                    <td><span className={"status st-" + (STATUS_CLASS[o.status] || "prospect")}>{STATUS_LABEL[o.status] || o.status}</span></td></tr>))}
+                  {shownOrders.length === 0 && <tr><td colSpan={7} className="muted">発注書はありません。</td></tr>}</tbody></table></div></div>
+          )}
+          {tab === "発注の提案" && (
+            <div className="sl-card"><h4>発注が必要な商品</h4>
+              <div className="sl-scroll"><table className="sl-tbl"><thead><tr><th>商品</th><th>仕入先</th><th>現在庫</th><th>発注点</th><th>残り日数</th><th>提案数量</th><th>状態</th></tr></thead>
+                <tbody>{proposals.map((r) => (
+                  <tr key={r.id}><td><b>{r.name}</b></td><td>{r.supplier || "—"}</td><td>{Math.round(r.stock * 10) / 10}</td><td>{r.reorderPoint}</td><td>{r.daysLeft >= 999 ? "—" : r.daysLeft + "日"}</td><td><b>{r.recommend}</b></td><td><span className={"status st-" + (r.risk === "欠品危険" ? "overdue" : r.risk === "要注意" ? "partial" : "active")}>{r.risk}</span></td></tr>))}
+                  {proposals.length === 0 && <tr><td colSpan={7} className="muted">提案はありません。</td></tr>}</tbody></table></div></div>
+          )}
         </>
       )}
     </div>
@@ -130,6 +159,8 @@ function OrderDetail({ id, onBack }) {
   const [o, setO] = useState(null);
   const [busy, setBusy] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [method, setMethod] = useState("メール");
+  const [expected, setExpected] = useState(() => new Date(Date.now() + 9 * 3600000 + 3 * 86400000).toISOString().slice(0, 10));
   async function load() {
     const r = await fetch(`/api/inventory/orders/${id}`, { credentials: "include" });
     const j = await r.json();
@@ -138,10 +169,10 @@ function OrderDetail({ id, onBack }) {
   useEffect(() => { load(); }, []);
   if (!o) return <div className="page"><p className="muted">読み込み中…</p></div>;
 
-  async function transition(status, msg) {
+  async function transition(status, msg, extra = {}) {
     if (msg && !confirm(msg)) return;
     setBusy(true);
-    await fetch(`/api/inventory/orders/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ status }) });
+    await fetch(`/api/inventory/orders/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ status, ...extra }) });
     setBusy(false); load();
   }
   async function remove() {
@@ -156,7 +187,7 @@ function OrderDetail({ id, onBack }) {
       <div className="ledger-top">
         <button className="back-btn" onClick={onBack}>← 一覧</button>
         <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>{o.code}</h2>
-        <span className={"status st-" + (STATUS_CLASS[o.status] || "prospect")} style={{ marginLeft: "auto" }}>{o.status}</span>
+        <span className={"status st-" + (STATUS_CLASS[o.status] || "prospect")} style={{ marginLeft: "auto" }}>{STATUS_LABEL[o.status] || o.status}</span>
         <button className="btn-primary sm" style={{ background: ACCENT }} onClick={() => setPrinting(true)}>PDF出力</button>
       </div>
       {printing && (() => {
@@ -189,7 +220,7 @@ function OrderDetail({ id, onBack }) {
           </PrintDoc>
         );
       })()}
-      <div className="cust-sub" style={{ marginBottom: 12 }}>仕入先: <b>{o.supplier}</b>　合計 <b>{yen(o.total)}</b></div>
+      <div className="cust-sub" style={{ marginBottom: 12 }}>{o.status === "発注準備" && <a className="btn-ghost sm" style={{ textDecoration: "none", float: "right" }} href={`mailto:?subject=${encodeURIComponent(`【発注】${o.code}`)}&body=${encodeURIComponent(`${o.supplier} 御中\n\n下記のとおり発注いたします。\n\n${o.lines.map((l) => `${l.name} ×${l.qty}`).join("\n")}\n\n合計 ${yen(o.total)}（税別）`)}`}>メール文を作る</a>}仕入先: <b>{o.supplier}</b>{o.method && <>　送信：{o.method}</>}{o.expectedDate && <>　納品予定：{o.expectedDate}</>}　合計 <b>{yen(o.total)}</b></div>
 
       <div className="exp-detail-list">
         {o.lines.map((l, i) => (
@@ -211,12 +242,14 @@ function OrderDetail({ id, onBack }) {
         {o.status === "発注準備" && <button className="btn-ghost danger" disabled={busy} onClick={remove}>削除</button>}
         <span style={{ flex: 1 }} />
         {o.status === "発注準備" && <>
+          <select value={method} onChange={(e) => setMethod(e.target.value)}>{["メール", "FAX", "電話", "その他"].map((m) => <option key={m}>{m}</option>)}</select>
+          <label style={{ fontSize: 12 }}>納品予定 <input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></label>
           <button className="btn-ghost" disabled={busy} onClick={() => transition("キャンセル", "この発注をキャンセルしますか？")}>キャンセル</button>
-          <button className="btn-primary" style={{ background: ACCENT }} disabled={busy} onClick={() => transition("発注済", "仕入先へ発注を確定します。よろしいですか？")}>発注確定</button>
+          <button className="btn-primary" style={{ background: ACCENT }} disabled={busy} onClick={() => transition("発注済", `仕入先へ発注を確定します（送信方法：${method}）。よろしいですか？`, { method, expectedDate: expected })}>仕入先に送る（発注確定）</button>
         </>}
         {o.status === "発注済" && <button className="btn-primary" style={{ background: "#0B6E52" }} disabled={busy} onClick={() => transition("入荷済", "入荷を登録します。数量が在庫に加算されます。よろしいですか？")}>入荷（在庫反映）</button>}
       </div>
-      {o.status === "入荷済" && <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>入荷済み。数量は理論在庫に反映されました。</p>}
+      {o.status === "入荷済" && <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>入荷済み。数量は在庫・入出庫の履歴・買掛金に反映されました。</p>}
     </div>
   );
 }

@@ -259,7 +259,7 @@ body{
 
 /* 顧客フォーム（2カラム） */
 .modal.wide{max-width:600px}
-.form2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
 .form2 .fld{margin-bottom:12px}
 .form2 .wide-col{grid-column:1 / -1}
 .form2 select,.form2 textarea{
@@ -1164,3 +1164,5 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .pr-step small{font-size:10px}.pr-step b{font-size:13px}.pr-step span{font-size:11px;min-height:14px}
 .pr-step.done{background:#16202e;color:#fff}.pr-step.now{background:#B23A48;color:#fff}
 .ot-bar{height:9px;border-radius:5px;background:#e6e9ef;overflow:hidden;margin-top:3px}.ot-bar i{display:block;height:100%}
+
+.form2 input,.form2 select,.form2 textarea{min-width:0;max-width:100%;box-sizing:border-box}

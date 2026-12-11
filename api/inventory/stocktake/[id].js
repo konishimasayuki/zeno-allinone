@@ -1,11 +1,12 @@
 // api/inventory/stocktake/[id].js ── 棚卸：取得(GET) / カウント保存・確定(PUT) / 削除(DELETE)
 import { redis } from "../../_lib/redis.js";
+import { getLocs, moveStock } from "../_lib.js";
 import { requireInventory, invKey } from "../_guard.js";
 
 export default async function handler(req, res) {
   const ctx = await requireInventory(req, res);
   if (!ctx) return;
-  const { tenant } = ctx;
+  const { tenant, me } = ctx;
   const { id } = req.query;
 
   const cur = await redis.get(invKey.count(tenant, id));
@@ -28,14 +29,15 @@ export default async function handler(req, res) {
 
     // 確定：差異を在庫(理論在庫)に反映し、商品マスタを更新
     if (body.finalize === true) {
+      const locs = await getLocs(tenant);
+      const loc = locs.includes(cur.loc) ? cur.loc : locs[0];
       for (const l of cur.lines) {
         if (l.counted === null) continue; // 未カウントは触らない
         const item = await redis.get(invKey.item(tenant, l.itemId));
-        if (item) {
-          item.theoreticalStock = l.counted; // 実地数で上書き
-          item.updatedAt = Date.now();
-          await redis.set(invKey.item(tenant, l.itemId), item);
-        }
+        if (!item) continue;
+        const have = (item.stocks ? item.stocks[loc] : item.theoreticalStock) || 0;
+        const diff = l.counted - have;           // 棚卸後に動いた分も含め、実地数に合わせる
+        if (diff !== 0) await moveStock(tenant, item, locs, loc, diff, diff > 0 ? "count_in" : "count_out", { by: me.name, ref: cur.code, note: `${cur.name}` });
       }
       cur.status = "確定";
       cur.fixedAt = Date.now();

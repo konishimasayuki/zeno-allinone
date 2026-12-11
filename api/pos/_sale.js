@@ -1,4 +1,5 @@
 // api/pos/_sale.js ── 会計（売上）を確定する共通処理。レジと、テーブル会計（モバイルオーダー）の両方で使う。
+import { deductForSale } from "../inventory/_lib.js";
 import { redis } from "../_lib/redis.js";
 import { calcTax } from "../_lib/tax.js";
 import { posKey, jstDate } from "./_guard.js";
@@ -58,5 +59,7 @@ export async function createSale(tenant, staff, { mode, method, tendered, items,
   await redis.set(posKey.sale(tenant, id), sale);
   await redis.sadd(posKey.salesDay(tenant, date), id);
   await redis.incrby(posKey.sum(tenant, date.slice(0, 7)), calc.total);
+  // 在庫マスタがあれば、販売した商品を在庫から自動で引く（失敗しても会計は止めない）
+  try { const used = await deductForSale(tenant, sale); if (used.length) { sale.invUsed = used; await redis.set(posKey.sale(tenant, id), sale); } } catch (e) { console.error("deductForSale", e); }
   return { sale };
 }

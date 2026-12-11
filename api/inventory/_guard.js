@@ -26,6 +26,9 @@ export const invKey = {
   count: (t, id) => `zeno:${t}:inventory:stocktake:${id}`,
   counts: (t) => `zeno:${t}:inventory:stocktakes`,
   countSeq: (t) => `zeno:${t}:inventory:seq:stocktake`,
+  // 拠点（店舗・倉庫）と買掛金
+  locations: (t) => `zeno:${t}:inventory:locations`,
+  ap: (t) => `zeno:${t}:inventory:ap`,
 };
 
 export function pad4(n) { return String(n).padStart(4, "0"); }

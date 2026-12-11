@@ -4,6 +4,8 @@
 import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requireInventory, invKey } from "../_guard.js";
+import { posKey } from "../../pos/_guard.js";
+import { stocksOf, totalOf, getLocs } from "../_lib.js";
 import { callClaude } from "../../_lib/ai.js";
 
 export const config = { maxDuration: 60 };
@@ -43,8 +45,45 @@ export default async function handler(req, res) {
 
   const ids = await redis.smembers(invKey.items(tenant));
   const items = ids.length ? await mgetByIds(ids, (id) => invKey.item(tenant, id)) : [];
-  const active = items.filter((i) => i.status !== "取扱終了");
-  const rows = aiForecast(active).sort((a, b) => {
+  const active = items.filter((i) => i.status !== "取扱終了" && !i.noStock);
+  const locs = await getLocs(tenant);
+  for (const it of active) it.theoreticalStock = totalOf(stocksOf(it, locs));
+
+  // 直近28日のレジ販売から、商品ごとの使用量と曜日ごとの販売点数を集計
+  const DAYS = 28, usage = {}, wd = [0, 0, 0, 0, 0, 0, 0], wdN = [0, 0, 0, 0, 0, 0, 0];
+  const jst = (ms) => new Date(ms + 9 * 3600000);
+  let salesSeen = 0;
+  for (let d = 1; d <= DAYS; d++) {
+    const date = jst(Date.now() - d * 86400000).toISOString().slice(0, 10);
+    const wk = (jst(Date.now() - d * 86400000).getUTCDay() + 6) % 7; // 月=0
+    wdN[wk]++;
+    const sids = await redis.smembers(posKey.salesDay(tenant, date));
+    const sales = sids.length ? (await mgetByIds(sids, (id) => posKey.sale(tenant, id))).filter((x) => !x.voided) : [];
+    for (const sl of sales) {
+      salesSeen++;
+      for (const l of sl.items || []) {
+        if (!(l.qty > 0) || l.price < 0) continue;
+        wd[wk] += l.qty;
+        for (const it of active) {
+          if (l.name === it.name) usage[it.id] = (usage[it.id] || 0) + l.qty;
+          else if (it.posUse?.[l.name] > 0) usage[it.id] = (usage[it.id] || 0) + l.qty * it.posUse[l.name];
+        }
+      }
+    }
+  }
+  const base = aiForecast(active);
+  for (const r of base) {
+    const u = usage[r.id];
+    if (!(u > 0)) continue;
+    const daily = u / DAYS;
+    r.forecastDemand = Math.max(1, Math.round(daily * 30));
+    r.daysLeft = Math.round(r.stock / daily);
+    r.recommend = Math.max(0, Math.ceil(daily * 21 + r.reorderPoint - r.stock));
+    r.risk = r.stock <= r.reorderPoint ? "欠品危険" : r.daysLeft <= 10 ? "要注意" : "安定";
+    r.byPos = true;
+  }
+  const weekly = { labels: ["月", "火", "水", "木", "金", "土", "日"], values: wd.map((v, i) => (wdN[i] ? Math.round(v / wdN[i]) : 0)), basedOn: salesSeen };
+  const rows = base.sort((a, b) => {
     const order = { "欠品危険": 0, "要注意": 1, "安定": 2 };
     return order[a.risk] - order[b.risk] || b.recommend - a.recommend;
   });
@@ -74,5 +113,5 @@ export default async function handler(req, res) {
     });
     if (r && r.text) aiComment = r.text;
   }
-  return res.status(200).json({ ok: true, data: { rows, summary, aiComment, demo: !aiComment } });
+  return res.status(200).json({ ok: true, data: { rows, summary, aiComment, weekly, demo: !aiComment } });
 }

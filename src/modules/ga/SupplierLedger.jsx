@@ -14,6 +14,16 @@ export default function SupplierLedger({ onBack }) {
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState(null);
   const [isNew, setIsNew] = useState(false);
+  const [ap, setAp] = useState({});
+  async function loadAp() { try { const j = await fetch("/api/inventory/payables", { credentials: "include" }).then((r) => r.json()); if (j.ok) setAp(Object.fromEntries(j.data.map((x) => [x.name, x]))); } catch {} }
+  useEffect(() => { loadAp(); }, []);
+  async function pay(s) {
+    const bal = ap[s.name]?.balance || 0;
+    const v = prompt(`${s.name} への支払額（買掛金残高 ${yen(bal)}）`, String(bal));
+    if (!v) return;
+    const j = await fetch("/api/inventory/payables", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ supplier: s.name, amount: Number(v) }) }).then((r) => r.json());
+    if (j.ok) loadAp(); else alert("支払額が残高を超えているか、正しくありません。");
+  }
 
   async function fetchList() {
     const r = await fetch("/api/ga/suppliers", { credentials: "include" });
@@ -64,26 +74,22 @@ export default function SupplierLedger({ onBack }) {
         </div>
       ) : (
         <>
-          <div className="stat-pills">
-            <span className="pill" style={{ background: ACCENT, color: "#fff", borderColor: ACCENT }}>{list.length}社</span>
-            <span className="pill active">取引中 {list.filter((s) => s.status === "取引中").length}</span>
+          <div className="sl-kpis">
+            <div className="sl-kpi"><span>取引中の仕入先</span><b>{list.filter((s) => s.status === "取引中").length}社</b></div>
+            <div className="sl-kpi"><span>今月の仕入</span><b>{yen(Object.values(ap).reduce((a, x) => a + x.monthPurchase, 0))}</b></div>
+            <div className="sl-kpi"><span>買掛金残高</span><b>{yen(Object.values(ap).reduce((a, x) => a + x.balance, 0))}</b><i>入庫で増え、支払で減ります</i></div>
           </div>
-          <div className="ledger-tools">
+          <div className="ledger-tools" style={{ display: "flex", gap: 8 }}>
             <input className="search" placeholder="仕入先名・カナ・分類・担当で検索" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="cust-list">
-            {filtered.map((s) => (
-              <button key={s.id} className="cust-row" onClick={() => openEdit(s)}>
-                <div className="cust-main">
-                  <span className="cust-code">{s.code}</span>
-                  <span className="cust-name">{s.name}</span>
-                  {s.status !== "取引中" && <span className="status st-dormant">{s.status}</span>}
-                </div>
-                <div className="cust-sub">{s.category}／{term(s)}　掛率 {s.rate}%　与信 {yen(s.creditLimit)}</div>
-              </button>
-            ))}
-            {filtered.length === 0 && <p className="muted">該当なし。</p>}
-          </div>
+          <div className="sl-card"><div className="sl-scroll" style={{ maxHeight: 560 }}><table className="sl-tbl">
+            <thead><tr><th>仕入先</th><th>担当者</th><th>締め・支払い</th><th>今月の仕入</th><th>買掛金残高</th><th></th></tr></thead>
+            <tbody>{filtered.map((s) => (
+              <tr key={s.id} onClick={() => openEdit(s)} style={{ cursor: "pointer" }}>
+                <td><b>{s.name}</b>{s.status !== "取引中" && <span className="status st-dormant" style={{ marginLeft: 6 }}>{s.status}</span>}<br /><span className="muted" style={{ fontSize: 11 }}>{s.code}・{s.category}</span></td>
+                <td>{s.contactPerson || "—"}</td><td>{term(s)}</td><td>{yen(ap[s.name]?.monthPurchase || 0)}</td><td><b>{yen(ap[s.name]?.balance || 0)}</b></td>
+                <td>{(ap[s.name]?.balance || 0) > 0 && <button className="btn-ghost sm" onClick={(e) => { e.stopPropagation(); pay(s); }}>支払を記録</button>}</td></tr>))}
+              {filtered.length === 0 && <tr><td colSpan={6} className="muted">該当なし。</td></tr>}</tbody></table></div></div>
         </>
       )}
 

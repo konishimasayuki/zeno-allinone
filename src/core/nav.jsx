@@ -10,6 +10,7 @@ import Campaigns from "../modules/sales/Campaigns.jsx";
 import AiChat from "../modules/sales/AiChat.jsx";
 import DocList from "../modules/quote/DocList.jsx";
 import ItemMaster from "../modules/inventory/ItemMaster.jsx";
+import StockPage from "../modules/inventory/StockPage.jsx";
 import Stocktake from "../modules/inventory/Stocktake.jsx";
 import Orders from "../modules/inventory/Orders.jsx";
 import Forecast from "../modules/inventory/Forecast.jsx";
@@ -69,7 +70,7 @@ export const NAV = [
   ] },
   { id: "inventory", no: "02", label: "在庫・供給管理", color: "#9A5A0B", subs: [
     { id: "items", label: "商品マスタ", module: "inventory", Comp: wrap(ItemMaster) },
-    { id: "stock", label: "在庫・店舗間移動", module: "inventory", planned: ["店舗・倉庫ごとの在庫数と在庫金額を一覧で表示", "店舗間の移動を登録し、出庫と入庫を同時に記録", "バーコード・JANで検索"] },
+    { id: "stock", label: "在庫・店舗間移動", module: "inventory", Comp: wrap(StockPage) },
     { id: "movement", label: "入出庫", module: "inventory", Comp: wrap(Movements) },
     { id: "stocktake", label: "棚卸し", module: "inventory", Comp: wrap(Stocktake) },
     { id: "order", label: "発注・AI需要予測", module: "inventory", Comp: wrap(Orders) },

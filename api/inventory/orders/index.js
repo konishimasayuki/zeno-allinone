@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       id, code: `PO${pad4(seq)}`,
       supplier: body.supplier || "（仕入先未設定）",
       lines: norm, total,
-      status: "発注準備",
+      status: "発注準備", method: ["メール", "FAX", "電話", "その他"].includes(body.method) ? body.method : "メール", expectedDate: /^\d{4}-\d{2}-\d{2}$/.test(body.expectedDate || "") ? body.expectedDate : "",
       createdBy: me.name,
       note: body.note || "",
       createdAt: Date.now(),

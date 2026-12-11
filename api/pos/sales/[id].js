@@ -2,6 +2,7 @@
 // reopen=true：テーブル会計の場合、注文をテーブルに戻す（会計ミスのやり直し用）。
 // 売上データは消さず「取消済」の印を付けて残す（監査・差し戻しのため）。
 import { redis } from "../../_lib/redis.js";
+import { restoreForSale } from "../../inventory/_lib.js";
 import { requirePos, posKey } from "../_guard.js";
 
 export default async function handler(req, res) {
@@ -31,5 +32,6 @@ export default async function handler(req, res) {
   const next = { ...sale, voided: { at: Date.now(), by: me.name, reason: String(b.reason || "").trim().slice(0, 60), reopened } };
   await redis.set(posKey.sale(tenant, sale.id), next);
   await redis.incrby(posKey.sum(tenant, sale.date.slice(0, 7)), -sale.total);
+  try { await restoreForSale(tenant, sale); } catch (e) { console.error("restoreForSale", e); }
   return res.status(200).json({ ok: true, data: next });
 }
