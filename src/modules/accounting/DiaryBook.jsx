@@ -26,7 +26,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
     if (fy !== "all" && (ym < months[lo - 1] || ym > months[hi - 1])) return false;
     if (code && !j.lines.some((l) => l.accountCode === code)) return false;
     const s = q.trim();
-    if (s && !`${j.description || ""} ${j.dept || ""} ${j.code || ""} ${j.lines.map((l) => l.accountName || name[l.accountCode] || "").join(" ")}`.includes(s)) return false;
+    if (s && !`${j.description || ""} ${j.dept || ""} ${j.code || ""} ${j.lines.map((l) => `${name[l.accountCode] || l.accountName || ""} ${l.subAccount || ""}`).join(" ")}`.includes(s)) return false;
     return true;
   }), [journals, fy, lo, hi, code, q]); // eslint-disable-line
 
@@ -55,7 +55,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
     onChanged();
   }
   const acctCell = (l, j) => (l ? (
-    <td className={`lbl yz-dbl${code && l.accountCode === code ? " hl" : ""}`} onClick={() => dbl(`${j.id}:${l.accountCode}:${l.side}`, () => open(l, j))}>{l.accountName || name[l.accountCode] || l.accountCode}</td>
+    <td className={`lbl yz-dbl${code && l.accountCode === code ? " hl" : ""}`} onClick={() => dbl(`${j.id}:${l.accountCode}:${l.side}`, () => open(l, j))}>{name[l.accountCode] || l.accountName || l.accountCode}{l.subAccount && <small className="yz-subn">{l.subAccount}</small>}</td>
   ) : <td className="lbl" />);
   const amtCell = (l, j) => (l ? (
     <td className={`num yz-dbl${code && l.accountCode === code ? " hl" : ""}`} onClick={() => dbl(`${j.id}:${l.accountCode}:${l.side}`, () => open(l, j))}>{nf(l.amount)}</td>

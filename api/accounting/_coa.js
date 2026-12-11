@@ -44,3 +44,14 @@ export const STANDARD_ACCOUNTS = [
 ];
 
 export const TYPE_LABEL = { asset: "資産", liability: "負債", equity: "純資産", revenue: "収益", expense: "費用" };
+
+// 種別ごとの「区分」（財務三表・試算表の見出し）。先頭が新規追加の初期値
+export const TYPE_SUBS = {
+  asset: ["流動資産", "固定資産", "繰延資産"],
+  liability: ["流動負債", "固定負債"],
+  equity: ["純資産"],
+  revenue: ["売上高", "営業外収益", "特別利益"],
+  expense: ["売上原価", "販管費", "営業外費用", "特別損失"],
+};
+// 損益・資金計算で使っている科目は削除できない（名前の変更はできる）
+export const PROTECTED_CODES = ["101", "102", "111", "112", "113", "205", "211", "301", "302", "401", "501"];

@@ -1295,3 +1295,21 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .yz-export{padding-top:2px;border-top:1px dashed #cfcbc1;padding-top:8px}
 .yz-sel>span{white-space:nowrap}
 .yz-table td.num,.yz-table th.num{min-width:84px}
+.ft-in{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:#fff}
+
+/* ---- 会計設定 ---- */
+.as-form{border:1px solid #9a9a9a;background:#fff;padding:0 0 10px}
+.as-form .yz-dhead{margin-bottom:8px}
+.as-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px;padding:0 10px}
+.as-grid .yz-sel{flex-direction:column;align-items:stretch;gap:3px}
+.as-grid .yz-sel>span{font-size:12px;font-weight:700}
+.as-grid .as-chk{flex-direction:row;align-items:center;grid-column:1/-1}
+.as-form .ye-actions,.as-form>p{padding:0 10px}
+.as-off td{color:#8A8A86}
+.as-badge{margin-left:8px;font-size:10.5px;background:#EDEBE5;border-radius:4px;padding:1px 6px;color:#55534C}
+.as-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.as-card{display:flex;flex-direction:column;gap:4px;border:1px solid #9a9a9a;background:#fff;border-radius:8px;padding:12px 14px;cursor:pointer;font-size:13px}
+.as-card.on{border-color:#E8613A;background:#FFF6EF;box-shadow:inset 0 0 0 1px #E8613A}
+.as-card b{font-size:14.5px}.as-card span{color:#55534C}.as-card input{align-self:flex-start}
+.yz-subn{display:block;font-size:11px;color:#7A786F;font-weight:400}
+.ye-sub{grid-column:1/-1}

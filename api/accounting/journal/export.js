@@ -32,8 +32,12 @@ export default async function handler(req, res) {
   const { format = "yayoi", from, to, account } = req.query || {};
   if (!["yayoi", "freee", "mf"].includes(format)) return res.status(400).json({ ok: false, error: "bad_format" });
 
+  // 科目名は最新の科目設定の名前で出す（名前を変えた科目も古い名前にならない）
+  const accCodes = await redis.smembers(acctKey.accounts(tenant));
+  const nm = {}; for (const a of accCodes.length ? await mgetByIds(accCodes, (c) => acctKey.account(tenant, c)) : []) nm[a.code] = a.name;
   const ids = await redis.smembers(acctKey.journals(tenant));
   let js = ids.length ? await mgetByIds(ids, (id) => acctKey.journal(tenant, id)) : [];
+  js = js.map((j) => ({ ...j, lines: (j.lines || []).map((l) => ({ ...l, accountName: nm[l.accountCode] || l.accountName })) }));
   js = js.filter((j) => (!from || j.date >= from) && (!to || j.date <= to) && (!account || (j.lines || []).some((l) => l.accountCode === account))).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
 
   const rows = []; let no = 0;

@@ -1,3 +1,4 @@
+import FiscalTaxFields, { emptyFiscalTax, fiscalTaxBody, fiscalTaxValid, FISCAL_TAX_ERRORS } from "../shared/FiscalTaxFields.jsx";
 import Logo from "../../shared/Logo.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -113,6 +114,7 @@ function ModulePicker({ mods, toggle }) {
 }
 
 function AddCompany({ onClose, onDone }) {
+  const [ft, setFt] = useState(emptyFiscalTax);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [mods, setMods] = useState(["settings"]);
@@ -133,7 +135,7 @@ function AddCompany({ onClose, onDone }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ code: code.trim(), name, enabledModules: mods, adminId: adminId.trim(), adminPassword }),
+      body: JSON.stringify({ code: code.trim(), name, enabledModules: mods, adminId: adminId.trim(), adminPassword, ...fiscalTaxBody(ft) }),
     });
     const j = await r.json();
     setBusy(false);
@@ -141,7 +143,7 @@ function AddCompany({ onClose, onDone }) {
       setErr(
         j.error === "exists" ? "その会社コードは既に存在します"
         : j.error === "invalid_code" ? "会社コードは英数・ハイフンで2〜20文字（zは不可）"
-        : "登録に失敗しました"
+        : FISCAL_TAX_ERRORS[j.error] || "登録に失敗しました"
       );
       return;
     }
@@ -162,6 +164,8 @@ function AddCompany({ onClose, onDone }) {
           <ModulePicker mods={mods} toggle={toggle} />
         </div>
 
+        <FiscalTaxFields value={ft} onChange={setFt} />
+
         <div className="sub-sep">この会社の初期管理者</div>
         <label className="fld"><span>管理者ID</span>
           <input value={adminId} onChange={(e) => setAdminId(e.target.value)} /></label>
@@ -171,7 +175,7 @@ function AddCompany({ onClose, onDone }) {
         {err && <p className="login-err">{err}</p>}
         <div className="modal-actions">
           <button className="btn-ghost" onClick={onClose}>キャンセル</button>
-          <button className="btn-primary" disabled={busy || !code || !name || !adminId || !adminPassword} onClick={save}>
+          <button className="btn-primary" disabled={busy || !code || !name || !adminId || !adminPassword || !fiscalTaxValid(ft)} onClick={save}>
             {busy ? "作成中…" : "会社を作成"}
           </button>
         </div>

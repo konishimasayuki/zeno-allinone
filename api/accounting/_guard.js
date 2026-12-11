@@ -34,6 +34,9 @@ export const acctKey = {
   btx: (t, id) => `zeno:${t}:accounting:btx:${id}`,
   btxs: (t) => `zeno:${t}:accounting:btxs`,
   btxSeq: (t) => `zeno:${t}:accounting:seq:btx`,
+  // 補助科目（{ 科目コード: [{id,name}] }）と消費税設定
+  subaccounts: (t) => `zeno:${t}:accounting:subaccounts`,
+  tax: (t) => `zeno:${t}:accounting:tax`,
   // 会社の経費精算の設定（ガソリン単価・勘定科目一覧など）
   settings: (t) => `zeno:${t}:accounting:expense_settings`,
 };

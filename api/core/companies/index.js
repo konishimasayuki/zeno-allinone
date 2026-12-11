@@ -3,6 +3,7 @@ import { redis } from "../../_lib/redis.js";
 import {
   getCurrentUser, k, ALL_MODULES, SUPER_CODE, isValidCompanyCode, hashPassword,
 } from "../../_lib/core.js";
+import { parseCompanyAccounting, saveCompanyAccounting } from "../../_lib/acctSettings.js";
 
 export default async function handler(req, res) {
   const me = await getCurrentUser(req);
@@ -38,6 +39,9 @@ export default async function handler(req, res) {
     if (code === SUPER_CODE || !isValidCompanyCode(code)) {
       return res.status(400).json({ ok: false, error: "invalid_code" });
     }
+    // 決算月・消費税設定は必須
+    const acct = parseCompanyAccounting(req.body);
+    if (!acct.ok) return res.status(400).json({ ok: false, error: acct.error });
     const exists = await redis.get(k.company(code));
     if (exists) return res.status(409).json({ ok: false, error: "exists" });
 
@@ -53,6 +57,7 @@ export default async function handler(req, res) {
     };
     await redis.set(k.company(code), company);
     await redis.sadd(k.companies(), code);
+    await saveCompanyAccounting(code, name, acct);
 
     // 初期管理者（会社の全契約機能＋ユーザー管理）
     const admin = {

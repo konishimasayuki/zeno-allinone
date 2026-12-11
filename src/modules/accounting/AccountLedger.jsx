@@ -11,7 +11,7 @@ function computeLedger(acc, journals, accounts, months, lo, hi, startYm) {
     for (const l of j.lines || []) {
       if (l.accountCode !== code) continue;
       const amt = Number(l.amount) || 0;
-      const names = [...new Set(j.lines.filter((x) => x.side !== l.side).map((x) => x.accountName || x.accountCode))];
+      const names = [...new Set(j.lines.filter((x) => x.side !== l.side).map((x) => accounts.find((a) => a.code === x.accountCode)?.name || x.accountName || x.accountCode))];
       ents.push({ j, ym: (j.date || "").slice(0, 7), debit: l.side === "debit" ? amt : 0, credit: l.side === "credit" ? amt : 0, counter: names.length > 1 ? "諸口" : names[0] || "" });
     }
   }

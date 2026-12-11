@@ -18,6 +18,7 @@ import Movements from "../modules/inventory/Movements.jsx";
 import Expenses from "../modules/accounting/Expenses.jsx";
 import LedgerPage from "../modules/accounting/LedgerPage.jsx";
 import JournalIO from "../modules/accounting/JournalIO.jsx";
+import AccountingSettings from "../modules/accounting/AccountingSettings.jsx";
 import Bank from "../modules/accounting/Bank.jsx";
 import Financial from "../modules/accounting/Financial.jsx";
 import CashPage from "../modules/accounting/CashPage.jsx";
@@ -88,6 +89,7 @@ export const NAV = [
     { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashPage) },
     { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", Comp: wrap(JournalIO) },
     { id: "bank", label: "口座・入出金", module: "accounting", Comp: wrap(Bank) },
+    { id: "asettings", label: "会計設定", module: "accounting", Comp: wrap(AccountingSettings) },
   ] },
   { id: "payroll", no: "04", label: "労務管理", color: "#B23A48", subs: [
     { id: "salary", label: "給与計算", module: "payroll", Comp: wrap(SalaryRun) },

@@ -95,7 +95,7 @@ export default function CompanyProfile({ canEdit, user }) {
           {fld({ k: 'invoiceNo', label: '適格請求書の登録番号', ph: 'T1234567890123' })}
           <label className="fld"><span>決算月</span>
             <select value={f.fiscalMonth || ""} onChange={(e) => set("fiscalMonth", e.target.value)} disabled={dis}>
-              <option value="">未設定</option>{MONTHS.map((m) => <option key={m}>{m}</option>)}
+              {!f.fiscalMonth && <option value="">未設定</option>}{MONTHS.map((m) => <option key={m}>{m}</option>)}
             </select>
           </label>
           <label className="fld"><span>締め日・支払日</span>

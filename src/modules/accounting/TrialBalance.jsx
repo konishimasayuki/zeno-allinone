@@ -102,7 +102,7 @@ export default function TrialBalance({ onOpen }) {
         <div className="yz-periods" role="group" aria-label="期間">
           <span className="yz-plabel">期間</span>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((p) => (
-            <button type="button" key={p} className={p === period ? "on" : ""} onClick={() => setPeriod(p)}>{p}</button>
+            <button type="button" key={p} className={p === period ? "on" : ""} title={`第${p}期間（${((data.startMonth + p - 2) % 12) + 1}月）`} onClick={() => setPeriod(p)}>{((data.startMonth + p - 2) % 12) + 1}月</button>
           ))}
         </div>
         <button type="button" className={`yz-btn${mode === "all" ? " on" : ""}`} onClick={() => setMode(mode === "all" ? "month" : "all")}>全期間</button>

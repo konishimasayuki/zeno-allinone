@@ -16,6 +16,8 @@ export default function Journal({ onBack }) {
   const [nav, setNav] = useState({}); // 画面間ジャンプの指定：{ code, fy, from, to, focus }
   const [nonce, setNonce] = useState(0);
   const [startMonth, setStartMonth] = useState(1);
+  const [fiscalSet, setFiscalSet] = useState(true);
+  const [subs, setSubs] = useState({}); // 補助科目 { 科目コード: [{id,name}] }
   const go = (t, patch = {}) => { setNav(patch); setNonce((n) => n + 1); setTab(t); };
   const [journals, setJournals] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -27,7 +29,8 @@ export default function Journal({ onBack }) {
       fetch("/api/accounting/journal", { credentials: "include" }).then((r) => r.json()),
       fetch("/api/accounting/accounts", { credentials: "include" }).then((r) => r.json()),
     ]);
-    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [] };
+    const sb = await fetch("/api/accounting/subaccounts", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
+    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [], subs: sb.ok ? sb.data : {} };
   }
   async function init() {
     setLoading(true);
@@ -40,13 +43,14 @@ export default function Journal({ onBack }) {
       await fetch("/api/accounting/journal/seed", { method: "POST", credentials: "include" });
     }
     d = await fetchAll();
-    setStartMonth(startMonthOf(await loadProfile()));
-    setJournals(d.journals); setAccounts(d.accounts);
+    const prof = await loadProfile();
+    setStartMonth(startMonthOf(prof)); setFiscalSet(!!parseInt(prof?.fiscalMonth, 10));
+    setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs);
     setLoading(false);
   }
   useEffect(() => { init(); }, []);
 
-  if (creating) return <JournalEntry accounts={accounts} onBack={() => { setCreating(false); init(); }} />;
+  if (creating) return <JournalEntry accounts={accounts} subs={subs} onBack={() => { setCreating(false); init(); }} />;
 
   return (
     <div className="page ledger">
@@ -55,6 +59,8 @@ export default function Journal({ onBack }) {
         <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>仕訳日記帳・試算表</h2>
         <button className="btn-primary sm" style={{ background: ACCENT }} onClick={() => setCreating(true)}>＋ 仕訳を入力</button>
       </div>
+
+      {!fiscalSet && <p className="login-err" style={{ margin: "0 0 10px" }}>決算月が未設定のため、12月決算（1月〜12月）として表示しています。設定 → 会社情報で決算月を入れると、期首・期末がその月に変わります。</p>}
 
       <div className="tabs">
         {[["diary", "仕訳日記帳"], ["ledger", "勘定科目明細"], ["trial", "試算表"], ["trend", "月次推移表"]].map(([k, l]) => (

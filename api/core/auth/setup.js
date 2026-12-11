@@ -3,6 +3,7 @@ import { redis } from "../../_lib/redis.js";
 import {
   k, ALL_MODULES, hashPassword, createSession, setSessionCookie,
 } from "../../_lib/core.js";
+import { saveCompanyAccounting } from "../../_lib/acctSettings.js";
 
 async function seedDemoCompany() {
   const code = "TEST";
@@ -18,6 +19,7 @@ async function seedDemoCompany() {
   };
   await redis.set(k.company(code), company);
   await redis.sadd(k.companies(), code);
+  await saveCompanyAccounting(code, company.name, { fiscalMonth: "12月", tax: { mode: "standard", method: "included" } });
 
   // デモの会社管理者（会社管理権限あり）
   const demo = {

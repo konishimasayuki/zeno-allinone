@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       date: body.date || new Date().toISOString().slice(0, 10),
       description: body.description || "",
       dept: String(body.dept || "").slice(0, 30),
-      lines: lines.map((l) => ({ side: l.side, accountCode: l.accountCode, accountName: l.accountName || "", amount: Number(l.amount) })),
+      lines: lines.map((l) => ({ side: l.side, accountCode: l.accountCode, accountName: l.accountName || "", amount: Number(l.amount), ...(l.subAccount ? { subAccount: String(l.subAccount).slice(0, 30) } : {}) })),
       total: debit,
       source: body.source || "manual", // manual / expense / payroll など連携元
       createdBy: me.name,

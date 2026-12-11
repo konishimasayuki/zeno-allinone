@@ -1,3 +1,4 @@
+import FiscalTaxFields, { emptyFiscalTax, fiscalTaxBody, fiscalTaxValid, FISCAL_TAX_ERRORS } from "../shared/FiscalTaxFields.jsx";
 import Logo from "../../shared/Logo.jsx";
 // src/core/bootstrap/BootstrapPage.jsx ── /bootstrap で開く、ログイン不要の会社作成ページ
 // 秘密キーなし。このURLを知っている人は誰でも会社を作成できる。
@@ -25,6 +26,7 @@ export default function BootstrapPage() {
 }
 
 function CompanyForm() {
+  const [ft, setFt] = useState(emptyFiscalTax);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [mods, setMods] = useState(["settings"]);
@@ -43,13 +45,13 @@ function CompanyForm() {
     try {
       const r = await fetch("/api/core/bootstrap/company", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim(), name, enabledModules: mods, adminId: adminId.trim(), adminPassword }),
+        body: JSON.stringify({ code: code.trim(), name, enabledModules: mods, adminId: adminId.trim(), adminPassword, ...fiscalTaxBody(ft) }),
       });
       const j = await r.json();
       if (!j.ok) {
         const map = {
           exists: "その会社コードは既に存在します", invalid_code: "会社コードの形式が不正です（英数・ハイフンで2〜20文字）",
-          missing: "未入力の項目があります",
+          missing: "未入力の項目があります", ...FISCAL_TAX_ERRORS,
         };
         setMsg({ ok: false, text: map[j.error] || "作成に失敗しました" });
       } else {
@@ -78,12 +80,13 @@ function CompanyForm() {
           ))}
         </div>
       </div>
+      <FiscalTaxFields value={ft} onChange={setFt} />
       <div className="sub-sep">この会社の初期管理者</div>
       <label className="fld"><span>管理者ID</span><input value={adminId} onChange={(e) => setAdminId(e.target.value)} /></label>
       <label className="fld"><span>管理者パスワード</span><input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} /></label>
 
       {msg && <p className={msg.ok ? "login-ok" : "login-err"}>{msg.text}</p>}
-      <button className="btn-primary" disabled={busy || !code || !name || !adminId || !adminPassword} onClick={submit}>
+      <button className="btn-primary" disabled={busy || !code || !name || !adminId || !adminPassword || !fiscalTaxValid(ft)} onClick={submit}>
         {busy ? "作成中…" : "会社を作成"}
       </button>
     </>

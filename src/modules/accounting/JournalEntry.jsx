@@ -5,10 +5,11 @@ import { nf } from "./fy.js";
 //  日付・摘要を入れ、借方／貸方に「勘定科目」と「金額」を並べる。科目は コード・名前の一部を打つと候補が出る。
 //  1行目に金額を入れると反対側にも同額が入る。複合仕訳は「＋行を追加」。登録後は日付を残して続けて入力できる。
 const today = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-const blank = () => ({ dName: "", dAmt: "", cName: "", cAmt: "" });
+const blank = () => ({ dName: "", dAmt: "", dSub: "", cName: "", cAmt: "", cSub: "" });
 const label = (a) => `${a.code} ${a.name}`;
 
-export default function JournalEntry({ accounts, onBack }) {
+export default function JournalEntry({ accounts: allAccounts, subs = {}, onBack }) {
+  const accounts = useMemo(() => allAccounts.filter((a) => !a.hidden), [allAccounts]); // 「使用しない」科目は候補に出さない
   const [date, setDate] = useState(today());
   const [dept, setDept] = useState("");
   const [desc, setDesc] = useState("");
@@ -42,13 +43,14 @@ export default function JournalEntry({ accounts, onBack }) {
   const lines = [];
   const problems = [];
   rows.forEach((r, i) => {
-    for (const [side, nk, ak] of [["debit", "dName", "dAmt"], ["credit", "cName", "cAmt"]]) {
+    for (const [side, nk, ak, sk] of [["debit", "dName", "dAmt", "dSub"], ["credit", "cName", "cAmt", "cSub"]]) {
       const amount = Number(r[ak]) || 0;
       if (!amount && !r[nk].trim()) continue;
       const a = resolve(r[nk]);
       if (!a) { problems.push(`${i + 1}行目の${side === "debit" ? "借方" : "貸方"}の勘定科目を確認してください`); continue; }
       if (!amount) { problems.push(`${i + 1}行目の${side === "debit" ? "借方" : "貸方"}の金額を入れてください`); continue; }
-      lines.push({ side, accountCode: a.code, accountName: a.name, amount });
+      const sub = (subs[a.code] || []).some((x) => x.name === r[sk]) ? r[sk] : ""; // 補助科目は登録済みのものだけ
+      lines.push({ side, accountCode: a.code, accountName: a.name, amount, ...(sub ? { subAccount: sub } : {}) });
     }
   });
   const debit = lines.filter((l) => l.side === "debit").reduce((s, l) => s + l.amount, 0);
@@ -69,6 +71,15 @@ export default function JournalEntry({ accounts, onBack }) {
   }
   const onEnter = (e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); save(); } };
 
+  const subSelect = (i, nk, sk) => {
+    const a = resolve(rows[i][nk]); const opts = a ? subs[a.code] || [] : [];
+    if (!opts.length) return null;
+    return (
+      <select className="ye-in ye-sub" value={rows[i][sk]} onChange={(e) => set(i, { [sk]: e.target.value })}>
+        <option value="">補助科目（任意）</option>{opts.map((o) => <option key={o.id} value={o.name}>{o.name}</option>)}
+      </select>
+    );
+  };
   const acctInput = (i, key, ph) => (
     <input
       ref={i === 0 && key === "dName" ? firstRef : undefined}
@@ -97,10 +108,12 @@ export default function JournalEntry({ accounts, onBack }) {
             <div className="ye-side">
               {acctInput(i, "dName", "借方の科目（コード・名前）")}
               <input className="ye-in num" inputMode="numeric" placeholder="金額" value={r.dAmt ? nf(r.dAmt) : ""} onChange={(e) => onAmt(i, "d", e.target.value.replace(/,/g, ""))} />
+              {subSelect(i, "dName", "dSub")}
             </div>
             <div className="ye-side">
               {acctInput(i, "cName", "貸方の科目（コード・名前）")}
               <input className="ye-in num" inputMode="numeric" placeholder="金額" value={r.cAmt ? nf(r.cAmt) : ""} onChange={(e) => onAmt(i, "c", e.target.value.replace(/,/g, ""))} />
+              {subSelect(i, "cName", "cSub")}
             </div>
             {rows.length > 1 && <button type="button" className="ye-x" onClick={() => setRows((p) => p.filter((_, k) => k !== i))} aria-label="この行を削除">×</button>}
           </div>
@@ -126,7 +139,7 @@ export default function JournalEntry({ accounts, onBack }) {
           {done.map((j) => (
             <div className="ye-d" key={j.id}>
               <span className="mono">{j.code}</span><span>{j.date}</span>
-              <span className="ye-dl">{j.lines.filter((l) => l.side === "debit").map((l) => `${l.accountName} ${nf(l.amount)}`).join("、")} ／ {j.lines.filter((l) => l.side === "credit").map((l) => `${l.accountName} ${nf(l.amount)}`).join("、")}</span>
+              <span className="ye-dl">{j.lines.filter((l) => l.side === "debit").map((l) => `${l.accountName}${l.subAccount ? `（${l.subAccount}）` : ""} ${nf(l.amount)}`).join("、")} ／ {j.lines.filter((l) => l.side === "credit").map((l) => `${l.accountName}${l.subAccount ? `（${l.subAccount}）` : ""} ${nf(l.amount)}`).join("、")}</span>
               <span className="muted">{j.description}</span>
             </div>
           ))}
