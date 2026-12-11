@@ -4,6 +4,7 @@ import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requireAccounting, acctKey, pad4 } from "../_guard.js";
 import { STANDARD_ACCOUNTS } from "../_coa.js";
+import { blockPastTerm } from "../_period.js";
 
 export default async function handler(req, res) {
   const ctx = await requireAccounting(req, res);
@@ -13,6 +14,7 @@ export default async function handler(req, res) {
   const { entries, createMissing } = req.body || {};
   if (!Array.isArray(entries) || !entries.length || entries.length > 3000) return res.status(400).json({ ok: false, error: "bad_entries" });
 
+  if (await blockPastTerm(req, res, tenant, entries.map((e) => e.date))) return;
   if ((await redis.scard(acctKey.accounts(tenant))) === 0)
     for (const a of STANDARD_ACCOUNTS) { await redis.set(acctKey.account(tenant, a.code), a); await redis.sadd(acctKey.accounts(tenant), a.code); }
   const codes = await redis.smembers(acctKey.accounts(tenant));

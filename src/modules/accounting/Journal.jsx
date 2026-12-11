@@ -18,6 +18,7 @@ export default function Journal({ onBack }) {
   const [nonce, setNonce] = useState(0);
   const [startMonth, setStartMonth] = useState(1);
   const [fiscalSet, setFiscalSet] = useState(true);
+  const [firstFy, setFirstFy] = useState(null); // 第1期の期首の年（期の表示用）
   const [tax, setTax] = useState(null); // 消費税設定 { mode, method, simpleType }
   const [subs, setSubs] = useState({}); // 補助科目 { 科目コード: [{id,name}] }
   const go = (t, patch = {}) => { setNav(patch); setNonce((n) => n + 1); setTab(t); };
@@ -31,9 +32,10 @@ export default function Journal({ onBack }) {
       fetch("/api/accounting/journal", { credentials: "include" }).then((r) => r.json()),
       fetch("/api/accounting/accounts", { credentials: "include" }).then((r) => r.json()),
     ]);
+    const pd = await fetch("/api/accounting/period", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
     const tx = await fetch("/api/accounting/tax", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
     const sb = await fetch("/api/accounting/subaccounts", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
-    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [], subs: sb.ok ? sb.data : {}, tax: tx.ok ? tx.data.tax : null };
+    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [], subs: sb.ok ? sb.data : {}, tax: tx.ok ? tx.data.tax : null, firstFy: pd.ok ? pd.data.firstFy : null };
   }
   async function init() {
     setLoading(true);
@@ -48,7 +50,7 @@ export default function Journal({ onBack }) {
     d = await fetchAll();
     const prof = await loadProfile();
     setStartMonth(startMonthOf(prof)); setFiscalSet(!!parseInt(prof?.fiscalMonth, 10));
-    setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs); setTax(d.tax);
+    setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs); setTax(d.tax); setFirstFy(d.firstFy);
     setLoading(false);
   }
   useEffect(() => { init(); }, []);
@@ -65,6 +67,8 @@ export default function Journal({ onBack }) {
 
       {!fiscalSet && <p className="login-err" style={{ margin: "0 0 10px" }}>決算月が未設定のため、12月決算（1月〜12月）として表示しています。設定 → 会社情報で決算月を入れると、期首・期末がその月に変わります。</p>}
 
+      {fiscalSet && firstFy === null && <p className="login-err" style={{ margin: "0 0 10px" }}>今が第何期かが未設定です。会計設定 → 会計期間で入れると、期の表示に「第◯期」が付きます。</p>}
+
       <div className="tabs">
         {[["diary", "仕訳日記帳"], ["ledger", "勘定科目明細"], ["trial", "試算表"], ["trend", "月次推移表"], ["tax", "消費税集計"]].map(([k, l]) => (
           <button key={k} className={"tab" + (tab === k ? " on" : "")} onClick={() => go(k)} style={tab === k ? { background: ACCENT, borderColor: ACCENT } : undefined}>{l}</button>
@@ -72,15 +76,15 @@ export default function Journal({ onBack }) {
       </div>
 
       {loading ? <p className="muted">読み込み中…</p> : tab === "diary" ? (
-        <DiaryBook key={nonce} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} onChanged={init} go={go} />
+        <DiaryBook key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} onChanged={init} go={go} />
       ) : tab === "ledger" ? (
-        <AccountLedger key={nonce} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} go={go} />
+        <AccountLedger key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} go={go} />
       ) : tab === "tax" ? (
-        <TaxSummary key={nonce} journals={journals} startMonth={startMonth} tax={tax} onTaxSaved={init} />
+        <TaxSummary key={nonce} firstFy={firstFy} journals={journals} startMonth={startMonth} tax={tax} onTaxSaved={init} />
       ) : tab === "trend" ? (
-        <MonthlyTrend key={nonce} journals={journals} accounts={accounts} startMonth={startMonth} go={go} />
+        <MonthlyTrend key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} go={go} />
       ) : (
-        <TrialBalance key={nonce} onOpen={(code, o) => go("ledger", { code, ...o })} />
+        <TrialBalance key={nonce} firstFy={firstFy} onOpen={(code, o) => go("ledger", { code, ...o })} />
       )}
     </div>
   );

@@ -94,12 +94,13 @@ export default function JournalIO() {
     setParsed(p);
     if (!p.entries.length) setMsg("仕訳を読み取れませんでした。弥生・MF・freeeの形式か確認してください。");
   }
-  async function run(createMissing) {
+  async function run(createMissing, ackPast = false) {
     setBusy(true);
-    const j = await post("/api/accounting/journal/import", { entries: parsed.entries, createMissing });
+    const j = await post("/api/accounting/journal/import", { entries: parsed.entries, createMissing, ...(ackPast ? { ackPast: true } : {}) });
     setBusy(false);
     if (j.ok) { setMsg(`${j.data.created}件を取り込みました。${j.data.newAccounts.length ? `新しい勘定科目：${j.data.newAccounts.join("、")}` : ""}`); setParsed(null); }
-    else if (j.error === "missing_accounts") { if (confirm(`未登録の勘定科目があります：\n${j.missing.join("、")}\n\n新しい科目として登録して取り込みますか？`)) run(true); }
+    else if (j.error === "past_period") { if (confirm(`⚠ 警告\n${j.message}`)) run(createMissing, true); }
+    else if (j.error === "missing_accounts") { if (confirm(`未登録の勘定科目があります：\n${j.missing.join("、")}\n\n新しい科目として登録して取り込みますか？`)) run(true, ackPast); }
     else setMsg("取り込めませんでした。" + (j.detail ? "\n" + j.detail.join("\n") : ""));
   }
 

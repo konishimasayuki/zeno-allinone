@@ -1,6 +1,7 @@
 // api/accounting/journal/[id].js ── 仕訳：取得(GET)/削除(DELETE)
 import { redis } from "../../_lib/redis.js";
 import { requireAccounting, acctKey } from "../_guard.js";
+import { blockPastTerm } from "../_period.js";
 
 export default async function handler(req, res) {
   const ctx = await requireAccounting(req, res);
@@ -12,6 +13,7 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") return res.status(200).json({ ok: true, data: cur });
   if (req.method === "DELETE") {
+    if (await blockPastTerm(req, res, tenant, [cur.date])) return;
     await redis.del(acctKey.journal(tenant, id));
     await redis.srem(acctKey.journals(tenant), id);
     return res.status(200).json({ ok: true });

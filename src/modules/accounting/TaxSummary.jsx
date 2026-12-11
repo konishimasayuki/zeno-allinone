@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AcctPrint from "./AcctPrint.jsx";
-import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, nf, nowYm } from "./fy.js";
+import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, nf, nowYm } from "./fy.js";
 
 // 消費税集計表（弥生会計の「消費税集計表」にあたる）
 //  仕訳入力で付けた税区分から、期間内の 課税売上・課税仕入・消費税額 を集計し、納付税額の目安を出す。
@@ -13,7 +13,7 @@ const GROUPS = [
   ["P10", "課対仕入 10%"], ["P8", "課対仕入 8%（軽減）"], ["PN", "非課税仕入"],
 ];
 
-export default function TaxSummary({ journals, startMonth, tax, onTaxSaved }) {
+export default function TaxSummary({ firstFy, journals, startMonth, tax, onTaxSaved }) {
   const fys = useMemo(() => fyList(journals, startMonth), [journals, startMonth]);
   const [fy, setFy] = useState(fyOfYm(nowYm(), startMonth));
   const [from, setFrom] = useState(1);
@@ -74,7 +74,7 @@ export default function TaxSummary({ journals, startMonth, tax, onTaxSaved }) {
       <div className="yz-title">消費税集計表（{MODE_LABEL[mode]}・{tax.method === "excluded" ? "税抜経理" : "税込経理"}）</div>
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
-          <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>{fys.map((y) => <option key={y} value={y}>{fmtYm(fyStartYm(y, startMonth))}〜{fmtYm(addYm(fyStartYm(y, startMonth), 11))}</option>)}</select>
+          <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>{fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}</select>
         </label>
         <label className="yz-sel"><span>期間</span>
           <select value={from} onChange={(e) => setFrom(Number(e.target.value))}>{months.map((m, i) => <option key={m} value={i + 1}>{fmtYm(m)}</option>)}</select><span>〜</span>
@@ -117,7 +117,7 @@ export default function TaxSummary({ journals, startMonth, tax, onTaxSaved }) {
       <p className="muted" style={{ fontSize: 11.5, margin: "6px 2px" }}>仕訳入力で税区分を付けた取引だけの集計です（税区分を付ける前の仕訳は含みません）。納付税額は目安です。実際の申告は税理士・申告書でご確認ください。{mode === "simple" ? " 売上を複数の事業区分に分ける場合は、区分ごとの売上でみなし仕入率を加重平均する必要があります（この画面は1つの区分のみ）。" : ""}</p>
 
       {printing && (
-        <AcctPrint title="消費税集計表" period={`${period}　${MODE_LABEL[mode]}（${tax.method === "excluded" ? "税抜経理" : "税込経理"}）`}
+        <AcctPrint title="消費税集計表" period={`${fyLabel(fy, startMonth, firstFy).split("　")[0].startsWith("第") ? fyLabel(fy, startMonth, firstFy).split("　")[0] + "　" : ""}${period}　${MODE_LABEL[mode]}（${tax.method === "excluded" ? "税抜経理" : "税込経理"}）`}
           columns={[{ label: "区分", w: "auto" }, { label: "課税標準額（税抜）", num: true, w: "40mm" }, { label: "消費税額", num: true, w: "36mm" }]}
           rows={printRows()} note="※納付税額は目安です。実際の申告は申告書でご確認ください。" onClose={() => setPrinting(false)} />
       )}

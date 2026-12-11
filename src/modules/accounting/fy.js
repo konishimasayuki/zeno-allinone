@@ -22,3 +22,14 @@ export function makeDbl(ms = 450) {
   let k = null, t = 0;
   return (key, fn) => { const n = Date.now(); if (k === key && n - t < ms) { k = null; fn(); } else { k = key; t = n; } };
 }
+
+// 期の表示：第N期（会計設定で決めた「今の期」から数える）。未設定なら期間だけ
+export const termNo = (fy, firstFy) => (firstFy === null || firstFy === undefined || fy < firstFy ? null : fy - firstFy + 1);
+export const fyRange = (fy, sm) => `${fmtYm(fyStartYm(fy, sm))}〜${fmtYm(addYm(fyStartYm(fy, sm), 11))}`;
+export const fyLabel = (fy, sm, firstFy) => { const n = termNo(fy, firstFy); return `${n ? `第${n}期　` : ""}${fyRange(fy, sm)}`; };
+// 前期以前の仕訳を触るときの確認（サーバーが past_period を返したら、確認して ackPast 付きでやり直す）
+export async function withPastAck(send) {
+  let j = await send(false);
+  if (j && j.error === "past_period") { if (!confirm(`⚠ 警告\n${j.message}`)) return { ok: false, cancelled: true }; j = await send(true); }
+  return j;
+}

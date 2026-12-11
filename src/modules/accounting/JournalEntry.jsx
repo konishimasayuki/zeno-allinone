@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { nf } from "./fy.js";
+import { nf, withPastAck } from "./fy.js";
 
 // 仕訳入力（弥生会計の「仕訳日記帳」入力の見せ方）
 //  日付・摘要を入れ、借方／貸方に「勘定科目」と「金額」を並べる。科目は コード・名前の一部を打つと候補が出る。
@@ -139,8 +139,9 @@ export default function JournalEntry({ accounts: allAccounts, subs = {}, tax = n
     if (problems.length) { setErr(problems[0]); return; }
     if (!balanced) { setErr("借方と貸方の合計が一致していません。"); return; }
     setBusy(true);
-    const r = await fetch("/api/accounting/journal", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ date, description: desc, lines: finalLines }) });
-    const j = await r.json(); setBusy(false);
+    const j = await withPastAck((ack) => fetch("/api/accounting/journal", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ date, description: desc, lines: finalLines, ...(ack ? { ackPast: true } : {}) }) }).then((r) => r.json()));
+    setBusy(false);
+    if (j.cancelled) return;
     if (!j.ok) { setErr(j.error === "unbalanced" ? "貸借が一致していません。" : "登録に失敗しました。"); return; }
     setDone((p) => [j.data, ...p].slice(0, 8));
     setRows([blank()]); setDesc("");

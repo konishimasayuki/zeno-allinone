@@ -223,24 +223,49 @@ function TaxTab() {
   );
 }
 
-// ---- 会計期間（決算月は 設定 → 会社情報 で決める） ----
+// ---- 会計期間：決算月と「今は第何期か」 ----
 function PeriodTab() {
   const [d, setD] = useState(null);
-  useEffect(() => { call("/api/accounting/tax", "GET").then((j) => j.ok && setD(j.data)); }, []);
+  const [term, setTerm] = useState("");
+  const [msg, setMsg] = useState("");
+  useEffect(() => { call("/api/accounting/period", "GET").then((j) => { if (j.ok) { setD(j.data); setTerm(j.data.term ?? ""); } }); }, []);
   if (!d) return <p className="muted">読み込み中…</p>;
-  const m = parseInt(d.fiscalMonth, 10);
-  const start = m ? (m % 12) + 1 : null;
+  async function save() {
+    if (!confirm(`今の期を「第${term}期」にします。\n画面や印刷の「第◯期」の表示がすべて変わります（仕訳の中身は変わりません）。よろしいですか？`)) return;
+    const j = await call("/api/accounting/period", "PUT", { term: Number(term) });
+    if (j.ok) { setD(j.data); setMsg("保存しました"); } else setMsg("1〜200の数字を入れてください");
+  }
+  const m = d.fiscalSet ? d.closing : null;
+  const ym = (y, mo) => `${y}/${String(mo).padStart(2, "0")}`;
+  const rows = d.firstFy === null ? [] : [-2, -1, 0, 1].map((k) => d.curFy + k).filter((fy) => fy >= d.firstFy).map((fy) => ({ fy, n: fy - d.firstFy + 1, from: ym(fy, d.startMonth), to: d.startMonth === 1 ? ym(fy, 12) : ym(fy + 1, d.startMonth - 1) }));
   return (
     <div className="yz">
       <div className="yz-title">会計期間</div>
       {m ? (
         <div className="as-card on" style={{ cursor: "default" }}>
           <b>決算月：{m}月</b>
-          <span>期首（始まりの月）：{start}月　／　期末（終わりの月）：{m}月</span>
-          <span>残高試算表・月次推移表・勘定科目明細は、この決算月から期首〜期末の12か月で表示します。</span>
+          <span>期首（始まりの月）：{d.startMonth}月　／　期末（終わりの月）：{m}月</span>
+          <span>残高試算表・月次推移表・勘定科目明細は、この決算月から期首〜期末の12か月で表示します。決算月の変更は 設定 → 会社情報 で行います。</span>
         </div>
       ) : <p className="login-err" style={{ margin: 0 }}>決算月が未設定です（いまは12月決算として表示しています）。設定 → 会社情報の「決算月」を入れてください。</p>}
-      <p className="muted" style={{ fontSize: 12, margin: 0 }}>決算月の変更は 設定 → 会社情報 で行います。</p>
+
+      <div className="as-form" style={{ padding: "10px" }}>
+        <div className="yz-dhead" style={{ marginBottom: 8 }}>今の期{d.term ? `：第${d.term}期（${ym(d.curFy, d.startMonth)}〜）` : "：未設定"}</div>
+        <div className="yz-bar">
+          <label className="yz-sel"><span>今は第</span><input className="ye-in num" style={{ width: 80 }} type="number" min="1" max="200" inputMode="numeric" value={term} onChange={(e) => { setTerm(e.target.value); setMsg(""); }} /><span>期</span></label>
+          <button type="button" className="yz-btn on" disabled={!(Number(term) >= 1) || Number(term) === d.term} onClick={save}>保存</button>
+          {msg && <span className="muted" style={{ fontSize: 12 }}>{msg}</span>}
+        </div>
+        <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>入れた期をもとに、前の期・次の期の番号も自動で決まります。試算表・仕訳日記帳・印刷などの「第◯期」の表示はここを参照します。</p>
+      </div>
+
+      {rows.length > 0 && (
+        <div className="yz-scroll"><table className="yz-table" style={{ minWidth: 320 }}>
+          <thead><tr><th className="lbl">期</th><th className="lbl2" style={{ textAlign: "left" }}>期間</th><th /></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.fy}><td className="lbl">第{r.n}期</td><td>{r.from}〜{r.to}</td><td>{r.fy === d.curFy ? "← 今の期" : r.fy < d.curFy ? "前期以前" : "来期"}</td></tr>)}</tbody>
+        </table></div>
+      )}
+      <p className="muted" style={{ fontSize: 12, margin: 0 }}>※ 前期以前の仕訳を登録・削除・取り込みするときは、繰越残高が変わるため必ず警告が出ます。</p>
     </div>
   );
 }

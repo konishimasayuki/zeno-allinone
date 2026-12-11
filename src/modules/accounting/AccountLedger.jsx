@@ -1,7 +1,7 @@
 import AcctPrint from "./AcctPrint.jsx";
 import { useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
-import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign } from "./fy.js";
+import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign } from "./fy.js";
 
 // 1科目ぶんの明細行（前期/前月繰越・仕訳・月計・累計）を作る
 function computeLedger(acc, journals, accounts, months, lo, hi, startYm) {
@@ -44,7 +44,7 @@ function computeLedger(acc, journals, accounts, months, lo, hi, startYm) {
 // 勘定科目明細（弥生会計の「勘定科目明細」＝総勘定元帳）
 //  その科目の 借方・貸方・残高 を日付順に表示。月ごとに「月計」「累計」を出す。
 //  行をダブルクリック（スマホはダブルタップ）→ その仕訳を仕訳日記帳で開く。CSVは「この科目」「全科目」を選べる。
-export default function AccountLedger({ journals, accounts, startMonth, init = {}, go }) {
+export default function AccountLedger({ firstFy, journals, accounts, startMonth, init = {}, go }) {
   const fys = useMemo(() => fyList(journals, startMonth), [journals, startMonth]);
   const curFy = fyOfYm(nowYm(), startMonth);
   const [code, setCode] = useState(init.code || accounts[0]?.code || "");
@@ -113,7 +113,7 @@ export default function AccountLedger({ journals, accounts, startMonth, init = {
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
           <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {fys.map((y) => <option key={y} value={y}>{fmtYm(fyStartYm(y, startMonth))}〜{fmtYm(addYm(fyStartYm(y, startMonth), 11))}</option>)}
+            {fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}
           </select>
         </label>
         <label className="yz-sel"><span>期間</span>
@@ -165,7 +165,7 @@ export default function AccountLedger({ journals, accounts, startMonth, init = {
       {printing && (
         <AcctPrint
           title="勘定科目明細" landscape
-          period={`${fmtYm(months[lo - 1])}〜${fmtYm(months[hi - 1])}${scope === "all" ? "　全科目" : acc ? `　${acc.code} ${acc.name}` : ""}`}
+          period={`${fyLabel(fy, startMonth, firstFy).startsWith("第") ? fyLabel(fy, startMonth, firstFy).split("　")[0] + "　" : ""}${fmtYm(months[lo - 1])}〜${fmtYm(months[hi - 1])}${scope === "all" ? "　全科目" : acc ? `　${acc.code} ${acc.name}` : ""}`}
           columns={[{ label: "月日", w: "26mm" }, { label: "伝票No", w: "20mm" }, { label: "相手勘定科目", w: "40mm" }, { label: "摘要", w: "auto" }, { label: "借方", num: true, w: "28mm" }, { label: "貸方", num: true, w: "28mm" }, { label: "残高", num: true, w: "30mm" }]}
           rows={printRows()} onClose={() => setPrinting(false)}
         />

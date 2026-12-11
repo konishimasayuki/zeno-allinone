@@ -1,12 +1,12 @@
 import AcctPrint from "./AcctPrint.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
-import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm } from "./fy.js";
+import { addYm, fmtYm, fyLabel, withPastAck, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm } from "./fy.js";
 
 // 仕訳日記帳（弥生会計の「仕訳日記帳」の見せ方）
 //  日付／伝票No／借方勘定科目／借方金額／貸方勘定科目／貸方金額／摘要。上のプルダウンで期・月・勘定科目を絞り込む。
 //  科目や金額をダブルクリック（スマホはダブルタップ）→ その科目の勘定科目明細へ。
-export default function DiaryBook({ journals, accounts, startMonth, init = {}, onChanged, go }) {
+export default function DiaryBook({ firstFy, journals, accounts, startMonth, init = {}, onChanged, go }) {
   const fys = useMemo(() => fyList(journals, startMonth), [journals, startMonth]);
   const curFy = fyOfYm(nowYm(), startMonth);
   const [fy, setFy] = useState(init.fy ?? (fys.includes(curFy) && journals.some((j) => fyOfYm((j.date || "").slice(0, 7), startMonth) === curFy) ? curFy : fys[0]));
@@ -53,7 +53,8 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
   }
   async function del(j) {
     if (!confirm(`${j.date} ${j.description || ""} の仕訳を削除しますか？`)) return;
-    await fetch(`/api/accounting/journal/${j.id}`, { method: "DELETE", credentials: "include" });
+    const r = await withPastAck((ack) => fetch(`/api/accounting/journal/${j.id}${ack ? "?ackPast=1" : ""}`, { method: "DELETE", credentials: "include" }).then((x) => x.json()));
+    if (r.cancelled) return;
     onChanged();
   }
   const acctCell = (l, j) => (l ? (
@@ -70,7 +71,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
           <select value={fy} onChange={(e) => setFy(e.target.value === "all" ? "all" : Number(e.target.value))}>
-            {fys.map((y) => <option key={y} value={y}>{fmtYm(fyStartYm(y, startMonth))}〜{fmtYm(addYm(fyStartYm(y, startMonth), 11))}</option>)}
+            {fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}
             <option value="all">すべての期間</option>
           </select>
         </label>
@@ -120,7 +121,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
       {printing && (
         <AcctPrint
           title="仕訳日記帳" landscape
-          period={fy === "all" ? "すべての期間" : `${fmtYm(months[lo - 1])}〜${fmtYm(months[hi - 1])}${code ? `　科目：${name[code] || code}` : ""}`}
+          period={fy === "all" ? "すべての期間" : `${fyLabel(fy, startMonth, firstFy).split("　")[0].startsWith("第") ? fyLabel(fy, startMonth, firstFy).split("　")[0] + "　" : ""}${fmtYm(months[lo - 1])}〜${fmtYm(months[hi - 1])}${code ? `　科目：${name[code] || code}` : ""}`}
           columns={[{ label: "日付", w: "24mm" }, { label: "伝票No", w: "20mm" }, { label: "借方勘定科目", w: "46mm" }, { label: "借方金額", num: true, w: "28mm" }, { label: "貸方勘定科目", w: "46mm" }, { label: "貸方金額", num: true, w: "28mm" }, { label: "摘要", w: "auto" }]}
           rows={[
             ...rows.map((r) => {

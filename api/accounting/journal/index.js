@@ -2,6 +2,7 @@
 import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requireAccounting, acctKey, pad4 } from "../_guard.js";
+import { blockPastTerm } from "../_period.js";
 
 // 仕訳明細：{ side:"debit"|"credit", accountCode, accountName, amount }
 export default async function handler(req, res) {
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
     const lines = Array.isArray(body.lines) ? body.lines.filter((l) => (Number(l.amount) || 0) > 0 && l.accountCode) : [];
     if (lines.length < 2) return res.status(400).json({ ok: false, error: "need_lines" });
 
+    if (await blockPastTerm(req, res, tenant, [body.date || ""])) return;
     const debit = lines.filter((l) => l.side === "debit").reduce((s, l) => s + Number(l.amount), 0);
     const credit = lines.filter((l) => l.side === "credit").reduce((s, l) => s + Number(l.amount), 0);
     if (debit !== credit) return res.status(400).json({ ok: false, error: "unbalanced", debit, credit });

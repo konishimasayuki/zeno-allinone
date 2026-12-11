@@ -1,7 +1,7 @@
 import AcctPrint from "./AcctPrint.jsx";
 import { useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
-import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, makeDbl, nowYm, periodOfYm } from "./fy.js";
+import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nowYm, periodOfYm } from "./fy.js";
 import { GROUP, makeTree } from "./tree.js";
 
 // 月次推移表（弥生会計の「月次推移表」）── 月ごとの残高の推移を、貸借対照表・損益計算書の両方で見る
@@ -12,7 +12,7 @@ const KEYS = ["open", ...MK, "total"];
 const { buildBs, buildPl } = makeTree(KEYS, KEYS);
 const UNITS = [["円", 1], ["千円", 1000], ["百万円", 1000000]];
 
-export default function MonthlyTrend({ journals, accounts, startMonth, go }) {
+export default function MonthlyTrend({ firstFy, journals, accounts, startMonth, go }) {
   const fys = useMemo(() => fyList(journals, startMonth), [journals, startMonth]);
   const [fy, setFy] = useState(fyOfYm(nowYm(), startMonth));
   const [stmt, setStmt] = useState("bs");
@@ -102,7 +102,7 @@ export default function MonthlyTrend({ journals, accounts, startMonth, go }) {
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
           <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {fys.map((y) => <option key={y} value={y}>{fmtYm(fyStartYm(y, startMonth))}〜{fmtYm(addYm(fyStartYm(y, startMonth), 11))}</option>)}
+            {fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}
           </select>
         </label>
         <label className="yz-sel"><span>単位</span>
@@ -163,7 +163,7 @@ export default function MonthlyTrend({ journals, accounts, startMonth, go }) {
       {printing && (
         <AcctPrint
           title="月次残高推移表" landscape perPage={30}
-          period={`${fmtYm(startYm)}〜${fmtYm(addYm(startYm, 11))}期　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
+          period={`${fyLabel(fy, startMonth, firstFy)}期　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
           note={unit === 1 ? "" : `単位：${UNITS.find(([, v]) => v === unit)?.[0] || ""}`}
           columns={[{ label: "勘定科目", w: "36mm" }, ...cols.map((k) => ({ label: colLabel(k), num: true }))]}
           rows={out.map((r) => ({

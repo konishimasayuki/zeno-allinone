@@ -7,6 +7,16 @@ export const SIMPLE_TYPES = { 1: "第1種（卸売業）90%", 2: "第2種（小�
 
 export const profileKey = (code) => `zeno:${code}:core:profile`;
 export const taxKey = (code) => `zeno:${code}:accounting:tax`;
+export const periodKey = (code) => `zeno:${code}:accounting:period`; // { firstFy }：第1期の期首の年（第N期＝その年から数えて N 番目）
+
+// 決算月（1〜12）から、今日が属する期の「期首の年」を返す（日本時間）
+export function currentFy(closingMonth, now = Date.now()) {
+  const closing = closingMonth >= 1 && closingMonth <= 12 ? closingMonth : 12;
+  const start = (closing % 12) + 1;
+  const d = new Date(now + 9 * 3600e3);
+  const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+  return m >= start ? y : y - 1;
+}
 
 // 消費税設定の入力を整える。不正なら null
 export function normalizeTax(b) {
@@ -26,14 +36,17 @@ export function normalizeTax(b) {
 export function parseCompanyAccounting(b) {
   const m = parseInt(String(b?.fiscalMonth ?? "").replace("月", ""), 10);
   if (!(m >= 1 && m <= 12)) return { ok: false, error: "missing_fiscal" };
+  const term = parseInt(b?.currentTerm, 10);
+  if (!(term >= 1 && term <= 200)) return { ok: false, error: "missing_term" };
   if (!b?.taxMode) return { ok: false, error: "missing_tax" };
   const tax = normalizeTax(b);
   if (!tax) return { ok: false, error: "invalid_tax" };
-  return { ok: true, fiscalMonth: `${m}月`, tax };
+  return { ok: true, fiscalMonth: `${m}月`, tax, term };
 }
 
 export async function saveCompanyAccounting(code, name, parsed) {
   const cur = (await redis.get(profileKey(code))) || {};
   await redis.set(profileKey(code), { ...cur, companyName: cur.companyName || name, fiscalMonth: parsed.fiscalMonth });
   await redis.set(taxKey(code), parsed.tax);
+  if (parsed.term) await redis.set(periodKey(code), { firstFy: currentFy(parseInt(parsed.fiscalMonth, 10)) - parsed.term + 1 });
 }

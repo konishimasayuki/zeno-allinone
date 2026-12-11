@@ -19,7 +19,7 @@ async function seedDemoCompany() {
   };
   await redis.set(k.company(code), company);
   await redis.sadd(k.companies(), code);
-  await saveCompanyAccounting(code, company.name, { fiscalMonth: "12月", tax: { mode: "standard", method: "included" } });
+  await saveCompanyAccounting(code, company.name, { fiscalMonth: "12月", term: 1, tax: { mode: "standard", method: "included" } });
 
   // デモの会社管理者（会社管理権限あり）
   const demo = {

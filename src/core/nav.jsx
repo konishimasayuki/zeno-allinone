@@ -21,7 +21,6 @@ import FixedAssets from "../modules/accounting/FixedAssets.jsx";
 import JournalIO from "../modules/accounting/JournalIO.jsx";
 import AccountingSettings from "../modules/accounting/AccountingSettings.jsx";
 import Bank from "../modules/accounting/Bank.jsx";
-import Financial from "../modules/accounting/Financial.jsx";
 import CashPage from "../modules/accounting/CashPage.jsx";
 import PayrollSettings from "../modules/payroll/PayrollSettings.jsx";
 import SalaryRun from "../modules/payroll/SalaryRun.jsx";
@@ -87,7 +86,6 @@ export const NAV = [
     { id: "expenses", label: "経費精算", module: "accounting", Comp: wrap(Expenses) },
     { id: "journal", label: "仕訳日記帳・試算表", module: "accounting", Comp: wrap(() => <Journal onBack={() => {}} />) },
     { id: "assets", label: "固定資産台帳", module: "accounting", Comp: wrap(() => <div className="page ledger"><FixedAssets /></div>) },
-    { id: "financial", label: "財務三表", module: "accounting", Comp: wrap(Financial) },
     { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashPage) },
     { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", Comp: wrap(JournalIO) },
     { id: "bank", label: "口座・入出金", module: "accounting", Comp: wrap(Bank) },

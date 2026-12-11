@@ -1,6 +1,6 @@
 import AcctPrint from "./AcctPrint.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { makeDbl } from "./fy.js";
+import { fyLabel, makeDbl } from "./fy.js";
 
 // 残高試算表（月次・期間）── 弥生会計の「残高試算表」と同じ見せ方
 //  期間(1〜12)・全期間／貸借対照表・損益計算書／科目のグループ開閉・計行／構成比／前期比較／単位切替／Excel(CSV)出力
@@ -13,7 +13,7 @@ const UNITS = [["円", 1], ["千円", 1000], ["百万円", 1000000]];
 
 const fmtYm = (ym) => (ym ? ym.replace("-", "/") : "");
 
-export default function TrialBalance({ onOpen }) {
+export default function TrialBalance({ firstFy, onOpen }) {
   const dbl = useRef(makeDbl()).current;
   const [fy, setFy] = useState(null);
   const [period, setPeriod] = useState(null);
@@ -108,7 +108,7 @@ export default function TrialBalance({ onOpen }) {
         <label className="yz-sel">
           <span>期</span>
           <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {fyOpts.map((y) => <option key={y} value={y}>{fmtYm(startYm(y))}〜{fmtYm(endOf(y))}</option>)}
+            {fyOpts.map((y) => <option key={y} value={y}>{fyLabel(y, data.startMonth, firstFy)}</option>)}
           </select>
         </label>
         <div className="yz-periods" role="group" aria-label="期間">
@@ -124,7 +124,7 @@ export default function TrialBalance({ onOpen }) {
         </label>
       </div>
 
-      <div className="yz-head">{fmtYm(data.fyStartYm)}〜{fmtYm(data.fyEndYm)}期　<b>{fmtYm(data.monthYm)}</b>{mode === "all" ? "（期首からの累計）" : "（当月）"}</div>
+      <div className="yz-head">{fyLabel(data.fy, data.startMonth, firstFy)}　<b>{fmtYm(data.monthYm)}</b>{mode === "all" ? "（期首からの累計）" : "（当月）"}</div>
 
       <div className="yz-tabs">
         <button type="button" className={stmt === "bs" ? "on" : ""} onClick={() => setStmt("bs")}>貸借対照表</button>
@@ -173,7 +173,7 @@ export default function TrialBalance({ onOpen }) {
       {printing && (
         <AcctPrint
           title="残高試算表" landscape={opt.compare}
-          period={`${fmtYm(data.fyStartYm)}〜${fmtYm(data.fyEndYm)}期　${fmtYm(data.monthYm)}${mode === "all" ? "（期首からの累計）" : "（当月）"}　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
+          period={`${fyLabel(data.fy, data.startMonth, firstFy)}　${fmtYm(data.monthYm)}${mode === "all" ? "（期首からの累計）" : "（当月）"}　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
           note={unit === 1 ? "" : `単位：${UNITS.find(([, v]) => v === unit)?.[0] || ""}`}
           columns={[{ label: "勘定科目", w: "auto" }, ...L.map((l) => ({ label: l, num: true, w: "26mm" })), { label: "構成比(%)", w: "20mm", num: false }, ...(opt.compare ? [{ label: "前年同期残高", num: true, w: "26mm" }, { label: "増減", num: true, w: "24mm" }] : [])]}
           rows={printRows()} onClose={() => setPrinting(false)}
