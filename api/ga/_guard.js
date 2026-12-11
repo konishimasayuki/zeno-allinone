@@ -32,4 +32,20 @@ export const gaKey = {
   userProgress: (t, userId) => `zeno:${t}:ga:progress:${userId}`, // SET of courseId
 };
 
+export const gaKey2 = {
+  circular: (t, id) => `zeno:${t}:ga:circular:${id}`,
+  circulars: (t) => `zeno:${t}:ga:circulars`,
+  circularSeq: (t) => `zeno:${t}:ga:seq:circular`,
+  license: (t, id) => `zeno:${t}:ga:license:${id}`,
+  licenses: (t) => `zeno:${t}:ga:licenses`,
+  licenseSeq: (t) => `zeno:${t}:ga:seq:license`,
+  templates: (t) => `zeno:${t}:ga:ct_templates`,
+  reminders: (t, userId) => `zeno:${t}:ga:remind:${userId}`,
+};
+// 電子契約の署名リンク用トークン（ログイン不要の相手先ページ）→ { tenant, id }
+export const signTokenKey = (token) => `zeno:ga:signtoken:${token}`;
+export const todayJst = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+// 氏名の突き合わせ用（空白除去）
+export const normName = (s) => String(s || "").replace(/[\s　]/g, "");
+
 export function pad4(n) { return String(n).padStart(4, "0"); }

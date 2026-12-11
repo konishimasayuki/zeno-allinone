@@ -35,6 +35,8 @@ import EmployeeDetail from "../modules/hr/EmployeeDetail.jsx";
 import Leave from "../modules/hr/Leave.jsx";
 import StressCheck from "../modules/hr/StressCheck.jsx";
 import OrgChart from "../modules/hr/OrgChart.jsx";
+import Circular from "../modules/ga/Circular.jsx";
+import Licenses from "../modules/ga/Licenses.jsx";
 import Contracts from "../modules/ga/Contracts.jsx";
 import AssetLedger from "../modules/ga/AssetLedger.jsx";
 import Elearning from "../modules/ga/Elearning.jsx";
@@ -103,9 +105,9 @@ export const NAV = [
     { id: "org", label: "組織図・人事評価", module: "hr", Comp: wrap(OrgChart) },
   ] },
   { id: "ga", no: "06", label: "総務管理", color: "#2A6F8E", subs: [
-    { id: "circular", label: "社内回覧", module: "ga", planned: ["回覧文書を作成して社員に配信", "既読・未読の状況を確認し、未読の社員にリマインド"] },
+    { id: "circular", label: "社内回覧", module: "ga", Comp: wrap(Circular) },
     { id: "contract", label: "電子契約", module: "ga", Comp: wrap(Contracts) },
-    { id: "license", label: "資格・免許の期限", module: "ga", planned: ["社員の資格・免許の期限を一覧で管理", "期限が近い資格を表示して更新を促す"] },
+    { id: "license", label: "資格・免許の期限", module: "ga", Comp: wrap(Licenses) },
     { id: "asset", label: "備品・資産管理", module: "ga", Comp: wrap(AssetLedger) },
     { id: "elearning", label: "eラーニング", module: "ga", Comp: wrap(Elearning) },
   ] },

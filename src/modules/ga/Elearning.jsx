@@ -12,6 +12,9 @@ export default function Elearning({ onBack }) {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
   const [cat, setCat] = useState("すべて");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [view, setView] = useState("講座一覧");
+  const [reminders, setReminders] = useState([]);
 
   async function fetchCourses() {
     const r = await fetch("/api/ga/elearning", { credentials: "include" });
@@ -32,6 +35,9 @@ export default function Elearning({ onBack }) {
     }
     setCourses(list);
     setMine(await fetchMine());
+    if (user.company === "TEST") await fetch("/api/ga/elearning/status-seed", { method: "POST", credentials: "include" }).catch(() => {});
+    const st = await fetch("/api/ga/elearning/status", { credentials: "include" }).then((r) => r.json()).catch(() => null);
+    if (st?.ok) { setReminders(st.data.reminders || []); setIsAdmin(!!st.data.admin); }
     setLoading(false);
   }
   useEffect(() => { init(); }, []);
@@ -62,6 +68,9 @@ export default function Elearning({ onBack }) {
         </div>
       ) : (
         <>
+          {reminders.length > 0 && <div className="sl-warn">受講のリマインド：{reminders[reminders.length - 1].title}（{reminders[reminders.length - 1].by} より）</div>}
+          {isAdmin && <div className="tabs">{["講座一覧", "受講状況"].map((t) => <button key={t} className={"tab" + (view === t ? " on" : "")} style={view === t ? { background: ACCENT, borderColor: ACCENT } : undefined} onClick={() => setView(t)}>{t}</button>)}</div>}
+          {view === "受講状況" ? <Status /> : <>
           <div className="stat-pills">
             <span className="pill" style={{ background: ACCENT, color: "#fff", borderColor: ACCENT }}>全 {courses.length} 講座</span>
             <span className="pill active">修了 {doneCount}</span>
@@ -95,9 +104,37 @@ export default function Elearning({ onBack }) {
               );
             })}
           </div>
+          </>}
         </>
       )}
     </div>
+  );
+}
+
+function Status() {
+  const [d, setD] = useState(null);
+  const [msg, setMsg] = useState("");
+  const load = () => fetch("/api/ga/elearning/status", { credentials: "include" }).then((r) => r.json()).then((j) => j.ok && setD(j.data));
+  useEffect(() => { load(); }, []);
+  if (!d) return <p className="muted">読み込み中…</p>;
+  const un = d.users.filter((u) => d.courses.some((c) => !u.per[c.id].completed));
+  async function remind(ids, courseId) {
+    const j = await fetch("/api/ga/elearning/status", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "remind", userIds: ids, courseId }) }).then((r) => r.json());
+    if (j.ok) { setMsg(`${j.data.sent}名にリマインドを送りました。`); load(); }
+  }
+  return (
+    <>
+      <div className="sl-card"><h4>講座ごとの受講率</h4>
+        {d.courses.map((c) => <p key={c.id} className="sl-li" style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ flex: "0 0 220px" }}>{c.title}</span>
+          <span className="ot-bar" style={{ flex: 1 }}><i style={{ width: c.rate + "%", background: ACCENT }} /></span><b style={{ width: 90, textAlign: "right" }}>{c.completed}/{d.users.length}名 ({c.rate}%)</b></p>)}</div>
+      <div className="sl-card"><div className="sl-card-h"><h4>社員ごとの受講状況</h4>
+        {un.length > 0 && <button className="btn-ghost sm" onClick={() => remind(un.map((u) => u.id))}>未修了の{un.length}名にリマインド</button>}</div>
+        <p className="muted" style={{ fontSize: 12 }}>未受講の社員には、受講のリマインドが本人の画面に表示されます。{msg}</p>
+        <div className="sl-scroll"><table className="sl-tbl"><thead><tr><th>社員</th>{d.courses.map((c) => <th key={c.id}>{c.title}</th>)}<th></th></tr></thead>
+          <tbody>{d.users.map((u) => (<tr key={u.id}><td>{u.name}</td>
+            {d.courses.map((c) => { const p = u.per[c.id]; return <td key={c.id}>{p.completed ? <span className="status st-active">修了{p.score !== null ? ` ${p.score}点` : ""}</span> : p.pct > 0 ? <span className="status st-partial">{p.pct}%</span> : <span className="status st-overdue">未受講</span>}</td>; })}
+            <td>{d.courses.some((c) => !u.per[c.id].completed) && <button className="btn-ghost sm" onClick={() => remind([u.id])}>リマインド</button>}</td></tr>))}</tbody></table></div></div>
+    </>
   );
 }
 

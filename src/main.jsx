@@ -4,6 +4,7 @@ import { AuthProvider } from "./core/auth/AuthContext.jsx";
 import App from "./App.jsx";
 import BootstrapPage from "./core/bootstrap/BootstrapPage.jsx";
 import CustomerOrder from "./order/CustomerOrder.jsx";
+import SignPage from "./order/SignPage.jsx";
 import "./styles.css";
 
 // /bootstrap は通常のログイン・認証チェックを一切経由しない緊急用ページ。
@@ -13,9 +14,14 @@ const isBootstrap = window.location.pathname.replace(/\/+$/, "") === "/bootstrap
 // /o/<トークン> はお客様向けのモバイルオーダー（ログイン不要・スタッフ画面とは別系統）
 const orderMatch = window.location.pathname.match(/^\/o\/([A-Za-z0-9_-]+)\/?$/);
 
+// /s/<トークン> は電子契約の相手先署名ページ（ログイン不要）
+const signMatch = window.location.pathname.match(/^\/s\/([A-Za-z0-9_-]+)\/?$/);
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    {orderMatch ? (
+    {signMatch ? (
+      <SignPage token={signMatch[1]} />
+    ) : orderMatch ? (
       <CustomerOrder token={orderMatch[1]} />
     ) : isBootstrap ? (
       <BootstrapPage />
