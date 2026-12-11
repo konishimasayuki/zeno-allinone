@@ -11,7 +11,7 @@ import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 const MINUS = [["-", "-9,999"], ["△", "△9,999"], ["▲", "▲9,999"]];
 const jpDate = (d) => `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
 
-export default function AcctPrint({ title, period, note, columns, rows, landscape: land0 = false, perPage, onClose }) {
+export default function AcctPrint({ title, period, note, columns, rows, landscape: land0 = false, perPage, rules = false, onClose }) {
   const [p, setP] = useState(null);
   const [land, setLand] = useState(land0);
   const [minus, setMinus] = useState("△");
@@ -69,7 +69,7 @@ export default function AcctPrint({ title, period, note, columns, rows, landscap
               <div className="ap-title"><h1>{title.split("").join(" ")}</h1>{period && <div className="ap-period">{period}</div>}</div>
               <div className="ap-pg">{showPage && <div>頁　{pi + 1}</div>}{showDate && <div>{today}</div>}</div>
             </header>
-            <table className={"ap-tbl" + (columns.length > 12 ? " xs" : columns.length > 8 ? " sm" : "")}>
+            <table className={"ap-tbl" + (rules ? " rules" : "") + (columns.length > 12 ? " xs" : columns.length > 8 ? " sm" : "")}>
               <colgroup>{columns.map((c, i) => <col key={i} style={c.w ? { width: c.w } : undefined} />)}</colgroup>
               <thead><tr>{columns.map((c, i) => <th key={i} className={c.num ? "n" : ""}>{c.label}</th>)}</tr></thead>
               <tbody>

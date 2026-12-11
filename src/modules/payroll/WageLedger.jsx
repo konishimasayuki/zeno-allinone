@@ -18,6 +18,14 @@ const ACCENT = "#B23A48";
 const call = (url) => fetch(url, { credentials: "include" }).then((r) => r.json());
 const nf = (n) => (n === null || n === undefined || n === "" ? "" : Math.round(Number(n) || 0).toLocaleString());
 const ymLabel = (ym) => { const [y, m] = ym.split("-"); return `${y}年${Number(m)}月分`; };
+// 対象月→支給日（給料日の設定から）
+const payOf = (ym, cfg) => {
+  let [y, m] = ym.split("-").map(Number);
+  if (cfg?.payMonth === "next") { m += 1; if (m > 12) { m = 1; y += 1; } }
+  const last = new Date(y, m, 0).getDate(), d = !cfg || cfg.payDay === 0 ? last : Math.min(cfg.payDay, last);
+  return { y, m, d, key: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` };
+};
+const runLabel = (ym, cfg) => { const p = payOf(ym, cfg); return `${p.y}年${p.m}月${p.d}日支給（${ymLabel(ym)}）`; };
 
 // 賃金台帳（月別）：その月に支給した全員の、支給・控除・差引支給額を1枚にまとめて表示・印刷・CSVにする
 const COLS = [
@@ -36,8 +44,10 @@ function MonthLedger() {
   const [ym, setYm] = useState("");
   const [slips, setSlips] = useState(null);
   const [printing, setPrinting] = useState(false);
+  const [pcfg, setPcfg] = useState(null);
+  useEffect(() => { call("/api/payroll/paycfg").then((j) => setPcfg(j.ok ? j.data : { payMonth: "next", payDay: 25 })); }, []);
 
-  useEffect(() => { call("/api/payroll/salary").then((j) => { const r = j.ok ? j.data : []; setRuns(r); if (r.length) setYm(r[0]); else setSlips([]); }); }, []);
+  useEffect(() => { call("/api/payroll/salary").then((j) => { const r = j.ok ? j.data : []; setRuns(r); if (r.length) setYm([...r].sort().reverse()[0]); else setSlips([]); }); }, []);
   useEffect(() => { if (!ym) return; setSlips(null); call(`/api/payroll/salary?ym=${ym}`).then((j) => setSlips(j.ok ? j.data.slips : [])); }, [ym]);
 
   const totals = useMemo(() => {
@@ -69,8 +79,8 @@ function MonthLedger() {
         <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>賃金台帳</h2>
       </div>
       <div className="yz-bar" style={{ marginBottom: 10 }}>
-        <label className="yz-sel"><span>対象月</span>
-          <select value={ym} onChange={(e) => setYm(e.target.value)}>{runs.map((r) => <option key={r} value={r}>{ymLabel(r)}</option>)}</select>
+        <label className="yz-sel"><span>支給日</span>
+          <select value={ym} onChange={(e) => setYm(e.target.value)}>{[...runs].sort((a, b) => payOf(b, pcfg).key.localeCompare(payOf(a, pcfg).key)).map((r) => <option key={r} value={r}>{runLabel(r, pcfg)}</option>)}</select>
         </label>
         <span className="muted" style={{ fontSize: 12.5 }}>{slips ? `${slips.length}名` : ""}</span>
         <button type="button" className="yz-btn" style={{ marginLeft: "auto" }} onClick={() => setPrinting(true)} disabled={!slips?.length}>印刷 / PDF</button>
@@ -94,8 +104,8 @@ function MonthLedger() {
 
       {printing && (
         <AcctPrint
-          title="賃金台帳" landscape perPage={22}
-          period={ymLabel(ym)}
+          title="賃金台帳" landscape perPage={22} rules
+          period={runLabel(ym, pcfg)}
           columns={COLS.map((c) => ({ label: c.label, num: !!c.num, w: c.w }))}
           rows={printRows()} onClose={() => setPrinting(false)}
         />
@@ -182,7 +192,7 @@ function YearLedger() {
         </>
       )}
       {printing && emp && (
-        <AcctPrint title={`賃金台帳　${emp.name}（${emp.code}）`} landscape perPage={26} period={`${year}年 ${emp.department || ""}`.trim()}
+        <AcctPrint title={`賃金台帳　${emp.name}（${emp.code}）`} landscape perPage={26} rules period={`${year}年 ${emp.department || ""}`.trim()}
           columns={YCOLS.map((c) => ({ label: c.label, num: !!c.num, w: c.w }))} rows={printRows()} onClose={() => setPrinting(false)} />
       )}
     </div>
