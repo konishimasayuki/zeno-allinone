@@ -1641,3 +1641,34 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
   .gh-page:last-child{page-break-after:auto;break-after:auto}
   .gh-t th,.gh-t td,.gh-bo tr.sum td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* 国税庁の様式にあわせた版 */
+.gh-page.off{padding:0;font-size:7.6pt;font-family:"MS Mincho","Noto Serif JP","Hiragino Mincho ProN",serif}
+.gh-page.off .gh-t th,.gh-page.off .gh-t td{padding:.6mm 1mm;font-size:7.4pt;line-height:1.25}
+.gh-page.off .gh-t.sm th,.gh-page.off .gh-t.sm td{font-size:7pt}
+.gh-page.off .gh-t th small{font-size:6.3pt}
+.gh-t.nob th,.gh-t.nob td{height:8mm}
+.gh-ohead{display:grid;grid-template-columns:34mm 1fr 44mm;align-items:end;margin-bottom:2mm}
+.gh-otitle{text-align:center}
+.gh-otitle h1{margin:1mm 0 0;font-size:16pt;letter-spacing:.2em;font-weight:600}
+.gh-orw{font-size:9pt}.gh-orw b{display:inline-block;min-width:9mm;border-bottom:1px solid #000;text-align:center;margin:0 1mm}
+.gh-oid{font-size:7pt;text-align:right;border:1px solid #000;padding:1mm 2mm;align-self:start}
+.gh-page.off td.addr{height:7mm;font-size:9pt}
+.gh-page.off td.big{height:7.5mm;font-size:10.5pt}
+.gh-t tr.mny td{height:9mm;font-size:10.5pt}
+.gh-t tr.mny.s td{height:8mm;font-size:9pt}
+.gh-page.off td.rem{height:17mm;vertical-align:top;font-size:9pt}
+.gh-page.off .dep td{height:4.4mm}
+.gh-page.off .gh-t th{white-space:nowrap}
+.gh-page.off .gh-t th:has(br){white-space:normal}
+.gh-page.off .gh-t.sm th{padding:.3mm .6mm}
+.gh-chk{white-space:nowrap}
+.gh-bo-wrap{display:flex;gap:0}
+.gh-bo-side{width:11mm;flex:none;border:1px solid #000;display:flex;align-items:center;justify-content:center;font-size:13pt;letter-spacing:.2em;font-weight:600}
+.gh-bo-side span{writing-mode:vertical-rl}
+.gh-bo-body{flex:1;min-width:0}
+.gh-bo-main{display:grid;grid-template-columns:1fr 106mm;gap:0;align-items:start;margin-top:-1px}
+.gh-page.off .gh-bo2 td{height:6.4mm;font-size:8.5pt}
+.gh-page.off .gh-bo2 tr.sum td{background:#eee;font-weight:700}
+.gh-page.off .gh-ye td{height:6.1mm;font-size:7.6pt;padding:.3mm 1mm}
+.gh-page.off .gh-ye td.r{font-size:8.5pt}
