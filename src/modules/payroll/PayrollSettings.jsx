@@ -88,6 +88,7 @@ function SettingForm({ row, onClose, onDone }) {
     otherAllowance: s.otherAllowance || 0, dependents: s.dependents || 0, residentTax: s.residentTax || 0,
     taxTable: s.taxTable || "甲", over40: s.over40 || false,
     healthPension: s.healthPension !== false, employmentIns: s.employmentIns !== false,
+    bankCode: s.bankCode || "", bankName: s.bankName || "", branchCode: s.branchCode || "", branchName: s.branchName || "", accountType: s.accountType || "1", accountNumber: s.accountNumber || "",
   });
   const [busy, setBusy] = useState(false);
   function setN(k, v) { setF((p) => ({ ...p, [k]: v === "" ? "" : Number(v) })); }
@@ -115,6 +116,13 @@ function SettingForm({ row, onClose, onDone }) {
           <label className="fld"><span>源泉徴収 税額表</span><select value={f.taxTable} onChange={(e) => set("taxTable", e.target.value)}><option value="甲">甲欄（扶養控除等申告書 提出）</option><option value="乙">乙欄</option></select></label>
           <label className="fld"><span>介護保険（40歳以上）</span><select value={f.over40 ? "1" : "0"} onChange={(e) => set("over40", e.target.value === "1")}><option value="0">対象外</option><option value="1">対象</option></select></label>
           <label className="chk-row" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={f.healthPension} onChange={(e) => set("healthPension", e.target.checked)} /><span>健康保険・厚生年金に加入</span></label>
+          <div className="muted" style={{ gridColumn: "1 / -1", fontSize: 12, marginTop: 6 }}>給与の振込先（全銀データ用。振込名義は人事台帳のフリガナを使います）</div>
+          <label className="fld"><span>金融機関コード（4桁）</span><input inputMode="numeric" value={f.bankCode} onChange={(e) => set("bankCode", e.target.value)} /></label>
+          <label className="fld"><span>金融機関名（カナ）</span><input value={f.bankName} onChange={(e) => set("bankName", e.target.value)} /></label>
+          <label className="fld"><span>支店コード（3桁）</span><input inputMode="numeric" value={f.branchCode} onChange={(e) => set("branchCode", e.target.value)} /></label>
+          <label className="fld"><span>支店名（カナ）</span><input value={f.branchName} onChange={(e) => set("branchName", e.target.value)} /></label>
+          <label className="fld"><span>預金種目</span><select value={f.accountType} onChange={(e) => set("accountType", e.target.value)}><option value="1">普通</option><option value="2">当座</option><option value="4">貯蓄</option></select></label>
+          <label className="fld"><span>口座番号（7桁）</span><input inputMode="numeric" value={f.accountNumber} onChange={(e) => set("accountNumber", e.target.value)} /></label>
           <label className="chk-row" style={{ gridColumn: "1 / -1", margin: 0 }}><input type="checkbox" checked={f.employmentIns} onChange={(e) => set("employmentIns", e.target.checked)} /><span>雇用保険に加入</span></label>
         </div>
         <div className="modal-actions">

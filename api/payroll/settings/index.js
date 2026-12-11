@@ -3,7 +3,7 @@ import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requirePayroll, payKey, hrRoster } from "../_guard.js";
 
-const FIELDS = ["base","positionAllowance","commuteAllowance","otherAllowance","dependents","taxTable","over40","residentTax","healthPension","employmentIns"];
+const FIELDS = ["base","positionAllowance","commuteAllowance","otherAllowance","dependents","taxTable","over40","residentTax","healthPension","employmentIns","bankCode","bankName","branchCode","branchName","accountType","accountNumber"];
 const NUM = ["base","positionAllowance","commuteAllowance","otherAllowance","dependents","residentTax"];
 const BOOL = ["over40","healthPension","employmentIns"];
 

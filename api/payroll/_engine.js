@@ -32,14 +32,17 @@ export function withholdingOtsu(afterSocialTaxable) {
 }
 
 // 月次給与計算
-export function calcSalary(setting, rates = DEFAULT_RATES) {
+// otHours: 当月の時間外労働（勤怠から）。割増賃金＝（基本給+手当）÷月平均所定労働時間(173.3h)×1.25×時間
+export const MONTHLY_HOURS = 173.3;
+export function calcSalary(setting, rates = DEFAULT_RATES, otHours = 0) {
   const base = Number(setting.base) || 0;
   const posA = Number(setting.positionAllowance) || 0;
   const otherA = Number(setting.otherAllowance) || 0;
   const commute = Number(setting.commuteAllowance) || 0; // 通勤手当（非課税と仮定）
-  const gross = base + posA + otherA + commute;
+  const overtimePay = otHours > 0 ? Math.round((base + posA + otherA) / MONTHLY_HOURS * 1.25 * otHours) : 0;
+  const gross = base + posA + otherA + overtimePay + commute;
 
-  const shakaiBase = base + posA + otherA; // 社保・課税の算定基礎（通勤を除く簡易）
+  const shakaiBase = base + posA + otherA + overtimePay; // 社保・課税の算定基礎（通勤を除く簡易）
   const joinSP = setting.healthPension !== false;
   const health = joinSP ? yen(shakaiBase * rates.health / 100) : 0;
   const nursing = joinSP && setting.over40 ? yen(shakaiBase * rates.nursing / 100) : 0;
@@ -57,7 +60,7 @@ export function calcSalary(setting, rates = DEFAULT_RATES) {
   const net = gross - deductionTotal;
 
   return {
-    gross, base, posA, otherA, commute,
+    gross, base, posA, otherA, commute, overtimePay, otHours,
     health, nursing, pension, employment, socialTotal,
     taxable, incomeTax, residentTax, deductionTotal, net,
   };

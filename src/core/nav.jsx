@@ -22,6 +22,10 @@ import Financial from "../modules/accounting/Financial.jsx";
 import CashPage from "../modules/accounting/CashPage.jsx";
 import PayrollSettings from "../modules/payroll/PayrollSettings.jsx";
 import SalaryRun from "../modules/payroll/SalaryRun.jsx";
+import SlipDelivery from "../modules/payroll/SlipDelivery.jsx";
+import Insurance from "../modules/payroll/Insurance.jsx";
+import Subsidy from "../modules/payroll/Subsidy.jsx";
+import Overtime from "../modules/payroll/Overtime.jsx";
 import BonusRun from "../modules/payroll/BonusRun.jsx";
 import YearEnd from "../modules/payroll/YearEnd.jsx";
 import Gensen from "../modules/payroll/Gensen.jsx";
@@ -76,12 +80,12 @@ export const NAV = [
   { id: "payroll", no: "04", label: "労務管理", color: "#B23A48", subs: [
     { id: "salary", label: "給与計算", module: "payroll", Comp: wrap(SalaryRun) },
     { id: "bonus", label: "賞与計算", module: "payroll", Comp: wrap(BonusRun) },
-    { id: "slip", label: "明細Web配信", module: "payroll", planned: ["給与明細を社員のスマートフォンで確認できるよう配信", "配信済み・未読の状況を表示"] },
+    { id: "slip", label: "明細Web配信", module: "payroll", Comp: wrap(SlipDelivery) },
     { id: "nencho", label: "年末調整", module: "payroll", Comp: wrap(YearEnd) },
     { id: "gensen", label: "源泉徴収票", module: "payroll", Comp: wrap(Gensen) },
-    { id: "insurance", label: "社会保険・労働保険", module: "payroll", planned: ["資格取得届・資格喪失届・被扶養者の届出を期限つきで管理", "今月の社会保険料（会社負担）と労災・雇用保険料を表示", "電子申請用のデータを作成"] },
-    { id: "subsidy", label: "助成金診断AI", module: "payroll", planned: ["会社の状況から使える助成金の候補をAIが提示", "申請に必要な書類と期限を案内"] },
-    { id: "overtime", label: "残業・36協定", module: "payroll", planned: ["社員ごとの今月の残業時間を36協定の上限と比べて表示", "月45時間を超える見込みの社員を表示", "36協定の月・年の上限、特別条項、有効期限を登録"] },
+    { id: "insurance", label: "社会保険・労働保険", module: "payroll", Comp: wrap(Insurance) },
+    { id: "subsidy", label: "助成金診断AI", module: "payroll", Comp: wrap(Subsidy) },
+    { id: "overtime", label: "残業・36協定", module: "payroll", Comp: wrap(Overtime) },
     { id: "psettings", label: "給与設定", module: "payroll", Comp: wrap(PayrollSettings) },
   ] },
   { id: "hr", no: "05", label: "人事管理", color: "#6A34A0", subs: [

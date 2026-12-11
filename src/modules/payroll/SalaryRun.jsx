@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import PrintDoc, { yenP } from "../../shared/print/PrintDoc.jsx";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
 
 const ACCENT = "#B23A48";
 const yen = (n) => "¥" + (Number(n) || 0).toLocaleString();
@@ -9,101 +10,144 @@ function thisYm() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-export default function SalaryRun({ onBack }) {
+const STEPS = [["close", "勤怠の締め"], ["calc", "計算"], ["approve", "確認・承認"], ["deliver", "明細の配信"], ["transfer", "振込・仕訳"]];
+const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+
+export default function SalaryRun() {
+  const { user } = useAuth();
   const [ym, setYm] = useState(thisYm());
-  const [runs, setRuns] = useState([]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [running, setRunning] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [slip, setSlip] = useState(null);
+  const [sub, setSub] = useState([]);
+  const [bankOpen, setBankOpen] = useState(false);
+  const [msg, setMsg] = useState("");
 
-  async function loadRuns() {
-    const r = await fetch("/api/payroll/salary", { credentials: "include" });
-    const j = await r.json();
-    return j.ok ? j.data : [];
+  async function load(m = ym) {
+    const j = await call(`/api/payroll/salary?ym=${m}`, "GET");
+    setData(j.ok && j.data.count ? j.data : null); setLoading(false);
   }
-  async function loadMonth(m) {
-    const r = await fetch(`/api/payroll/salary?ym=${m}`, { credentials: "include" });
-    const j = await r.json();
-    return j.ok ? j.data : null;
-  }
-  async function init() {
-    setLoading(true);
-    const rs = await loadRuns();
-    setRuns(rs);
-    const target = rs.includes(ym) ? ym : (rs[0] || ym);
-    setYm(target);
-    setData(rs.length ? await loadMonth(target) : null);
-    setLoading(false);
-  }
-  useEffect(() => { init(); }, []);
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      if (user.company === "TEST") {
+        const st = await call("/api/payroll/settings", "GET");
+        if (st.ok && !st.data.length) { await fetch("/api/hr/employees/seed", { method: "POST", credentials: "include" }); }
+        if (st.ok && st.data.length && st.data.every((r) => !r.setting)) await fetch("/api/payroll/settings/seed", { method: "POST", credentials: "include" });
+        await fetch("/api/attendance/seed", { method: "POST", credentials: "include" });
+      }
+      await load();
+      const sj = await call("/api/payroll/subsidy", "GET"); setSub(sj.ok ? sj.data.list.slice(0, 3) : []);
+    })();
+  }, []);
+  useEffect(() => { if (!loading) load(ym); }, [ym]);
 
-  async function selectMonth(m) { setYm(m); setData(await loadMonth(m)); }
+  const st = data?.status || {};
+  const done = { close: !!st.closedAt, calc: !!st.calculatedAt, approve: !!st.approvedAt, deliver: !!st.deliveredAt, transfer: !!st.transferredAt };
+  const cur = STEPS.findIndex(([k]) => !done[k]);
 
-  async function run() {
-    setRunning(true);
-    await fetch("/api/payroll/salary", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ ym }) });
-    const rs = await loadRuns(); setRuns(rs);
-    setData(await loadMonth(ym));
-    setRunning(false);
+  async function act(action) {
+    setBusy(true); setMsg("");
+    const j = await call("/api/payroll/salary", "POST", { ym, action });
+    setBusy(false);
+    if (!j.ok) setMsg(j.error === "not_calculated" ? "先に計算してください。" : j.error === "not_approved" ? "先に承認してください。" : "処理できませんでした。");
+    await load();
+  }
+  async function calc() { setBusy(true); await call("/api/payroll/salary", "POST", { ym }); setBusy(false); await load(); }
+  async function furikomi() {
+    const c = await call(`/api/payroll/salary/furikomi?ym=${ym}&check=1`, "GET");
+    if (c.ok && (c.data.companyMissing || c.data.missing.length)) {
+      setMsg(c.data.companyMissing ? "振込元（会社の口座）が未設定です。「振込元の設定」から登録してください。" : `口座情報が足りない社員がいます：${c.data.missing.slice(0, 5).map((m) => `${m.name}（${m.reason}）`).join("、")}${c.data.missing.length > 5 ? ` ほか${c.data.missing.length - 5}名` : ""}`);
+      if (c.data.companyMissing) setBankOpen(true);
+      return;
+    }
+    window.location.href = `/api/payroll/salary/furikomi?ym=${ym}`;
   }
 
   if (slip) return <Payslip slip={slip} onBack={() => setSlip(null)} />;
+  const main = cur === 0 ? ["勤怠を締める", () => act("close")] : cur === 1 ? ["給与を計算", calc] : cur === 2 ? ["承認する", () => act("approve")] : cur === 3 ? ["明細をWeb配信", () => act("deliver")] : cur === 4 ? ["振込を確定して仕訳", () => act("transfer")] : null;
 
   return (
     <div className="page ledger">
       <div className="ledger-top">
-        <button className="back-btn" onClick={onBack}>← 労務管理</button>
-        <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>給与計算</h2>
+        <div><h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>給与計算</h2><span className="muted">{ym.replace("-", "年")}月分 給与計算の進み具合</span></div>
+        <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} style={{ border: "1px solid #d9dfea", borderRadius: 8, padding: 6 }} />
+        {data && <button className="btn-ghost sm" disabled={busy} onClick={calc}>再計算</button>}
+        <button className="btn-ghost sm" onClick={() => setBankOpen(true)}>振込元の設定</button>
+        {data && <button className="btn-ghost sm" onClick={furikomi}>振込データ出力</button>}
+        {main && <button className="btn-primary sm" style={{ background: ACCENT }} disabled={busy} onClick={main[1]}>{main[0]}</button>}
       </div>
-
-      <div className="pay-runbar">
-        <label className="fld" style={{ margin: 0 }}><span>対象年月</span>
-          <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} /></label>
-        <button className="btn-primary" style={{ background: ACCENT, width: "auto" }} disabled={running} onClick={run}>
-          {running ? "計算中…" : (data && data.ym === ym ? "再計算" : "この月を計算")}
-        </button>
+      <div className="pr-steps">
+        {STEPS.map(([k, l], i) => (
+          <div key={k} className={"pr-step" + (done[k] ? " done" : i === cur ? " now" : "")}><small>STEP {i + 1}</small><b>{l}</b><span>{done[k] ? "✓ 完了" : i === cur ? "いまここ" : ""}</span></div>
+        ))}
       </div>
-      {runs.length > 0 && (
-        <div className="tabs">
-          {runs.map((m) => (
-            <button key={m} className={"tab" + (m === ym ? " on" : "")} onClick={() => selectMonth(m)}
-              style={m === ym ? { background: ACCENT, borderColor: ACCENT } : undefined}>{m}</button>
-          ))}
-        </div>
-      )}
+      {msg && <p className="sl-warn">{msg}</p>}
 
-      {loading ? <p className="muted">読み込み中…</p> : !data || data.count === 0 ? (
+      {loading ? <p className="muted">読み込み中…</p> : !data ? (
         <div className="placeholder" style={{ borderColor: ACCENT }}>
           <p><b>{ym} の給与はまだ計算されていません。</b></p>
-          <p className="muted">「この月を計算」を押すと、給与設定済みの社員の給与を計算します。</p>
+          <p className="muted">勤怠を締めてから「給与を計算」を押すと、勤怠の残業時間を反映して計算します。</p>
+          <button className="btn-primary sm" style={{ background: ACCENT, marginTop: 8 }} disabled={busy} onClick={calc}>この月を計算</button>
         </div>
       ) : (
         <>
-          <div className="pay-totals">
-            <div className="pt-item"><span className="pt-l">総支給</span><span className="pt-v">{yen(data.totals.gross)}</span></div>
-            <div className="pt-item"><span className="pt-l">社会保険</span><span className="pt-v">{yen(data.totals.social)}</span></div>
-            <div className="pt-item"><span className="pt-l">源泉所得税</span><span className="pt-v">{yen(data.totals.tax)}</span></div>
-            <div className="pt-item net"><span className="pt-l">差引支給計</span><span className="pt-v">{yen(data.totals.net)}</span></div>
+          <div className="sl-kpis">
+            <div className="sl-kpi"><span>支給総額</span><b>{yen(data.totals.gross)}</b></div>
+            <div className="sl-kpi"><span>控除合計</span><b>{yen(data.totals.gross - data.totals.net)}</b></div>
+            <div className="sl-kpi"><span>差引支給額</span><b>{yen(data.totals.net)}</b></div>
+            <div className="sl-kpi"><span>対象</span><b>{data.count}名</b><i>残業代 {yen(data.totals.overtime)}</i></div>
           </div>
-          <p className="muted" style={{ fontSize: 11.5, margin: "0 0 12px" }}>{data.count}名・社保料率と源泉所得税は概算です。</p>
-
-          <div className="cust-list">
-            {data.slips.map((s) => (
-              <button key={s.empId} className="cust-row" onClick={() => setSlip(s)}>
-                <div className="cust-main">
-                  <span className="cust-code">{s.code}</span>
-                  <span className="cust-name">{s.name}</span>
-                  <span className="muted" style={{ fontSize: 12 }}>{s.department}・{s.position}</span>
-                </div>
-                <div className="cust-sub">
-                  総支給 {yen(s.calc.gross)}　控除 {yen(s.calc.deductionTotal)}　<b style={{ color: ACCENT }}>手取り {yen(s.calc.net)}</b>
-                </div>
-              </button>
-            ))}
+          <div className="sl-grid2" style={{ gridTemplateColumns: "minmax(0,2.4fr) minmax(0,1fr)" }}>
+            <div className="sl-card">
+              <div className="sl-card-h"><h4>社員別の明細</h4>{data.flagged > 0 && <span style={{ color: "#B23A48", fontSize: 12 }}>確認が必要 {data.flagged}名</span>}</div>
+              <div className="sl-scroll"><table className="sl-tbl">
+                <thead><tr><th>社員</th><th>雇用</th><th className="num">基本給</th><th className="num">残業</th><th className="num">手当</th><th className="num">社保</th><th className="num">所得税</th><th className="num">差引支給</th><th /></tr></thead>
+                <tbody>{data.slips.map((s) => (
+                  <tr key={s.empId} onClick={() => setSlip(s)}>
+                    <td><b>{s.name}</b></td><td>{s.employmentType || "—"}</td><td className="num">{yen(s.calc.base)}</td><td className="num">{s.calc.overtimePay ? `${yen(s.calc.overtimePay)}（${s.calc.otHours}h）` : "—"}</td>
+                    <td className="num">{yen(s.calc.posA + s.calc.otherA + s.calc.commute)}</td><td className="num">{yen(s.calc.socialTotal)}</td><td className="num">{yen(s.calc.incomeTax)}</td><td className="num"><b>{yen(s.calc.net)}</b></td>
+                    <td>{s.flags.length ? <span className="status st-partial">{s.flags[0]}</span> : <span className="status st-active">OK</span>}</td></tr>))}</tbody>
+              </table></div>
+              <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>社会保険料・源泉所得税は概算です。残業代は勤怠の時間外（所定8時間超）×25%割増で、月平均所定労働時間を173.3時間として計算しています。</p>
+            </div>
+            <div className="sl-ai">
+              <b>助成金診断AI</b><p style={{ fontSize: 12.5 }}>社員数・雇用形態などから、使える可能性のある助成金を挙げています。</p>
+              {sub.map((x) => <div key={x.name} style={{ background: "#1e2d4d", borderRadius: 10, padding: 8, marginBottom: 6, fontSize: 12.5 }}><b>{x.name}</b> <span style={{ float: "right", color: "#7fd1a8" }}>可能性 {x.level}</span><br />{x.why}</div>)}
+              <p style={{ fontSize: 11, opacity: 0.8 }}>※ 受給の可否は最新の要件をご確認ください。</p>
+            </div>
           </div>
         </>
       )}
+      {bankOpen && <BankSetup onClose={() => setBankOpen(false)} />}
+    </div>
+  );
+}
+
+function BankSetup({ onClose }) {
+  const [f, setF] = useState(null);
+  useEffect(() => { call("/api/payroll/bank", "GET").then((j) => setF(j.data)); }, []);
+  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  if (!f) return null;
+  return (
+    <div className="modal-back" style={{ zIndex: 70 }} onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h3>給与振込の振込元</h3>
+        <p className="muted" style={{ fontSize: 12 }}>全銀データの依頼人情報です。委託者コードは取引銀行から通知されたものを入れてください。名称はカナで入力します。</p>
+        <div className="form2">
+          <label className="fld"><span>委託者コード（10桁）</span><input value={f.clientCode || ""} onChange={(e) => set("clientCode", e.target.value)} /></label>
+          <label className="fld"><span>依頼人名（カナ）</span><input value={f.clientName || ""} onChange={(e) => set("clientName", e.target.value)} /></label>
+          <label className="fld"><span>金融機関コード</span><input value={f.bankCode || ""} onChange={(e) => set("bankCode", e.target.value)} /></label>
+          <label className="fld"><span>金融機関名（カナ）</span><input value={f.bankName || ""} onChange={(e) => set("bankName", e.target.value)} /></label>
+          <label className="fld"><span>支店コード</span><input value={f.branchCode || ""} onChange={(e) => set("branchCode", e.target.value)} /></label>
+          <label className="fld"><span>支店名（カナ）</span><input value={f.branchName || ""} onChange={(e) => set("branchName", e.target.value)} /></label>
+          <label className="fld"><span>預金種目</span><select value={f.accountType || "1"} onChange={(e) => set("accountType", e.target.value)}><option value="1">普通</option><option value="2">当座</option></select></label>
+          <label className="fld"><span>口座番号</span><input value={f.accountNumber || ""} onChange={(e) => set("accountNumber", e.target.value)} /></label>
+        </div>
+        <div className="modal-actions"><span style={{ flex: 1 }} /><button className="btn-ghost" onClick={onClose}>閉じる</button>
+          <button className="btn-primary" style={{ background: ACCENT }} onClick={async () => { await call("/api/payroll/bank", "PUT", f); onClose(); }}>保存</button></div>
+      </div>
     </div>
   );
 }
@@ -130,6 +174,7 @@ function Payslip({ slip, onBack }) {
               <thead><tr><th colSpan={2}>支給</th></tr></thead>
               <tbody>
                 <tr><td>基本給</td><td className="num">{yenP(c.base)}</td></tr>
+                {c.overtimePay > 0 && <tr><td>時間外手当（{c.otHours}h）</td><td className="num">{yenP(c.overtimePay)}</td></tr>}
                 {c.posA > 0 && <tr><td>役職手当</td><td className="num">{yenP(c.posA)}</td></tr>}
                 {c.otherA > 0 && <tr><td>その他手当</td><td className="num">{yenP(c.otherA)}</td></tr>}
                 {c.commute > 0 && <tr><td>通勤手当（非課税）</td><td className="num">{yenP(c.commute)}</td></tr>}
@@ -159,6 +204,7 @@ function Payslip({ slip, onBack }) {
         </div>
         <div className="ps-sec">支給</div>
         <Row l="基本給" v={c.base} />
+        {c.overtimePay > 0 && <Row l={`時間外手当（${c.otHours}h）`} v={c.overtimePay} />}
         {c.posA > 0 && <Row l="役職手当" v={c.posA} />}
         {c.otherA > 0 && <Row l="その他手当" v={c.otherA} />}
         {c.commute > 0 && <Row l="通勤手当（非課税）" v={c.commute} />}

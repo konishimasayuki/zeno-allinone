@@ -2,6 +2,7 @@
 import { redis } from "../_lib/redis.js";
 import { guard, jstDate, rnd, DEMO_STAFF } from "../_lib/mod.js";
 import { attKey } from "./records.js";
+import { hrRoster } from "../payroll/_guard.js";
 
 const requireAtt = guard("attendance");
 const pad = (n) => String(n).padStart(2, "0");
@@ -16,7 +17,10 @@ export default async function handler(req, res) {
   const ym = today.slice(0, 7);
   if ((await redis.scard(attKey.month(tenant, ym))) > 0) return res.status(409).json({ ok: false, error: "already_seeded" });
 
-  const staff = [...DEMO_STAFF, { id: me.id, name: me.name }];
+  // 人事台帳の社員（先頭6名）も入れる。給与計算の残業代・残業管理のデモ用
+  const roster = (await hrRoster(tenant)).slice(0, 6).map((e) => ({ id: e.id, name: e.name }));
+  const staff = [...DEMO_STAFF, { id: me.id, name: me.name }, ...roster];
+  const heavy = DEMO_STAFF.length + 1; // 人事台帳の先頭の人は残業を多めに
   let n = 0;
   for (let d = 1; d <= Number(today.slice(8)); d++) {
     const date = `${ym}-${pad(d)}`;
@@ -28,6 +32,8 @@ export default async function handler(req, res) {
       const inM = 8 * 60 + 40 + Math.floor(rnd(d + i) * 35);
       let outM = 17 * 60 + 30 + Math.floor(rnd(d * 3 + i) * 150);
       if (i === 2 && d % 4 === 0) outM += 90; // 残業多めの人
+      if (i === heavy) outM = 19 * 60 + 40 + Math.floor(rnd(d + 5) * 90); // 残業がかなり多い人
+      if (i === heavy + 1 && d % 2 === 0) outM += 60;
       const rec = { userId: staff[i].id, name: staff[i].name, date, in: toHM(inM), out: date === today ? "" : toHM(outM), breakMin: 60, note: "" };
       if (date === today && staff[i].id === me.id) rec.in = ""; // 本人の今日は未打刻（デモで打刻できるように）
       if (date === today && !rec.in) continue;

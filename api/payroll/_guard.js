@@ -21,6 +21,13 @@ export const payKey = {
   payslip: (t, ym, empId) => `zeno:${t}:payroll:pay:${ym}:${empId}`,
   payMembers: (t, ym) => `zeno:${t}:payroll:pay:${ym}:members`,
   payRuns: (t) => `zeno:${t}:payroll:runs`, // 実施済みの年月SET
+  // 給与の進行状況（締め→計算→承認→配信→振込）
+  status: (t, ym) => `zeno:${t}:payroll:status:${ym}`,
+  companyBank: (t) => `zeno:${t}:payroll:companybank`,
+  proc: (t, id) => `zeno:${t}:payroll:proc:${id}`,
+  procs: (t) => `zeno:${t}:payroll:procs`,
+  procSeq: (t) => `zeno:${t}:payroll:seq:proc`,
+  ot36: (t) => `zeno:${t}:payroll:ot36`,
   // 賞与
   bonus: (t, bid, empId) => `zeno:${t}:payroll:bonus:${bid}:${empId}`,
   bonusMembers: (t, bid) => `zeno:${t}:payroll:bonus:${bid}:members`,

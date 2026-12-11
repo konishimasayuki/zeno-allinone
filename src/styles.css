@@ -1156,3 +1156,11 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .sl-overlay{position:fixed;inset:0;z-index:60;background:#f6f7fa;overflow:auto}
 .sl-overlay-bar{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#fff;border-bottom:1px solid #e6e9ef;position:sticky;top:0;z-index:2}
 @media print{.sl-ledger-top button,.tabs{display:none}}
+
+/* ===== 労務管理 ===== */
+.pr-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+@media(max-width:700px){.pr-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pr-step{background:#f1f2f5;border-radius:10px;padding:10px;display:grid;gap:2px;color:#8a94a5}
+.pr-step small{font-size:10px}.pr-step b{font-size:13px}.pr-step span{font-size:11px;min-height:14px}
+.pr-step.done{background:#16202e;color:#fff}.pr-step.now{background:#B23A48;color:#fff}
+.ot-bar{height:9px;border-radius:5px;background:#e6e9ef;overflow:hidden;margin-top:3px}.ot-bar i{display:block;height:100%}
