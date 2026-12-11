@@ -33,7 +33,41 @@ export const fmtDate = (v) => {
  *  seal     社印を表示するか（既定 true）
  *  fileName 保存時の推奨ファイル名（ブラウザのタイトルに反映）
  */
-export default function PrintDoc({ title, docNo, date, to, meta = [], seal = true, fileName, onClose, children }) {
+// 用紙の中身（印刷画面にも設定のプレビューにも使う）。tpl：テンプレート番号 1〜5（見た目だけが変わる）
+export function PrintPaper({ p, title, docNo, date, to, meta = [], seal = true, tpl = 1, showLogo = true, children }) {
+  return (
+    <div className={`print-paper pd-t${tpl}`}>
+      <div className="pd-top">
+        <div className="pd-logo">{showLogo && p.logo ? <img src={p.logo} alt="" /> : null}</div>
+        <h1 className="pd-title">{title}</h1>
+        <div className="pd-docmeta">
+          {docNo && <div><span>No.</span>{docNo}</div>}
+          <div><span>発行日</span>{fmtDate(date)}</div>
+          {meta.map(([l, v]) => <div key={l}><span>{l}</span>{v}</div>)}
+        </div>
+      </div>
+
+      <div className="pd-parties">
+        <div className="pd-to">{to && <div className="pd-to-name">{to}</div>}</div>
+        <div className="pd-from">
+          <div className="pd-from-name">
+            {p.companyName || ""}
+            {seal && p.seal ? <img className="pd-seal" src={p.seal} alt="" /> : null}
+          </div>
+          {p.representative && <div>{p.representative}</div>}
+          {(p.postal || p.address) && <div>{p.postal ? "〒" + p.postal + " " : ""}{p.address}</div>}
+          {(p.tel || p.fax) && <div>{p.tel ? "TEL " + p.tel : ""}{p.tel && p.fax ? "　" : ""}{p.fax ? "FAX " + p.fax : ""}</div>}
+          {p.email && <div>{p.email}</div>}
+          {p.invoiceNo && <div>登録番号 {p.invoiceNo}</div>}
+        </div>
+      </div>
+
+      <div className="pd-body">{children}</div>
+    </div>
+  );
+}
+
+export default function PrintDoc({ title, docNo, date, to, meta = [], seal = true, fileName, onClose, tpl = 1, showLogo = true, children }) {
   const [p, setP] = useState(null);
 
   useEffect(() => {
@@ -55,38 +89,7 @@ export default function PrintDoc({ title, docNo, date, to, meta = [], seal = tru
         <button className="btn-primary" onClick={() => window.print()}>印刷 / PDF保存</button>
       </div>
 
-      <div className="print-paper">
-        {!p ? <p>読み込み中…</p> : (
-          <>
-            <div className="pd-top">
-              <div className="pd-logo">{p.logo ? <img src={p.logo} alt="" /> : null}</div>
-              <h1 className="pd-title">{title}</h1>
-              <div className="pd-docmeta">
-                {docNo && <div><span>No.</span>{docNo}</div>}
-                <div><span>発行日</span>{fmtDate(date)}</div>
-                {meta.map(([l, v]) => <div key={l}><span>{l}</span>{v}</div>)}
-              </div>
-            </div>
-
-            <div className="pd-parties">
-              <div className="pd-to">{to && <div className="pd-to-name">{to}</div>}</div>
-              <div className="pd-from">
-                <div className="pd-from-name">
-                  {p.companyName || ""}
-                  {seal && p.seal ? <img className="pd-seal" src={p.seal} alt="" /> : null}
-                </div>
-                {p.representative && <div>{p.representative}</div>}
-                {(p.postal || p.address) && <div>{p.postal ? "〒" + p.postal + " " : ""}{p.address}</div>}
-                {(p.tel || p.fax) && <div>{p.tel ? "TEL " + p.tel : ""}{p.tel && p.fax ? "　" : ""}{p.fax ? "FAX " + p.fax : ""}</div>}
-                {p.email && <div>{p.email}</div>}
-                {p.invoiceNo && <div>登録番号 {p.invoiceNo}</div>}
-              </div>
-            </div>
-
-            <div className="pd-body">{children}</div>
-          </>
-        )}
-      </div>
+      {!p ? <div className="print-paper"><p>読み込み中…</p></div> : <PrintPaper p={p} title={title} docNo={docNo} date={date} to={to} meta={meta} seal={seal} tpl={tpl} showLogo={showLogo}>{children}</PrintPaper>}
     </div>,
     document.body
   );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { yen, calcTax } from "../../shared/tax.js";
-import PrintDoc, { fmtDate, loadProfile } from "../../shared/print/PrintDoc.jsx";
+import { DocPrint, makeReceiptDoc } from "./DocView.jsx";
 
 const ACCENT = "#C2410C";
 const LABEL = { quote: "見積書", invoice: "請求書", delivery: "納品書" };
@@ -166,6 +166,7 @@ function DocForm({ initial, onClose, onDone, onPrint, onSwitch }) {
         <div className="modal-actions">
           {!isNew && <button className="btn-ghost" onClick={remove} disabled={busy} style={{ marginRight: "auto", color: "#B23A48" }}>削除</button>}
           {!isNew && type === "quote" && <button className="btn-ghost" onClick={toInvoice} disabled={busy}>請求書にする</button>}
+          {!isNew && type === "invoice" && <button className="btn-ghost" onClick={() => onPrint(makeReceiptDoc(initial))}>領収書を発行</button>}
           <button className="btn-ghost" onClick={onClose}>閉じる</button>
           <button className="btn-ghost" onClick={() => window.open(`mailto:?subject=${encodeURIComponent(`【${LABEL[type]}】${f.subject || initial.no || ""}`)}&body=${encodeURIComponent(`${f.customerName} 御中\n\nいつもお世話になっております。\n${LABEL[type]}（${initial.no || "新規"}）をお送りします。合計 ${yen(calc.total)}（税込）\nPDFを添付してお送りください。`)}`)}>メールで送る</button>
           <button className="btn-ghost" onClick={savePrint} disabled={busy}>保存してPDF</button>
@@ -173,44 +174,5 @@ function DocForm({ initial, onClose, onDone, onPrint, onSwitch }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function DocPrint({ doc, onClose }) {
-  const isInv = doc.type === "invoice";
-  const hasReduced = doc.items.some((x) => x.rate === 8);
-  const [bank, setBank] = useState("");
-  useEffect(() => { loadProfile().then((p) => setBank(p.bankInfo || "")); }, []);
-  return (
-    <PrintDoc title={LABEL[doc.type]} docNo={doc.no} date={doc.issueDate} to={doc.customerName ? `${doc.customerName} 御中` : ""}
-      meta={doc.dueDate ? [[isInv ? "支払期限" : "有効期限", fmtDate(doc.dueDate)]] : []} fileName={`${doc.no}_${doc.customerName}`} onClose={onClose}>
-      {doc.subject && <p className="pd-subject">件名：{doc.subject}</p>}
-      <div className="pd-grand top"><span>{isInv ? "ご請求金額（税込）" : doc.type === "delivery" ? "納品金額（税込）" : "お見積金額（税込）"}</span><span>{yen(doc.total)}</span></div>
-      <table className="pd-table">
-        <thead><tr><th>品名</th><th className="num">数量</th><th className="num">単価</th><th className="num">税率</th><th className="num">金額（税抜）</th></tr></thead>
-        <tbody>
-          {doc.items.map((it, i) => (
-            <tr key={i}>
-              <td>{it.name}{it.rate === 8 ? " ※" : ""}</td>
-              <td className="num">{it.qty}{it.unit}</td>
-              <td className="num">{yen(it.price)}</td>
-              <td className="num">{it.rate}%</td>
-              <td className="num">{yen(it.amount)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <table className="pd-sum">
-        <tbody>
-          {doc.groups.filter((g) => g.base > 0).map((g) => (
-            <tr key={g.rate}><td>{g.rate}%対象（税抜）</td><td className="num">{yen(g.net)}</td><td>消費税</td><td className="num">{yen(g.tax)}</td></tr>
-          ))}
-          <tr className="sum"><td colSpan={2}>合計（税込）</td><td colSpan={2} className="num">{yen(doc.total)}</td></tr>
-        </tbody>
-      </table>
-      {hasReduced && <p className="pd-note" style={{ marginTop: 8 }}>※ は軽減税率（8%）対象品目です。</p>}
-      {isInv && bank && <p className="pd-note">【お振込先】{"\n"}{bank}</p>}
-      {doc.note && <p className="pd-note">{doc.note}</p>}
-    </PrintDoc>
   );
 }

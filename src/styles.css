@@ -1408,3 +1408,59 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 @media print{ .receipt + .receipt{break-before:page;margin-top:0} }
 .ps-meth{display:flex;align-items:center;gap:6px;border-bottom:1px dashed #ddd;padding:2px 0}
 .ps-prev{position:sticky;top:8px}@media(max-width:760px){.ps-prev{position:static}}
+/* 帳票テンプレート 2〜5（1は標準＝上の既定） */
+.pd-stampbox{width:120px;height:90px;border:1px dashed #888;margin:18px 0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#777;text-align:center}
+.pd-stampbox small{font-size:8.5px;margin-top:4px;padding:0 6px}
+/* 2 シンプル */
+.pd-t2 .pd-top{grid-template-columns:1fr auto}
+.pd-t2 .pd-title{border:0;text-align:left;font-weight:500;letter-spacing:.25em;font-size:22px;grid-row:1;grid-column:1}
+.pd-t2 .pd-logo{grid-row:1;grid-column:2;text-align:right}
+.pd-t2 .pd-docmeta{grid-column:1/-1}
+.pd-t2 .pd-table th,.pd-t2 .pd-table td{border:0;border-bottom:1px solid #ccc}
+.pd-t2 .pd-table thead th{background:none;border-bottom:2px solid #333}
+.pd-t2 .pd-sum td{border:0;border-bottom:1px solid #ccc}
+.pd-t2 .pd-sum tr.sum td,.pd-t2 .pd-table tr.sum td{background:none}
+.pd-t2 .pd-grand{border:0;border-top:2px solid #111;border-bottom:2px solid #111}
+/* 3 ネイビー帯 */
+.pd-t3 .pd-top{background:#1E3A8A;color:#fff;padding:14px 18px;border-radius:6px;align-items:center}
+.pd-t3 .pd-title{border:0;color:#fff}
+.pd-t3 .pd-docmeta span{color:#BFD0F5}
+.pd-t3 .pd-logo img{background:#fff;padding:4px;border-radius:4px}
+.pd-t3 .pd-table th,.pd-t3 .pd-table td{border-color:#9AA8CC}
+.pd-t3 .pd-table thead th{background:#1E3A8A;color:#fff;border-color:#1E3A8A}
+.pd-t3 .pd-sum td{border-color:#9AA8CC}
+.pd-t3 .pd-sum tr.sum td{background:#E4EAFB}
+.pd-t3 .pd-grand{border-color:#1E3A8A;background:#EEF2FF;color:#1E3A8A}
+.pd-t3 .pd-to-name{border-color:#1E3A8A}
+/* 4 格調（明朝） */
+.pd-t4{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+.pd-t4 .pd-title{border:0;border-top:3px double #111;border-bottom:3px double #111;padding:6px 28px;font-weight:600}
+.pd-t4 .pd-table th,.pd-t4 .pd-table td{border:1px solid #555}
+.pd-t4 .pd-table thead th{background:none;border-bottom:3px double #111}
+.pd-t4 .pd-sum td{border-color:#555}
+.pd-t4 .pd-sum tr.sum td{background:none}
+.pd-t4 .pd-grand{border:3px double #111}
+/* 5 モダン（グリーン） */
+.pd-t5 .pd-top{grid-template-columns:1fr auto;align-items:center}
+.pd-t5 .pd-title{grid-column:1;grid-row:1;text-align:left;border:0;border-left:8px solid #0F766E;padding:2px 0 2px 12px;font-size:30px;letter-spacing:.08em}
+.pd-t5 .pd-logo{grid-column:2;grid-row:1;text-align:right}
+.pd-t5 .pd-docmeta{grid-column:1/-1;text-align:left}
+.pd-t5 .pd-table th,.pd-t5 .pd-table td{border:0;border-bottom:1px solid #DCE7E4}
+.pd-t5 .pd-table thead th{background:#0F766E;color:#fff}
+.pd-t5 .pd-table tbody tr:nth-child(even){background:#F2F8F6}
+.pd-t5 .pd-sum td{border:0;border-bottom:1px solid #DCE7E4}
+.pd-t5 .pd-sum tr.sum td{background:#E3F1EE;color:#0B5A53}
+.pd-t5 .pd-grand{border:0;background:#0F766E;color:#fff;border-radius:10px}
+.pd-t5 .pd-to-name{border-color:#0F766E}
+/* 営業管理設定 */
+.ts-types{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.ts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ts-card{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:2px solid var(--line-2,#ddd);border-radius:10px;padding:8px;cursor:pointer;font:inherit;color:inherit}
+.ts-card.on{border-color:#1657B0;box-shadow:0 0 0 2px rgba(22,87,176,.18)}
+.ts-card b{font-size:13px}.ts-card span{font-size:11px;color:#666}
+.ts-thumb{background:#eef0f4;border-radius:6px;overflow:hidden;pointer-events:none}
+.ts-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start;margin-top:8px}
+@media(max-width:760px){.ts-cols{grid-template-columns:minmax(0,1fr)}}
+.ts-prev{background:#d9dee7;border-radius:10px;padding:8px;position:sticky;top:8px}
+@media(max-width:760px){.ts-prev{position:static}}
+.ts-scaled .print-paper{box-shadow:none;min-height:0}

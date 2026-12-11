@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DocPrint, makeReceiptDoc } from "../quote/DocView.jsx";
 
 const ACCENT = "#1657B0";
 const yen = (n) => "¥" + (Number(n) || 0).toLocaleString();
@@ -22,6 +23,7 @@ export default function Receivables() {
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today());
   const [method, setMethod] = useState("振込");
+  const [rcpt, setRcpt] = useState(null);
 
   async function load() {
     let j = await call("/api/quote/docs?type=invoice", "GET");
@@ -77,6 +79,7 @@ export default function Receivables() {
               {!cur ? <p className="muted">左の請求書を選んでください。</p> : (
                 <>
                   <p className="sl-li"><b>{cur.customerName}</b>　{cur.no}<br />請求 {yen(cur.total)} ／ 入金 {yen(cur.paid || 0)} ／ 残 <b>{yen(remain)}</b></p>
+                  {(cur.paid || 0) > 0 && <p style={{ margin: "4px 0" }}><button className="btn-ghost sm" onClick={() => setRcpt(makeReceiptDoc(cur))}>入金済み分の領収書を発行</button></p>}
                   {(cur.payments || []).map((p, i) => <p key={i} className="sl-li">{p.date} {p.method} {yen(p.amount)} <button className="i-del" onClick={() => unpay(i)}>×</button></p>)}
                   {remain > 0 && (
                     <div className="sl-mform">
@@ -92,6 +95,7 @@ export default function Receivables() {
           </div>
         </>
       )}
+      {rcpt && <DocPrint doc={rcpt} onClose={() => setRcpt(null)} />}
     </div>
   );
 }

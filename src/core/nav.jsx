@@ -10,6 +10,7 @@ const SalesAnalysis = lazy(() => import("../modules/sales/SalesAnalysis.jsx"));
 const Campaigns = lazy(() => import("../modules/sales/Campaigns.jsx"));
 const AiChat = lazy(() => import("../modules/sales/AiChat.jsx"));
 const DocList = lazy(() => import("../modules/quote/DocList.jsx"));
+const SalesSettings = lazy(() => import("../modules/sales/SalesSettings.jsx"));
 const ItemMaster = lazy(() => import("../modules/inventory/ItemMaster.jsx"));
 const StockPage = lazy(() => import("../modules/inventory/StockPage.jsx"));
 const Stocktake = lazy(() => import("../modules/inventory/Stocktake.jsx"));
@@ -74,6 +75,7 @@ export const NAV = [
     { id: "invoice", label: "請求・入金管理", module: "quote", Comp: wrap(Receivables) },
     { id: "ai", label: "営業AI・売上分析", module: "sales", Comp: wrap(SalesAnalysis) },
     { id: "promo", label: "販促メール", module: "sales", Comp: wrap(Campaigns) },
+    { id: "salessettings", label: "営業管理設定", module: "quote", Comp: wrap(SalesSettings) },
   ] },
   { id: "inventory", no: "02", label: "在庫・供給管理", color: "#9A5A0B", subs: [
     { id: "items", label: "商品マスタ", module: "inventory", Comp: wrap(ItemMaster) },
