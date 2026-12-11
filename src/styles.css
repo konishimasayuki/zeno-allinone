@@ -1184,3 +1184,11 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .ai-bubble{padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.7;background:#F3F4F7}.ai-msg.user .ai-bubble{background:#16202e;color:#fff}
 .ai-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-hello .tab{display:block;margin:6px 0}
 .ai-input{display:flex;gap:8px;padding:10px;border-top:1px solid #e6e9ef}.ai-input input{flex:1;padding:9px 10px;border:1px solid #d9dfea;border-radius:8px}
+
+/* メニューの開閉矢印・スマホの上部バー調整 */
+.navitem{position:relative}
+.navcaret{margin-left:auto;font-size:18px;opacity:.6;transition:transform .15s}.navcaret.on{transform:rotate(90deg)}
+@media(max-width:760px){
+  .ask-ai{white-space:nowrap;padding:6px 10px;font-size:12px;margin-right:4px}
+  .topbar-right{gap:6px}.topbar-right .topbar-date,.topbar-company{display:none}
+}

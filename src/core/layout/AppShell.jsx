@@ -24,11 +24,14 @@ function Shell() {
   const [setTab, setSetTab] = useState("profile");
   const nav = visibleNav(user.effectiveModules);
   const [sub, setSub] = useState(null);
-  const open = (gid, sid) => { setActive(gid); setSub(sid); setMenuOpen(false); };
+  const open = (gid, sid) => { setActive(gid); setSub(sid); setExp(gid); setMenuOpen(false); };
   const goModule = (mid) => { if (mid === "settings") return setActive("settings"); const l = locate(mid, nav); if (l) open(l.group, l.sub); };
 
   const cur = MODULES.find((m) => m.id === active) || null;
   const [aiOpen, setAiOpen] = useState(false);
+  // メニューの開閉（タップでツリーを開く／閉じる。移動はサブ項目のタップで行う）
+  const [exp, setExp] = useState(null);
+  const toggle = (id) => setExp((v) => (v === id ? null : id));
   const canAi = user.effectiveModules.includes("chat");
   // どこからでも「この画面を開く」（AIの回答のボタンなど）
   useEffect(() => {
@@ -67,11 +70,12 @@ function Shell() {
           </button>
           {nav.map((g) => (
             <div key={g.id}>
-              <button className={"navitem" + (g.id === active ? " active" : "")} style={{ "--mc": g.color }} onClick={() => open(g.id, g.subs[0].id)}>
+              <button className={"navitem" + (g.id === active ? " active" : "")} style={{ "--mc": g.color }} onClick={() => toggle(g.id)} aria-expanded={exp === g.id}>
                 <span className="navno">{g.no}</span>
                 <span className="navlabel">{g.label}</span>
+                <span className={"navcaret" + (exp === g.id ? " on" : "")}>›</span>
               </button>
-              {g.id === active && (
+              {exp === g.id && (
                 <div className="subnav">
                   {g.subs.map((x) => <button key={x.id} className={sub === x.id ? "on" : ""} onClick={() => open(g.id, x.id)}>{x.label}</button>)}
                 </div>
@@ -80,13 +84,13 @@ function Shell() {
           ))}
           {user.effectiveModules.includes("settings") && (
             <div>
-              <button className={"navitem" + (active === "settings" ? " active" : "")} style={{ "--mc": "#334155" }} onClick={() => { setActive("settings"); setSub(null); setMenuOpen(false); }}>
-                <span className="navno">⚙</span><span className="navlabel">設定</span>
+              <button className={"navitem" + (active === "settings" ? " active" : "")} style={{ "--mc": "#334155" }} onClick={() => toggle("settings")} aria-expanded={exp === "settings"}>
+                <span className="navno">⚙</span><span className="navlabel">設定</span><span className={"navcaret" + (exp === "settings" ? " on" : "")}>›</span>
               </button>
-              {active === "settings" && (
+              {exp === "settings" && (
                 <div className="subnav">
-                  <button className={setTab === "profile" ? "on" : ""} onClick={() => { setSetTab("profile"); setMenuOpen(false); }}>会社・モジュール設定</button>
-                  <button className={setTab === "users" ? "on" : ""} onClick={() => { setSetTab("users"); setMenuOpen(false); }}>社員アカウント・権限</button>
+                  <button className={setTab === "profile" ? "on" : ""} onClick={() => { setActive("settings"); setSetTab("profile"); setMenuOpen(false); }}>会社・モジュール設定</button>
+                  <button className={setTab === "users" ? "on" : ""} onClick={() => { setActive("settings"); setSetTab("users"); setMenuOpen(false); }}>社員アカウント・権限</button>
                 </div>
               )}
             </div>
