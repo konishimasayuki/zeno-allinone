@@ -1351,3 +1351,9 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
   .ap-sheet{width:auto !important}
   .ap-tbl,.ap-tbl *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* 列数が多い帳票は文字を小さくして、数字が切れないようにする */
+.ap-tbl td.n,.ap-tbl th.n{overflow:visible;text-overflow:clip;padding-left:.6mm;padding-right:1.2mm}
+.ap-tbl.sm{font-size:8.5pt}
+.ap-tbl.xs{font-size:7.5pt}
+.ap-tbl.xs th,.ap-tbl.xs td{padding-left:.6mm;padding-right:.8mm}

@@ -165,7 +165,7 @@ export default function MonthlyTrend({ journals, accounts, startMonth, go }) {
           title="月次残高推移表" landscape perPage={30}
           period={`${fmtYm(startYm)}〜${fmtYm(addYm(startYm, 11))}期　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
           note={unit === 1 ? "" : `単位：${UNITS.find(([, v]) => v === unit)?.[0] || ""}`}
-          columns={[{ label: "勘定科目", w: "44mm" }, ...cols.map((k) => ({ label: colLabel(k), num: true }))]}
+          columns={[{ label: "勘定科目", w: "36mm" }, ...cols.map((k) => ({ label: colLabel(k), num: true }))]}
           rows={out.map((r) => ({
             kind: r.kind === "head" ? "head" : r.kind === "sum" ? "sum" : r.kind === "profit" ? "total" : "acct", level: r.level,
             c: [r.kind === "head" ? `[${r.label}]` : r.label, ...cols.map((k) => (r.vals ? Math.round((Number(r.vals[k]) || 0) / unit) : ""))],
