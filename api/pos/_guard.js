@@ -26,6 +26,13 @@ export const posKey = {
   orderSeq: (t) => `zeno:${t}:pos:seq:order`,
   tableOrders: (t, tableId) => `zeno:${t}:pos:tblorders:${tableId}`, // 会計前のオーダーID（SET）
   sum: (t, ym) => `zeno:${t}:pos:sum:${ym}`, // 月次売上合計（ダッシュボード用。取消で減算）
+  // 予約・レジ締め
+  resv: (t, id) => `zeno:${t}:pos:resv:${id}`,
+  resvs: (t) => `zeno:${t}:pos:resvs`,
+  resvSeq: (t) => `zeno:${t}:pos:seq:resv`,
+  close: (t, d) => `zeno:${t}:pos:close:${d}`,
+  closes: (t) => `zeno:${t}:pos:closes`,
+  setting: (t) => `zeno:${t}:pos:setting`,
   saleSeq: (t, d) => `zeno:${t}:pos:seq:sale:${d}`,
 };
 

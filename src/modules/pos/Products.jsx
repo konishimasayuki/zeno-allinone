@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { yen } from "../../shared/tax.js";
 import { fileToThumb } from "../../shared/imageResize.js";
 
-const EMPTY = { name: "", price: 0, category: "", isFood: true, active: true, tr: {}, trLocked: [], imgV: 0 };
+const EMPTY = { name: "", price: 0, category: "", isFood: true, active: true, onMenu: true, barcode: "", allergens: "", tr: {}, trLocked: [], imgV: 0 };
 const LANGS = [["en", "English"], ["ko", "한국어"], ["zh", "中文"]];
 const PAGE = 60;
 const nfkc = (s) => String(s || "").normalize("NFKC").trim().toLowerCase();
@@ -10,7 +10,7 @@ const imgUrl = (p) => `/api/pos/img?p=${p.id}&v=${p.imgV}`;
 const hasTr = (p) => LANGS.every(([l]) => p.tr?.[l]?.name);
 const api = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 
-export default function Products({ onBack }) {
+export default function Products({ onBack, embedded }) {
   const [list, setList] = useState([]);
   const [edit, setEdit] = useState(null);
   const [cat, setCat] = useState("すべて");
@@ -71,10 +71,9 @@ export default function Products({ onBack }) {
   const untranslated = list.filter((p) => !hasTr(p)).length;
 
   return (
-    <div className="page ledger">
+    <div className={embedded ? "" : "page ledger"}>
       <div className="ledger-top">
-        <button className="back-btn" onClick={onBack}>← ポスレジ</button>
-        <h2 className="page-h" style={{ margin: 0 }}>商品マスタ（{list.length}件）</h2>
+        <h4 style={{ margin: 0 }}>商品マスタ（{list.length}件）</h4>
         <button className="btn-primary sm" onClick={() => setEdit({ ...EMPTY })}>＋ 商品を追加</button>
       </div>
       <p className="muted">価格は税込です。「飲食料品」にすると、持ち帰りの会計で自動的に8%（軽減税率）になります。商品名は英語・韓国語・中国語に自動翻訳され、商品ごとに手で直せます。</p>
@@ -133,11 +132,11 @@ function ProductForm({ initial, categories, onClose, onDone }) {
   async function pick(file) { if (file) setImage(await fileToThumb(file)); }
   async function save() {
     setBusy(true);
-    const body = { name: f.name, price: f.price, category: f.category, isFood: f.isFood, active: f.active, tr: f.tr, trLocked: f.trLocked, ...(retr ? { retranslate: "all" } : {}) };
+    const body = { name: f.name, price: f.price, category: f.category, isFood: f.isFood, active: f.active, onMenu: f.onMenu !== false, barcode: f.barcode, allergens: f.allergens, tr: f.tr, trLocked: f.trLocked, ...(retr ? { retranslate: "all" } : {}) };
     if (image !== undefined) body.image = image;
     const j = await api(isNew ? "/api/pos/products" : `/api/pos/products/${f.id}`, isNew ? "POST" : "PUT", body);
     setBusy(false);
-    if (!j.ok) return alert("保存できませんでした");
+    if (!j.ok) return alert(j.error === "dup_barcode" ? "同じバーコードの商品がすでにあります" : "保存できませんでした");
     onDone(j.trError ? (j.trError === "ai_not_configured" ? "保存しました。自動翻訳にはAIの設定が必要です（運営コンソールでAPIキーを設定）。翻訳は手入力もできます。" : `保存しました。自動翻訳に失敗しました（${j.trError}）`) : "");
   }
   async function remove() {
@@ -163,6 +162,11 @@ function ProductForm({ initial, categories, onClose, onDone }) {
           <label className="fld"><span>価格（税込）</span><input type="number" inputMode="numeric" value={f.price} onChange={(e) => set("price", e.target.value)} /></label>
           <label className="fld"><span>カテゴリ</span><input list="pm-cats" value={f.category} onChange={(e) => set("category", e.target.value)} /><datalist id="pm-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist></label>
         </div>
+        <div className="form2">
+          <label className="fld"><span>バーコード（JAN等）</span><input value={f.barcode || ""} onChange={(e) => set("barcode", e.target.value)} inputMode="numeric" /></label>
+          <label className="fld"><span>アレルギー表示</span><input value={f.allergens || ""} onChange={(e) => set("allergens", e.target.value)} placeholder="乳・卵・小麦" /></label>
+        </div>
+        <label className="chk"><input type="checkbox" checked={f.onMenu !== false} onChange={(e) => set("onMenu", e.target.checked)} /> テーブルオーダー（お客様のスマホ）のメニューに出す</label>
         <label className="chk"><input type="checkbox" checked={f.isFood} onChange={(e) => set("isFood", e.target.checked)} /> 飲食料品（持ち帰りは8%）</label>
         <label className="chk"><input type="checkbox" checked={f.active !== false} onChange={(e) => set("active", e.target.checked)} /> レジ・お客様画面に表示する</label>
 

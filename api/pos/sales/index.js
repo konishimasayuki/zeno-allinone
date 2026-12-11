@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       items.push({ name: p.name, qty, price: p.price, rate });
     }
 
-    const r = await createSale(tenant, me.name, { mode, method, tendered: b.tendered, items });
+    const r = await createSale(tenant, me.name, { mode, method, tendered: b.tendered, items, discount: b.discount, payments: b.payments, guests: b.guests });
     if (r.error) return res.status(400).json({ ok: false, error: r.error });
     const sale = r.sale;
     return res.status(200).json({ ok: true, data: sale });

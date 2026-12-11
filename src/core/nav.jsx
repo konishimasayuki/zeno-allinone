@@ -42,7 +42,10 @@ import SupplierLedger from "../modules/ga/SupplierLedger.jsx";
 import Register from "../modules/pos/Register.jsx";
 import OrderBoard from "../modules/pos/OrderBoard.jsx";
 import Tables from "../modules/pos/Tables.jsx";
-import Products from "../modules/pos/Products.jsx";
+import MenuSetup from "../modules/pos/MenuSetup.jsx";
+import Reservations from "../modules/pos/Reservations.jsx";
+import OnlinePay from "../modules/pos/OnlinePay.jsx";
+import RegisterClose from "../modules/pos/RegisterClose.jsx";
 import Sales from "../modules/pos/Sales.jsx";
 import Attendance from "../modules/attendance/index.jsx";
 import Tasks from "../modules/tasks/index.jsx";
@@ -110,10 +113,10 @@ export const NAV = [
     { id: "register", label: "レジ", module: "pos", Comp: wrap(Register) },
     { id: "orders", label: "テーブルオーダー・厨房", module: "pos", Comp: wrap(OrderBoard) },
     { id: "tables", label: "テーブル・QR", module: "pos", Comp: wrap(Tables) },
-    { id: "reserve", label: "予約管理", module: "pos", planned: ["電話・Web・SNSからの予約を1つの台帳で管理", "席ごと・時間帯ごとの予約表を表示", "本日の予約数と無断キャンセルの件数を表示"] },
-    { id: "online", label: "オンライン決済", module: "pos", planned: ["事前決済の予約・注文の入金を管理"] },
-    { id: "close", label: "レジ締め・ドロア", module: "pos", planned: ["本日の売上を現金とキャッシュレスに分けて表示", "金種別に現金を数え、帳簿との過不足を記録", "支払方法ごとの内訳を確認し日報を印刷"] },
-    { id: "products", label: "バーコード・メニュー登録", module: "pos", Comp: wrap(Products) },
+    { id: "reserve", label: "予約管理", module: "pos", Comp: wrap(Reservations) },
+    { id: "online", label: "オンライン決済", module: "pos", Comp: wrap(OnlinePay) },
+    { id: "close", label: "レジ締め・ドロア", module: "pos", Comp: wrap(RegisterClose) },
+    { id: "products", label: "バーコード・メニュー登録", module: "pos", Comp: wrap(MenuSetup) },
     { id: "sales", label: "売上分析", module: "pos", Comp: wrap(Sales) },
   ] },
   { id: "work", no: "08", label: "業務支援", color: "#BE185D", subs: [

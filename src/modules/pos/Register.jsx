@@ -4,6 +4,14 @@ import Receipt from "./Receipt.jsx";
 
 const ACCENT = "#0F766E";
 const METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
+// サーバーと同じ考え方の値引き計算（表示用。確定はサーバーで再計算）
+function discountOf(lines, d) {
+  if (!d || !(Number(d.value) > 0)) return 0;
+  const gross = lines.reduce((a, l) => a + l.qty * l.price, 0);
+  const v = d.type === "percent" ? Math.round(gross * Math.min(100, Number(d.value)) / 100) : Math.round(Number(d.value));
+  return Math.max(0, Math.min(gross, v));
+}
+const call = (url) => fetch(url, { credentials: "include" }).then((r) => r.json());
 
 export default function Register({ onBack }) {
   const [products, setProducts] = useState([]);
@@ -14,6 +22,14 @@ export default function Register({ onBack }) {
   const [q, setQ] = useState("");
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState(null);
+  const [code, setCode] = useState("");
+  const [scanMsg, setScanMsg] = useState("");
+  const [tables, setTables] = useState([]);
+  const [resv, setResv] = useState([]);
+  useEffect(() => {
+    call("/api/pos/tables").then((j) => j.ok && setTables(j.data));
+    call("/api/pos/reservations").then((j) => j.ok && setResv(j.data.list.filter((r) => r.status === "予約")));
+  }, [done]);
 
   useEffect(() => {
     (async () => {
@@ -42,6 +58,14 @@ export default function Register({ onBack }) {
   const add = (p) => setCart((c) => ({ ...c, [p.id]: (c[p.id] || 0) + 1 }));
   const dec = (id) => setCart((c) => { const n = { ...c }; if (n[id] > 1) n[id]--; else delete n[id]; return n; });
 
+  function scan(e) {
+    e.preventDefault();
+    const c = code.trim(); if (!c) return;
+    const p = products.find((x) => x.barcode === c);
+    if (p) { add(p); setScanMsg(`${p.name} を追加しました`); } else setScanMsg(`バーコード ${c} の商品が見つかりません`);
+    setCode("");
+  }
+
   if (loading) return <div className="page"><p className="muted">読み込み中…</p></div>;
 
   return (
@@ -57,7 +81,11 @@ export default function Register({ onBack }) {
             <button className={mode === "takeout" ? "on" : ""} onClick={() => setMode("takeout")}>持ち帰り（飲食料品 8%）</button>
           </div>
           <div className="tabs">{cats.map((c) => <button key={c} className={"tab" + (cat === c ? " on" : "")} onClick={() => setCat(c)}>{c}</button>)}</div>
-          <input className="search" style={{ width: "100%", margin: "0 0 10px" }} placeholder="商品を検索" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div style={{ display: "flex", gap: 8, margin: "0 0 10px" }}>
+            <input className="search" style={{ flex: 1 }} placeholder="商品を検索" value={q} onChange={(e) => setQ(e.target.value)} />
+            <form onSubmit={scan} style={{ flex: 1 }}><input className="search" style={{ width: "100%" }} placeholder="バーコードを読み取り（スキャナ／入力してEnter）" value={code} onChange={(e) => setCode(e.target.value)} /></form>
+          </div>
+          {scanMsg && <p className="muted" style={{ fontSize: 12, margin: "0 0 8px" }}>{scanMsg}</p>}
           <div className="prod-grid">
             {products.filter((p) => (cat === "すべて" || p.category === cat) && (!q.trim() || p.name.includes(q.trim()))).map((p) => (
               <button key={p.id} className="prod-btn" onClick={() => add(p)}>
@@ -66,6 +94,14 @@ export default function Register({ onBack }) {
                 <span className="prod-price">{yen(p.price)}{rateOf(p) === 8 && <em className="r8">8%※</em>}</span>
               </button>
             ))}
+          </div>
+          <div className="sl-grid2" style={{ marginTop: 14 }}>
+            <div className="sl-card"><h4>テーブルの状況</h4>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(90px,1fr))", gap: 8 }}>
+                {tables.map((t) => { const open = (t.orders || []).some((o) => o.status !== "cancelled"); const rv = resv.find((r) => r.tableId === t.id);
+                  return <div key={t.id} style={{ border: "1px solid #d9dfea", borderRadius: 10, padding: 8, background: open ? "#FDECEA" : rv ? "#EEF1FB" : "#F5F6F8", fontSize: 12 }}><b>{t.name}</b><br />{open ? `注文中 ${yen(t.bill?.total || 0)}` : rv ? `予約 ${rv.time}` : "空席"}</div>; })}
+                {!tables.length && <span className="muted">テーブル未登録</span>}</div></div>
+            <div className="sl-card"><h4>本日の予約</h4>{resv.slice(0, 5).map((r) => <p key={r.id} className="sl-li" style={{ fontSize: 12.5 }}><b>{r.time}</b>　{r.name}（{r.party}名）　<span className="muted">{r.tableName}{r.payment !== "店頭払い" ? `・${r.payment}` : ""}</span></p>)}{!resv.length && <p className="muted">本日の予約はありません。</p>}</div>
           </div>
         </div>
 
@@ -102,30 +138,52 @@ export default function Register({ onBack }) {
   );
 }
 
-function PayModal({ total, lines, mode, onClose, onDone }) {
+function PayModal({ total: gross, lines, mode, onClose, onDone }) {
   const [method, setMethod] = useState("現金");
-  const [tendered, setTendered] = useState(String(total));
+  const [dtype, setDtype] = useState("percent");
+  const [dval, setDval] = useState("");
+  const [guests, setGuests] = useState(1);
+  const [split, setSplit] = useState([]);
+  const [tendered, setTendered] = useState(String(gross));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const disc = { type: dtype, value: Number(dval) || 0 };
+  const sub = lines.reduce((a, l) => a + l.qty * l.price, 0);
+  const off = discountOf(lines, disc);
+  const total = gross - off;
   const change = (Number(tendered) || 0) - total;
+  const isSplit = method === "分割";
+  const splitSum = split.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+  function divide(n) {
+    n = Math.max(2, Math.min(12, n)); const base = Math.floor(total / n);
+    setSplit(Array.from({ length: n }, (_, i) => ({ method: "現金", amount: i === n - 1 ? total - base * (n - 1) : base })));
+  }
+  const setRow = (i, k, v) => setSplit(split.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
   async function pay() {
     setErr(""); setBusy(true);
-    const r = await fetch("/api/pos/sales", {
-      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, method, tendered: Number(tendered), lines: lines.map((l) => ({ productId: l.productId, qty: l.qty })) }),
-    });
+    const body = { mode, guests, lines: lines.map((l) => ({ productId: l.productId, qty: l.qty })), ...(off > 0 ? { discount: disc } : {}) };
+    if (isSplit) body.payments = split.map((r) => ({ method: r.method, amount: Number(r.amount), ...(r.method === "現金" ? { tendered: Number(r.tendered) || Number(r.amount) } : {}) }));
+    else { body.method = method; body.tendered = Number(tendered); }
+    const r = await fetch("/api/pos/sales", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
     setBusy(false);
-    if (!j.ok) return setErr(j.error === "short_cash" ? "預かり金額が不足しています" : "会計に失敗しました");
+    if (!j.ok) return setErr(j.error === "short_cash" ? "預かり金額が不足しています" : j.error === "split_mismatch" ? "分割の合計が会計金額と一致していません" : "会計に失敗しました");
     onDone(j.data);
   }
 
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal narrow" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-        <h3>会計　{yen(total)}</h3>
-        <div className="tabs">{METHODS.map((m) => <button key={m} className={"tab" + (method === m ? " on" : "")} onClick={() => setMethod(m)}>{m}</button>)}</div>
+      <div className="modal narrow" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+        <h3>会計　{yen(total)}{off > 0 && <small className="muted">（値引き −{yen(off)}）</small>}</h3>
+        <div className="tabs">{[...METHODS, "分割"].map((m) => <button key={m} className={"tab" + (method === m ? " on" : "")} onClick={() => { setMethod(m); if (m === "分割" && !split.length) divide(2); }}>{m === "分割" ? "分割会計" : m}</button>)}</div>
+        <div style={{ display: "flex", gap: 8, alignItems: "end", marginBottom: 8 }}>
+          <label className="fld" style={{ margin: 0, flex: 1 }}><span>割引</span><div style={{ display: "flex", gap: 6 }}>
+            <select value={dtype} onChange={(e) => setDtype(e.target.value)}><option value="percent">％</option><option value="yen">円</option></select>
+            <input type="number" inputMode="numeric" value={dval} placeholder="なし" onChange={(e) => { setDval(e.target.value); if (isSplit) setSplit([]); }} /></div></label>
+          <label className="fld" style={{ margin: 0, width: 80 }}><span>客数</span><input type="number" min="1" value={guests} onChange={(e) => setGuests(e.target.value)} /></label>
+        </div>
         {method === "現金" && (
           <>
             <label className="fld"><span>預かり金額</span><input type="number" inputMode="numeric" value={tendered} onChange={(e) => setTendered(e.target.value)} /></label>
@@ -133,10 +191,24 @@ function PayModal({ total, lines, mode, onClose, onDone }) {
             <p style={{ fontWeight: 800, fontSize: 18 }}>お釣り {change >= 0 ? yen(change) : "—"}</p>
           </>
         )}
+        {isSplit && (
+          <>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", margin: "6px 0" }}>{[2, 3, 4, 5].map((n) => <button key={n} className="btn-ghost sm" onClick={() => divide(n)}>{n}人で割る</button>)}
+              <button className="btn-ghost sm" onClick={() => setSplit([...split, { method: "現金", amount: Math.max(0, total - splitSum) }])}>＋行を追加</button></div>
+            {split.map((r, i) => (
+              <div key={i} style={{ display: "grid", gridTemplateColumns: "110px 1fr 28px", gap: 6, margin: "4px 0" }}>
+                <select value={r.method} onChange={(e) => setRow(i, "method", e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+                <input type="number" value={r.amount} onChange={(e) => setRow(i, "amount", e.target.value)} />
+                <button className="btn-ghost sm" onClick={() => setSplit(split.filter((_, j) => j !== i))}>×</button>
+              </div>))}
+            <p style={{ fontWeight: 700, color: splitSum === total ? "#0B6E52" : "#B23A48" }}>合計 {yen(splitSum)} / 会計 {yen(total)}{splitSum !== total && `（差 ${yen(total - splitSum)}）`}</p>
+            <p className="muted" style={{ fontSize: 11.5 }}>現金の行は、ちょうどの金額として受け取る前提です（お釣りが出る場合は、金額を調整してください）。</p>
+          </>
+        )}
         {err && <p className="login-err">{err}</p>}
         <div className="modal-actions">
           <button className="btn-ghost" onClick={onClose}>戻る</button>
-          <button className="btn-primary" disabled={busy || (method === "現金" && change < 0)} onClick={pay}>{busy ? "処理中…" : "会計を確定"}</button>
+          <button className="btn-primary" disabled={busy || (method === "現金" && change < 0) || (isSplit && (splitSum !== total || split.length < 2))} onClick={pay}>{busy ? "処理中…" : "会計を確定"}</button>
         </div>
       </div>
     </div>

@@ -5,23 +5,53 @@ import { posKey, jstDate } from "./_guard.js";
 
 export const METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
 
+// 支払いの内訳（分割会計に対応）。古い売上は method / total から作る
+export const payBreakdown = (sale) => (sale.payments && sale.payments.length ? sale.payments : [{ method: sale.method, amount: sale.total }]);
+
+// 値引き：{type:"percent"|"yen", value}。税率ごとの対象額に按分して、マイナスの明細として入れる（税の計算が崩れない）
+export function discountLines(items, discount) {
+  if (!discount || !(Number(discount.value) > 0)) return [];
+  const by = { 10: 0, 8: 0 };
+  for (const it of items) by[it.rate === 8 ? 8 : 10] += Math.round(it.qty * it.price);
+  const gross = by[10] + by[8];
+  if (!gross) return [];
+  let total = discount.type === "percent" ? Math.round(gross * Math.min(100, Number(discount.value)) / 100) : Math.round(Number(discount.value));
+  total = Math.max(0, Math.min(gross, total));
+  if (!total) return [];
+  const a10 = Math.round(total * by[10] / gross), a8 = total - a10;
+  const label = discount.type === "percent" ? `値引き（${discount.value}%）` : "値引き";
+  return [[10, a10], [8, a8]].filter(([, a]) => a > 0).map(([rate, a]) => ({ name: label, qty: 1, price: -a, rate }));
+}
+
 // items: [{ name, qty, price(税込), rate }]  → { error } | { sale }
-export async function createSale(tenant, staff, { mode, method, tendered, items, tableName, extra }) {
-  const calc = calcTax(items, "inclusive", "floor");
-  if (!METHODS.includes(method)) method = "現金";
-  let given = null, change = 0;
-  if (method === "現金") {
-    given = Math.round(Number(tendered));
-    if (!Number.isFinite(given) || given < calc.total) return { error: "short_cash" };
-    change = given - calc.total;
+// payments: [{method, amount, tendered?}]（分割会計）。無ければ method / tendered の単独払い
+export async function createSale(tenant, staff, { mode, method, tendered, items, tableName, extra, discount, payments, guests, dateOverride, atOverride }) {
+  const all = [...items, ...discountLines(items, discount)];
+  const calc = calcTax(all, "inclusive", "floor");
+  let pays = null, given = null, change = 0;
+  if (Array.isArray(payments) && payments.length > 1) {
+    pays = payments.map((p) => ({ method: METHODS.includes(p.method) ? p.method : "現金", amount: Math.round(Number(p.amount)), tendered: p.tendered != null ? Math.round(Number(p.tendered)) : undefined }));
+    if (pays.some((p) => !(p.amount > 0)) || pays.reduce((a, p) => a + p.amount, 0) !== calc.total) return { error: "split_mismatch" };
+    for (const p of pays) if (p.method === "現金") { const g = p.tendered ?? p.amount; if (g < p.amount) return { error: "short_cash" }; change += g - p.amount; given = (given || 0) + g; }
+    method = "分割";
+  } else {
+    if (!METHODS.includes(method)) method = "現金";
+    if (method === "現金") {
+      given = Math.round(Number(tendered));
+      if (!Number.isFinite(given) || given < calc.total) return { error: "short_cash" };
+      change = given - calc.total;
+    }
   }
-  const now = Date.now();
-  const date = jstDate(now);
+  const now = atOverride || Date.now();
+  const date = dateOverride || jstDate(now);
   const seq = await redis.incr(posKey.saleSeq(tenant, date));
   const id = `${date.replace(/-/g, "")}-${String(seq).padStart(4, "0")}`;
   const sale = {
     id, no: id, date, createdAt: now, mode, method, tendered: given, change,
     items: calc.lines, groups: calc.groups, tax: calc.tax, total: calc.total, staff,
+    ...(pays ? { payments: pays } : {}),
+    ...(discount && calc.lines.some((l) => l.price < 0) ? { discount: { type: discount.type, value: Number(discount.value) } } : {}),
+    ...(Number(guests) > 0 ? { guests: Math.min(99, Math.round(Number(guests))) } : {}),
     ...(tableName ? { tableName } : {}),
     ...(extra || {}),
   };

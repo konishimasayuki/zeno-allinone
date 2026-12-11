@@ -17,6 +17,9 @@ export function cleanProduct(b) {
     isFood: !!b.isFood,
     category: String(b.category || "").slice(0, 30),
     active: b.active !== false,
+    barcode: String(b.barcode || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 20),
+    allergens: String(b.allergens || "").slice(0, 60),
+    onMenu: b.onMenu !== false,
   };
 }
 
@@ -56,6 +59,13 @@ export async function applyExtras(tenant, prod, body, prevCur) {
   return { prod, trError };
 }
 
+export async function dupBarcode(tenant, barcode, selfId) {
+  if (!barcode) return false;
+  const ids = await redis.smembers(posKey.products(tenant));
+  const list = ids.length ? await mgetByIds(ids, (id) => posKey.product(tenant, id)) : [];
+  return list.some((x) => x.barcode === barcode && x.id !== selfId);
+}
+
 export default async function handler(req, res) {
   const ctx = await requirePos(req, res);
   if (!ctx) return;
@@ -64,7 +74,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     const ids = await redis.smembers(posKey.products(tenant));
     const list = await mgetByIds(ids, (id) => posKey.product(tenant, id));
-    list.sort((a, b) => (a.category || "").localeCompare(b.category || "") || a.seq - b.seq);
+    list.sort((a, b) => (a.order ?? a.seq) - (b.order ?? b.seq));
     return res.status(200).json({ ok: true, data: list });
   }
 
@@ -72,6 +82,7 @@ export default async function handler(req, res) {
     const b = req.body || {};
     const p = cleanProduct(b);
     if (!p.name) return res.status(400).json({ ok: false, error: "missing_name" });
+    if (await dupBarcode(tenant, p.barcode, "")) return res.status(409).json({ ok: false, error: "dup_barcode" });
     const seq = await redis.incr(posKey.productSeq(tenant));
     let prod = { id: `p${seq}`, seq, ...p, imgV: 0, tr: {}, trLocked: [], createdAt: Date.now() };
     const x = await applyExtras(tenant, prod, b, null);

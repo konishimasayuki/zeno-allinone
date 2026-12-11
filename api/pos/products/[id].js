@@ -1,7 +1,7 @@
 // api/pos/products/[id].js ── 商品：更新(PUT) / 削除(DELETE)
 import { redis } from "../../_lib/redis.js";
 import { requirePos, posKey } from "../_guard.js";
-import { cleanProduct, applyExtras } from "./index.js";
+import { cleanProduct, applyExtras, dupBarcode } from "./index.js";
 
 export default async function handler(req, res) {
   const ctx = await requirePos(req, res);
@@ -14,6 +14,7 @@ export default async function handler(req, res) {
   if (req.method === "PUT") {
     const b = req.body || {};
     const next = { ...cur, ...cleanProduct({ ...cur, ...b }), updatedAt: Date.now() };
+    if (await dupBarcode(tenant, next.barcode, id)) return res.status(409).json({ ok: false, error: "dup_barcode" });
     const x = await applyExtras(tenant, next, b, cur);
     await redis.set(posKey.product(tenant, id), x.prod);
     return res.status(200).json({ ok: true, data: x.prod, trError: x.trError });

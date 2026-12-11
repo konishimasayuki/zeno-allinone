@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     const ids = await redis.smembers(posKey.products(tenant));
-    const prods = (await mgetByIds(ids, (id) => posKey.product(tenant, id))).filter((p) => p.active !== false);
+    const prods = (await mgetByIds(ids, (id) => posKey.product(tenant, id))).filter((p) => p.active !== false && p.onMenu !== false);
     prods.sort((a, b) => (a.category || "").localeCompare(b.category || "") || a.seq - b.seq);
     const profile = (await redis.get(`zeno:${tenant}:core:profile`)) || {};
     const { orders, bill } = await openOrders(tenant, table.id);
