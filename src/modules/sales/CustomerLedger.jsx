@@ -75,7 +75,7 @@ export default function CustomerLedger({ onBack }) {
           columns={[{ key: "code", label: "顧客コード", importable: false }, { key: "name", label: "顧客名", required: true }, { key: "kana", label: "フリガナ" },
             { key: "type", label: "区分（法人/個人）" }, { key: "contactPerson", label: "担当者" }, { key: "phone", label: "電話番号" },
             { key: "email", label: "メール" }, { key: "address", label: "住所" }, { key: "rank", label: "ランク" },
-            { key: "status", label: "状況" }, { key: "note", label: "備考" }]} />
+            { key: "status", label: "状況" }, { key: "owner", label: "担当営業" }, { key: "note", label: "備考" }]} />
         <button className="btn-primary sm" onClick={openNew}>＋ 顧客を追加</button>
       </div>
 
@@ -143,11 +143,11 @@ export default function CustomerLedger({ onBack }) {
   );
 }
 
-function CustomerForm({ initial, isNew, onClose, onDone }) {
+export function CustomerForm({ initial, isNew, onClose, onDone }) {
   const [f, setF] = useState({
     name: initial.name || "", kana: initial.kana || "", type: initial.type || "法人",
     contactPerson: initial.contactPerson || "", phone: initial.phone || "", email: initial.email || "",
-    address: initial.address || "", rank: initial.rank || "B", status: initial.status || "見込み",
+    address: initial.address || "", owner: initial.owner || "", rank: initial.rank || "B", status: initial.status || "見込み",
     note: initial.note || "",
   });
   const [busy, setBusy] = useState(false);
@@ -197,6 +197,8 @@ function CustomerForm({ initial, isNew, onClose, onDone }) {
             <input value={f.email} onChange={(e) => set("email", e.target.value)} inputMode="email" /></label>
           <label className="fld wide-col"><span>住所</span>
             <input value={f.address} onChange={(e) => set("address", e.target.value)} /></label>
+          <label className="fld"><span>担当営業</span>
+            <input value={f.owner} onChange={(e) => set("owner", e.target.value)} /></label>
           <label className="fld"><span>ランク</span>
             <select value={f.rank} onChange={(e) => set("rank", e.target.value)}>
               {RANKS.map((r) => <option key={r}>{r}</option>)}</select></label>

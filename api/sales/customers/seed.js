@@ -67,6 +67,7 @@ export default async function handler(req, res) {
       address: `${city}${1 + (n % 9)}-${1 + (n * 3) % 20}-${1 + (n * 7) % 15}`,
       rank: pick(RANK, n),
       status: pick(STATUS, n),
+      owner: pick(["小西", "田中", "吉田"], n),
       note: n % 6 === 0 ? "定期フォロー対象" : "",
       lastContactDate,
       createdAt: now - n * 86400000,

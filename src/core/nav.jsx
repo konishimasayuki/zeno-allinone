@@ -1,7 +1,11 @@
 // src/core/nav.jsx ── 左メニュー（説明資料のメニュー構成）。01〜08のグループと、その下の画面。
 // module：その画面を使うのに必要な権限（モジュールID）。Comp が無い画面は「準備中」ページ（planned に実装予定の内容）を出す。
-import CustomerLedger from "../modules/sales/CustomerLedger.jsx";
-import DealPipeline from "../modules/sales/DealPipeline.jsx";
+import SalesHub from "../modules/sales/SalesHub.jsx";
+import MeishiPage from "../modules/sales/Meishi.jsx";
+import DealsPage from "../modules/sales/DealsPage.jsx";
+import Activities from "../modules/sales/Activities.jsx";
+import Receivables from "../modules/sales/Receivables.jsx";
+import SalesAnalysis from "../modules/sales/SalesAnalysis.jsx";
 import Campaigns from "../modules/sales/Campaigns.jsx";
 import AiChat from "../modules/sales/AiChat.jsx";
 import DocList from "../modules/quote/DocList.jsx";
@@ -41,13 +45,13 @@ const wrap = (C, props = {}) => (p) => <C onBack={noop} {...props} {...p} />;
 
 export const NAV = [
   { id: "sales", no: "01", label: "営業管理", color: "#1657B0", subs: [
-    { id: "customers", label: "顧客台帳・商談", module: "sales", Comp: wrap(CustomerLedger) },
-    { id: "meishi", label: "名刺管理", module: "sales", planned: ["名刺の写真を読み取り、結果を確認して顧客台帳に登録", "スマートフォンで撮影した名刺を取り込み", "同じ会社・同じ人の重複を検出"] },
-    { id: "deals", label: "商談詳細", module: "sales", Comp: wrap(DealPipeline) },
-    { id: "activity", label: "活動履歴", module: "sales", planned: ["訪問・電話・メール・会議の記録と次のアクションを時系列で管理", "今月の活動件数を種類別・担当者別に集計", "2週間連絡のない顧客を表示してフォローを促す", "活動の記録をCSVで出力"] },
-    { id: "quote", label: "見積書", module: "quote", Comp: wrap(DocList, { type: "quote" }) },
-    { id: "invoice", label: "請求・入金管理", module: "quote", Comp: wrap(DocList, { type: "invoice" }) },
-    { id: "ai", label: "営業AI・売上分析", module: "sales", Comp: wrap(AiChat) },
+    { id: "customers", label: "顧客台帳・商談", module: "sales", Comp: wrap(SalesHub) },
+    { id: "meishi", label: "名刺管理", module: "sales", Comp: wrap(MeishiPage) },
+    { id: "deals", label: "商談詳細", module: "sales", Comp: wrap(DealsPage) },
+    { id: "activity", label: "活動履歴", module: "sales", Comp: wrap(Activities) },
+    { id: "quote", label: "見積書・請求書・納品書", module: "quote", Comp: wrap(DocList, { type: "quote" }) },
+    { id: "invoice", label: "請求・入金管理", module: "quote", Comp: wrap(Receivables) },
+    { id: "ai", label: "営業AI・売上分析", module: "sales", Comp: wrap(SalesAnalysis) },
     { id: "promo", label: "販促メール", module: "sales", Comp: wrap(Campaigns) },
   ] },
   { id: "inventory", no: "02", label: "在庫・供給管理", color: "#9A5A0B", subs: [

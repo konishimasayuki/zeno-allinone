@@ -3,12 +3,15 @@ import { yen, calcTax } from "../../shared/tax.js";
 import PrintDoc, { fmtDate, loadProfile } from "../../shared/print/PrintDoc.jsx";
 
 const ACCENT = "#C2410C";
-const LABEL = { quote: "見積書", invoice: "請求書" };
-const STATUSES = { quote: ["下書き", "提出済み", "受注", "失注", "請求済み"], invoice: ["未入金", "入金済み"] };
+const LABEL = { quote: "見積書", invoice: "請求書", delivery: "納品書" };
+const STATUSES = { quote: ["下書き", "提出済み", "受注", "失注", "請求済み"], invoice: ["未入金", "一部入金", "入金済み"], delivery: ["納品済み", "請求済み"] };
 const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const blankItem = () => ({ name: "", qty: 1, unit: "", price: 0, rate: 10 });
 
-export default function DocList({ type, onBack, onSwitch }) {
+export default function DocList({ type: type0, onBack, onSwitch, prefill }) {
+  const [typeS, setTypeS] = useState(type0);
+  const type = typeS;
+  const switchT = (t) => { setTypeS(t); onSwitch && onSwitch(t); };
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
@@ -21,6 +24,7 @@ export default function DocList({ type, onBack, onSwitch }) {
     setLoading(false);
   }
   useEffect(() => { setLoading(true); load(); }, [type]);
+  useEffect(() => { if (prefill) setEditing({ type, customerName: prefill.customerName || "", customerId: prefill.customerId || "", customerAddress: "", subject: prefill.title || "", issueDate: today(), dueDate: "", note: "", items: [{ ...blankItem(), name: prefill.title || "", price: prefill.amount || 0 }], isNew: true }); }, []);
 
   function openNew() {
     setEditing({ type, customerName: "", customerAddress: "", subject: "", issueDate: today(), dueDate: "", note: "", items: [blankItem()], isNew: true });
@@ -29,13 +33,12 @@ export default function DocList({ type, onBack, onSwitch }) {
   return (
     <div className="page ledger">
       <div className="ledger-top">
-        <button className="back-btn" onClick={onBack}>← 見積・請求</button>
-        <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>{LABEL[type]}</h2>
+                <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>{LABEL[type]}</h2>
         <button className="btn-primary sm" onClick={openNew}>＋ {LABEL[type]}を作成</button>
       </div>
       <div className="tabs">
-        {["quote", "invoice"].map((t) => (
-          <button key={t} className={"tab" + (type === t ? " on" : "")} onClick={() => onSwitch(t)}>{LABEL[t]}</button>
+        {["quote", "invoice", "delivery"].map((t) => (
+          <button key={t} className={"tab" + (type === t ? " on" : "")} onClick={() => switchT(t)}>{LABEL[t]}</button>
         ))}
       </div>
 
@@ -63,7 +66,7 @@ export default function DocList({ type, onBack, onSwitch }) {
           onClose={() => setEditing(null)}
           onDone={() => { setEditing(null); load(); }}
           onPrint={(d) => setPrinting(d)}
-          onSwitch={onSwitch}
+          onSwitch={switchT}
         />
       )}
       {printing && <DocPrint doc={printing} onClose={() => setPrinting(null)} />}
@@ -75,7 +78,7 @@ function DocForm({ initial, onClose, onDone, onPrint, onSwitch }) {
   const isNew = !!initial.isNew;
   const type = initial.type;
   const [f, setF] = useState({
-    customerName: initial.customerName || "", customerAddress: initial.customerAddress || "", subject: initial.subject || "",
+    customerId: initial.customerId || "", customerName: initial.customerName || "", customerAddress: initial.customerAddress || "", subject: initial.subject || "",
     issueDate: initial.issueDate || today(), dueDate: initial.dueDate || "", note: initial.note || "", status: initial.status || STATUSES[type][0],
     items: (initial.items && initial.items.length ? initial.items : [blankItem()]).map((x) => ({ ...x })),
   });
@@ -164,6 +167,7 @@ function DocForm({ initial, onClose, onDone, onPrint, onSwitch }) {
           {!isNew && <button className="btn-ghost" onClick={remove} disabled={busy} style={{ marginRight: "auto", color: "#B23A48" }}>削除</button>}
           {!isNew && type === "quote" && <button className="btn-ghost" onClick={toInvoice} disabled={busy}>請求書にする</button>}
           <button className="btn-ghost" onClick={onClose}>閉じる</button>
+          <button className="btn-ghost" onClick={() => window.open(`mailto:?subject=${encodeURIComponent(`【${LABEL[type]}】${f.subject || initial.no || ""}`)}&body=${encodeURIComponent(`${f.customerName} 御中\n\nいつもお世話になっております。\n${LABEL[type]}（${initial.no || "新規"}）をお送りします。合計 ${yen(calc.total)}（税込）\nPDFを添付してお送りください。`)}`)}>メールで送る</button>
           <button className="btn-ghost" onClick={savePrint} disabled={busy}>保存してPDF</button>
           <button className="btn-primary" onClick={saveClose} disabled={busy}>保存</button>
         </div>
@@ -178,10 +182,10 @@ function DocPrint({ doc, onClose }) {
   const [bank, setBank] = useState("");
   useEffect(() => { loadProfile().then((p) => setBank(p.bankInfo || "")); }, []);
   return (
-    <PrintDoc title={isInv ? "請求書" : "見積書"} docNo={doc.no} date={doc.issueDate} to={doc.customerName ? `${doc.customerName} 御中` : ""}
+    <PrintDoc title={LABEL[doc.type]} docNo={doc.no} date={doc.issueDate} to={doc.customerName ? `${doc.customerName} 御中` : ""}
       meta={doc.dueDate ? [[isInv ? "支払期限" : "有効期限", fmtDate(doc.dueDate)]] : []} fileName={`${doc.no}_${doc.customerName}`} onClose={onClose}>
       {doc.subject && <p className="pd-subject">件名：{doc.subject}</p>}
-      <div className="pd-grand top"><span>{isInv ? "ご請求金額（税込）" : "お見積金額（税込）"}</span><span>{yen(doc.total)}</span></div>
+      <div className="pd-grand top"><span>{isInv ? "ご請求金額（税込）" : doc.type === "delivery" ? "納品金額（税込）" : "お見積金額（税込）"}</span><span>{yen(doc.total)}</span></div>
       <table className="pd-table">
         <thead><tr><th>品名</th><th className="num">数量</th><th className="num">単価</th><th className="num">税率</th><th className="num">金額（税抜）</th></tr></thead>
         <tbody>

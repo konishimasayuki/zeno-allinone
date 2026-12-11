@@ -4,11 +4,11 @@ import { mgetByIds } from "../../_lib/core.js";
 import { calcTax } from "../../_lib/tax.js";
 import { requireQuote, quoteKey } from "../_guard.js";
 
-export const TYPES = { quote: "Q", invoice: "INV" };
-const TEXT = ["customerName", "customerAddress", "subject", "issueDate", "dueDate", "note", "status"];
+export const TYPES = { quote: "Q", invoice: "INV", delivery: "DEL" };
+const TEXT = ["customerId", "customerName", "customerAddress", "subject", "issueDate", "dueDate", "note", "status"];
 
 export function build(body, cur = {}) {
-  const calc = calcTax(body.items, "exclusive", "floor");
+  const calc = calcTax(body.items || cur.items || [], "exclusive", "floor");
   const doc = { ...cur };
   for (const f of TEXT) if (body[f] !== undefined) doc[f] = String(body[f]).slice(0, 1000);
   doc.items = calc.lines;
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     const year = (body.issueDate || today).slice(0, 4);
     const seq = await redis.incr(quoteKey.seq(tenant, type, year));
     const id = `${type[0]}${year}-${seq}`;
-    const doc = build({ status: type === "quote" ? "下書き" : "未入金", issueDate: today, ...body }, {
+    const doc = build({ status: type === "invoice" ? "未入金" : type === "quote" ? "下書き" : "納品済み", issueDate: today, ...body }, {
       id,
       type,
       no: `${TYPES[type]}-${year}-${String(seq).padStart(4, "0")}`,

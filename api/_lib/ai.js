@@ -38,7 +38,7 @@ export async function callClaude({ system, messages, maxTokens = 1024, settings 
         model: s.model || DEFAULT_MODEL,
         max_tokens: maxTokens,
         system,
-        messages: messages.map((m) => ({ role: m.role, content: String(m.content) })),
+        messages: messages.map((m) => ({ role: m.role, content: Array.isArray(m.content) ? m.content : String(m.content) })),
       }),
     });
     const j = await r.json();

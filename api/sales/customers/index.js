@@ -3,7 +3,7 @@ import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requireSales, salesKey, pad4 } from "../_guard.js";
 
-const FIELDS = ["name", "kana", "type", "contactPerson", "phone", "email", "address", "rank", "status", "note"];
+const FIELDS = ["name", "kana", "type", "contactPerson", "phone", "email", "address", "rank", "status", "owner", "note"];
 
 export default async function handler(req, res) {
   const ctx = await requireSales(req, res);
