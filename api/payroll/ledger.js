@@ -38,6 +38,13 @@ export default async function handler(req, res) {
     for (const r of rows) ensure(r).items.push({ kind: "bonus", ym: b.ym || "", payDate: b.payDate || (b.ym ? `${b.ym}-01` : ""), undatedDay: !b.payDate, label: b.label || "賞与", calc: r.calc });
   }
 
+  // 1月〜12月支給の枠（その月の明細が無くても、いつ支給かを決めて空の枠を作る）
+  for (const e of Object.values(per)) {
+    for (let m = 1; m <= 12; m++) {
+      const ym = cfg.payMonth === "next" ? (m === 1 ? `${Number(year) - 1}-12` : `${year}-${String(m - 1).padStart(2, "0")}`) : `${year}-${String(m).padStart(2, "0")}`;
+      if (!e.items.some((i) => i.kind === "salary" && i.ym === ym)) e.items.push({ kind: "salary", ym, payDate: payDateOf(ym, cfg), label: "給与", calc: null, empty: true });
+    }
+  }
   const emps = Object.values(per).sort((a, b) => (a.code || "").localeCompare(b.code || ""));
   for (const e of emps) e.items.sort((a, b) => (a.payDate || "").localeCompare(b.payDate || "") || (a.kind === "bonus" ? 1 : -1));
 

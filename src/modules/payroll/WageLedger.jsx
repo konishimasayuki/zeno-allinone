@@ -125,7 +125,7 @@ const YCOLS = [
   { k: "deductionTotal", label: "控除合計", num: true, strong: true }, { k: "net", label: "差引支給額", num: true, strong: true },
 ];
 const NUMK = YCOLS.filter((c) => c.num).map((c) => c.k);
-const yv = (it, k) => (k === "payDate" ? it.payDate : k === "label" ? it.label : k === "ym" ? it.ym : k === "ot" ? it.calc.otHours : it.calc[k]);
+const yv = (it, k) => (k === "payDate" ? it.payDate : k === "label" ? it.label : k === "ym" ? it.ym : !it.calc ? "" : k === "ot" ? it.calc.otHours : it.calc[k]);
 const sumOf = (items) => Object.fromEntries(NUMK.map((k) => [k, items.reduce((a, it) => a + (Number(yv(it, k)) || 0), 0)]));
 const cyc = (cfg) => `${cfg.closeDay === 0 ? "月末" : cfg.closeDay + "日"}締め・${cfg.payMonth === "next" ? "翌月" : "当月"}${cfg.payDay === 0 ? "末日" : cfg.payDay + "日"}払い`;
 
@@ -188,7 +188,7 @@ function YearLedger() {
               </tbody>
             </table>
           </div>
-          <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>給与は {sal.length} か月分、賞与は {bon.length} 回です。</p>
+          <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>給与は {sal.filter((i) => !i.empty).length} か月分（{sal.length}か月の枠のうち。明細が無い月は空欄）、賞与は {bon.length} 回です。</p>
         </>
       )}
       {printing && emp && (

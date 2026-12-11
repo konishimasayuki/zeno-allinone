@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SlipPrint } from "./SlipView.jsx";
 
 const ACCENT = "#B23A48";
 const yen = (n) => "¥" + (Number(n) || 0).toLocaleString();
@@ -112,6 +113,7 @@ function BonusEditor({ onBack }) {
 
 function BonusDetail({ bid, onBack }) {
   const [data, setData] = useState(null);
+  const [slip, setSlip] = useState(null);
   useEffect(() => {
     (async () => {
       const r = await fetch(`/api/payroll/bonus?bid=${bid}`, { credentials: "include" });
@@ -137,11 +139,12 @@ function BonusDetail({ bid, onBack }) {
         {data.rows.map((r) => (
           <div key={r.empId} className="cust-row" style={{ cursor: "default" }}>
             <div className="cust-main"><span className="cust-code">{r.code}</span><span className="cust-name">{r.name}</span></div>
-            <div className="cust-sub">支給 {yen(r.calc.gross)}　社保 {yen(r.calc.socialTotal)}　源泉 {yen(r.calc.incomeTax)}　<b style={{ color: ACCENT }}>手取り {yen(r.calc.net)}</b></div>
+            <div className="cust-sub">支給 {yen(r.calc.gross)}　社保 {yen(r.calc.socialTotal)}　源泉 {yen(r.calc.incomeTax)}　<b style={{ color: ACCENT }}>手取り {yen(r.calc.net)}</b>　<button type="button" className="btn-ghost sm" onClick={() => setSlip({ isBonus: true, label: data.run?.label || "賞与", ym: data.run?.ym || "", payDate: data.run?.payDate || "", name: r.name, code: r.code, department: r.department || "", position: "", calc: r.calc })}>明細書</button></div>
           </div>
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 11.5 }}>※ 賞与の社会保険料・源泉所得税は概算です。</p>
+      <p className="muted" style={{ fontSize: 11.5 }}>※ 賞与の社会保険料・源泉所得税は概算です。明細書は、労務管理設定で選んだ給与明細と同じテンプレートで出ます。</p>
+      {slip && <SlipPrint slip={slip} onClose={() => setSlip(null)} />}
     </div>
   );
 }

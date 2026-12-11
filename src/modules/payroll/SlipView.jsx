@@ -50,7 +50,7 @@ export function payDateOf(ym, cfg) {
   return `${y}年${m}月${cfg.payDay === 0 ? last : Math.min(cfg.payDay, last)}日`;
 }
 
-export const slipMeta = (slip, cfg) => [["対象年月", slip.ym], ...(slip.payDate ? [["支給日", slip.payDate]] : []), ["社員番号", slip.code], ...(cfg.showDept ? [["所属", `${slip.department}・${slip.position}`]] : [])];
+export const slipMeta = (slip, cfg) => [...(slip.isBonus ? [["名称", slip.label || "賞与"]] : [["対象年月", slip.ym]]), ...(slip.payDate ? [["支給日", slip.payDate]] : []), ["社員番号", slip.code], ...(cfg.showDept ? [["所属", [slip.department, slip.position].filter(Boolean).join("・")]] : [])];
 
 // 給与明細書の中身（印刷にも設定のプレビューにも使う）
 export function SlipBody({ slip, cfg }) {
@@ -59,8 +59,8 @@ export function SlipBody({ slip, cfg }) {
     <table className="pd-table">
       <thead><tr><th colSpan={2}>支給</th></tr></thead>
       <tbody>
-        <tr><td>基本給</td><td className="num">{yenP(c.base)}</td></tr>
-        {c.overtimePay > 0 && <tr><td>時間外手当（{c.otHours}h）</td><td className="num">{yenP(c.overtimePay)}</td></tr>}
+        {slip.isBonus ? <tr><td>{slip.label || "賞与"}</td><td className="num">{yenP(c.gross)}</td></tr> : <tr><td>基本給</td><td className="num">{yenP(c.base)}</td></tr>}
+        {!slip.isBonus && c.overtimePay > 0 && <tr><td>時間外手当（{c.otHours}h）</td><td className="num">{yenP(c.overtimePay)}</td></tr>}
         {c.posA > 0 && <tr><td>役職手当</td><td className="num">{yenP(c.posA)}</td></tr>}
         {c.otherA > 0 && <tr><td>その他手当</td><td className="num">{yenP(c.otherA)}</td></tr>}
         {c.commute > 0 && <tr><td>通勤手当（非課税）</td><td className="num">{yenP(c.commute)}</td></tr>}
@@ -77,7 +77,7 @@ export function SlipBody({ slip, cfg }) {
         <tr><td>厚生年金</td><td className="num">{yenP(c.pension)}</td></tr>
         <tr><td>雇用保険</td><td className="num">{yenP(c.employment)}</td></tr>
         <tr><td>源泉所得税</td><td className="num">{yenP(c.incomeTax)}</td></tr>
-        <tr><td>住民税</td><td className="num">{yenP(c.residentTax)}</td></tr>
+        {!slip.isBonus && <tr><td>住民税</td><td className="num">{yenP(c.residentTax)}</td></tr>}
         <tr className="sum"><td>控除合計</td><td className="num">{yenP(c.deductionTotal)}</td></tr>
       </tbody>
     </table>
@@ -98,13 +98,14 @@ const PAGE_CSS = { a4: "A4 portrait;margin:12mm", half: "A4 portrait;margin:10mm
 // 用紙に載せる中身（印刷にも設定のプレビューにも使う）。tpl 11〜15 は枠表タイプ
 export function SlipPaper({ p, slip: slip0, cfg, tpl = cfg.tpl, color }) {
   const pc = usePayCfg();
-  const slip = { ...slip0, payDate: slip0.payDate || payDateOf(slip0.ym, pc) };
+  const iso = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8)}日` : d);
+  const slip = { ...slip0, payDate: iso(slip0.payDate) || (slip0.isBonus ? "" : payDateOf(slip0.ym, pc)) };
   const col = color ?? slipColor({ ...cfg, tpl });
   return (
     <div className={`sp-wrap sp-${cfg.paper || "a4"}`}>
       {tpl >= 11
         ? <SlipGrid slip={slip} cfg={cfg} p={p} tpl={tpl} color={col} />
-        : <PrintPaper p={p} title="給与明細書" to={`${slip.name} 様`} meta={slipMeta(slip, cfg)} tpl={tpl} color={col} showLogo={cfg.showLogo} seal={cfg.showSeal}><SlipBody slip={slip} cfg={cfg} /></PrintPaper>}
+        : <PrintPaper p={p} title={slip.isBonus ? "賞与明細書" : "給与明細書"} to={`${slip.name} 様`} meta={slipMeta(slip, cfg)} tpl={tpl} color={col} showLogo={cfg.showLogo} seal={cfg.showSeal}><SlipBody slip={slip} cfg={cfg} /></PrintPaper>}
     </div>
   );
 }
@@ -116,7 +117,7 @@ export function SlipPrint({ slip, onClose }) {
   useEffect(() => {
     loadProfile().then(setP);
     document.body.classList.add("printing");
-    const prev = document.title; document.title = `給与明細_${slip.ym}_${slip.name}`;
+    const prev = document.title; document.title = `${slip.isBonus ? "賞与明細" : "給与明細"}_${slip.isBonus ? (slip.label || "") : slip.ym}_${slip.name}`;
     return () => { document.body.classList.remove("printing"); document.title = prev; };
   }, []);
   // 用紙サイズは印刷時の @page に反映

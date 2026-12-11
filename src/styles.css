@@ -1354,8 +1354,12 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 
 /* 列数が多い帳票は文字を小さくして、数字が切れないようにする */
 .ap-tbl td.n,.ap-tbl th.n{overflow:visible;text-overflow:clip;padding-left:.6mm;padding-right:1.2mm}
-.ap-tbl.rules td{border-bottom:.6px solid #555}
-.ap-tbl.rules tr.k-head td{border-bottom:.6px solid #555}
+.ap-tbl.rules{border:1.2px solid #000}
+.ap-tbl.rules th,.ap-tbl.rules td{border:.6px solid #444}
+.ap-tbl.rules th{background:#eee;text-align:center;border-top:1.2px solid #000;border-bottom:1.2px solid #000}
+.ap-tbl.rules th.n{text-align:center}
+.ap-tbl.rules tr.k-sum td,.ap-tbl.rules tr.k-total td{background:#f3f3f3;border-top:1px solid #000}
+.ap-tbl.rules tr.k-total td{border-bottom:1.2px solid #000}
 .ap-tbl.sm{font-size:8.5pt}
 .ap-tbl.xs{font-size:7.5pt}
 .ap-tbl.xs th,.ap-tbl.xs td{padding-left:.6mm;padding-right:.8mm}
