@@ -1,5 +1,5 @@
 import Logo from "../../shared/Logo.jsx";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { MODULES } from "../modules.js";
 import { visibleNav, locate, Planned } from "../nav.jsx";
@@ -105,7 +105,7 @@ function Shell() {
         {menuOpen && <div className="nav-scrim" onClick={() => setMenuOpen(false)} />}
 
         <main className="content">
-          {active === "home" ? <Home user={user} nav={nav} go={goModule} open={open} /> : active === "settings" ? <ModuleView moduleId="settings" module={cur} setTab={setTab} /> : <NavView nav={nav} gid={active} sid={sub} />}
+          <Suspense fallback={<p className="muted" style={{ padding: 24 }}>読み込み中…</p>}>{active === "home" ? <Home user={user} nav={nav} go={goModule} open={open} /> : active === "settings" ? <ModuleView moduleId="settings" module={cur} setTab={setTab} /> : <NavView nav={nav} gid={active} sid={sub} />}</Suspense>
         </main>
       </div>
     </div>

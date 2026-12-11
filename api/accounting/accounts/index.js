@@ -11,8 +11,7 @@ export default async function handler(req, res) {
   const { tenant } = ctx;
 
   if (req.method === "GET") {
-    await ensureTaxAccounts(tenant);
-    const codes = await redis.smembers(acctKey.accounts(tenant));
+    const codes = await ensureTaxAccounts(tenant);
     let list = codes.length ? await mgetByIds(codes, (c) => acctKey.account(tenant, c)) : [];
     list.sort((a, b) => (a.code || "").localeCompare(b.code || ""));
     return res.status(200).json({ ok: true, data: list });

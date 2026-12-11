@@ -26,7 +26,8 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ ok: false, error: "method" });
 
   // 期首月
-  const profile = (await redis.get(`zeno:${tenant}:core:profile`)) || {};
+  const [profileRaw, codes, ids] = await Promise.all([redis.get(`zeno:${tenant}:core:profile`), redis.smembers(acctKey.accounts(tenant)), redis.smembers(acctKey.journals(tenant))]);
+  const profile = profileRaw || {};
   const closing = parseInt(profile.fiscalMonth, 10) || 12;
   const startMonth = (closing % 12) + 1;
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7);
@@ -38,11 +39,11 @@ export default async function handler(req, res) {
   const mode = req.query?.mode === "all" ? "all" : "month";
   const fyStartYm = `${fy}-${pad(startMonth)}`;
 
-  const codes = await redis.smembers(acctKey.accounts(tenant));
-  const accounts = codes.length ? await mgetByIds(codes, (c) => acctKey.account(tenant, c)) : [];
+  const [accounts, journals] = await Promise.all([
+    codes.length ? mgetByIds(codes, (c) => acctKey.account(tenant, c)) : [],
+    ids.length ? mgetByIds(ids, (id) => acctKey.journal(tenant, id)) : [],
+  ]);
   const acc = {}; for (const a of accounts) acc[a.code] = a;
-  const ids = await redis.smembers(acctKey.journals(tenant));
-  const journals = ids.length ? await mgetByIds(ids, (id) => acctKey.journal(tenant, id)) : [];
 
   // 指定した期・月・モードで 科目ごとに carry/debit/credit を集計
   function aggregate(fyStart, per) {

@@ -19,13 +19,17 @@ export default async function handler(req, res) {
     const users = (uids.length ? await mgetByIds(uids, (id) => k.user(tenant, id)) : []).filter((u) => u.isActive !== false).map((u) => ({ id: u.id, name: u.name }));
     users.sort((a, b) => a.id.localeCompare(b.id));
     const rows = [];
-    for (const u of users) {
+    const fetched = await Promise.all(users.map(async (u) => ({
+      prog: await Promise.all(courses.map((c) => redis.get(gaKey.progress(tenant, u.id, c.id)))),
+      rem: (await redis.get(gaKey2.reminders(tenant, u.id))) || [],
+    })));
+    for (const [ui, u] of users.entries()) {
       const per = {};
-      for (const c of courses) {
-        const p = await redis.get(gaKey.progress(tenant, u.id, c.id));
+      for (const [ci, c] of courses.entries()) {
+        const p = fetched[ui].prog[ci];
         per[c.id] = p ? { pct: c.lessonCount ? Math.round(Math.min(c.lessonCount, (p.doneLessons || []).length) / c.lessonCount * 100) : 0, score: p.quizScore ?? null, completed: !!p.completed } : { pct: 0, score: null, completed: false };
       }
-      const rem = (await redis.get(gaKey2.reminders(tenant, u.id))) || [];
+      const rem = fetched[ui].rem;
       rows.push({ ...u, per, remindedAt: rem.length ? rem[rem.length - 1].at : 0 });
     }
     const byCourse = courses.map((c) => ({ ...c, completed: rows.filter((r) => r.per[c.id].completed).length, started: rows.filter((r) => r.per[c.id].pct > 0).length, rate: rows.length ? Math.round(rows.filter((r) => r.per[c.id].completed).length / rows.length * 100) : 0 }));

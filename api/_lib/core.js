@@ -77,13 +77,26 @@ export async function createSession(scope, companyCode, userId) {
   return token; // TTLなし = ログアウトで削除するまで保持
 }
 export async function destroySession(token) {
+  USER_CACHE.delete(token);
   if (token) await redis.del(k.session(token));
 }
 
 // ---- 現在のログインユーザー（未ログインは null）----
+// ログイン確認は全APIの最初に走るので、同時取得＋短時間(5秒)のメモリキャッシュで往復を減らす
+//  （同じサーバーが続けて処理するときだけ効く。無効化・退会は最大5秒で反映）
+const USER_CACHE = new Map();
+const USER_TTL = 5000;
+export function clearUserCache() { USER_CACHE.clear(); }
 export async function getCurrentUser(req) {
   const token = getToken(req);
   if (!token) return null;
+  const hit = USER_CACHE.get(token);
+  if (hit && hit.exp > Date.now()) return hit.v;
+  const v = await loadCurrentUser(token);
+  if (v) { if (USER_CACHE.size > 500) USER_CACHE.clear(); USER_CACHE.set(token, { v, exp: Date.now() + USER_TTL }); } else USER_CACHE.delete(token);
+  return v;
+}
+async function loadCurrentUser(token) {
   const sess = await redis.get(k.session(token));
   if (!sess) return null;
 
@@ -93,9 +106,8 @@ export async function getCurrentUser(req) {
     return { scope: "super", id: admin.id, name: admin.name, isSuper: true };
   }
 
-  const company = await redis.get(k.company(sess.companyCode));
+  const [company, user] = await Promise.all([redis.get(k.company(sess.companyCode)), redis.get(k.user(sess.companyCode, sess.userId))]);
   if (!company || company.isActive === false) return null;
-  const user = await redis.get(k.user(sess.companyCode, sess.userId));
   if (!user || user.isActive === false) return null;
   return companyUserView(user, company);
 }

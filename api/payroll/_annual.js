@@ -15,9 +15,11 @@ export async function collectYear(tenant, year) {
   const per = {}; // empId -> {gross, social, incomeTax, months, bonusGross, bonusSocial, bonusTax}
   const ensure = (id) => (per[id] = per[id] || { empId: id, gross: 0, social: 0, incomeTax: 0, months: 0, bonusGross: 0, bonusSocial: 0, bonusTax: 0 });
 
-  for (const ym of runs) {
+  const runSlips = await Promise.all(runs.map(async (ym) => {
     const ids = await redis.smembers(payKey.payMembers(tenant, ym));
-    const slips = ids.length ? await mgetByIds(ids, (id) => payKey.payslip(tenant, ym, id)) : [];
+    return ids.length ? mgetByIds(ids, (id) => payKey.payslip(tenant, ym, id)) : [];
+  }));
+  for (const slips of runSlips) {
     for (const s of slips) {
       const p = ensure(s.empId);
       p.gross += s.calc.gross;

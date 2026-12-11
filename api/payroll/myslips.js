@@ -15,11 +15,8 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     const runs = (await redis.smembers(payKey.payRuns(tenant))).sort().reverse();
-    const out = [];
-    for (const ym of runs) {
-      const s = await redis.get(payKey.payslip(tenant, ym, emp.id));
-      if (s && s.deliveredAt) out.push(s);
-    }
+    const got = await Promise.all(runs.map((ym) => redis.get(payKey.payslip(tenant, ym, emp.id))));
+    const out = got.filter((s) => s && s.deliveredAt);
     return res.status(200).json({ ok: true, data: out, linked: true });
   }
   if (req.method === "POST") {

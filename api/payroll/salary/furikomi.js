@@ -17,8 +17,9 @@ export default async function handler(req, res) {
   const slips = ids.length ? await mgetByIds(ids, (id) => payKey.payslip(tenant, ym, id)) : [];
   const roster = await hrRoster(tenant); const kana = new Map(roster.map((e) => [e.id, e.kana || ""]));
   const rows = [], missing = [];
-  for (const s of slips) {
-    const st = await redis.get(payKey.setting(tenant, s.empId)) || {};
+  const settings = await Promise.all(slips.map((s) => redis.get(payKey.setting(tenant, s.empId))));
+  for (const [si, s] of slips.entries()) {
+    const st = settings[si] || {};
     const r = { bankCode: st.bankCode, bankName: st.bankName, branchCode: st.branchCode, branchName: st.branchName, accountType: st.accountType || "1", accountNumber: st.accountNumber, nameKana: kana.get(s.empId) || "", amount: s.calc.net };
     if (!r.bankCode || !r.branchCode || !r.accountNumber) missing.push({ name: s.name, reason: "口座情報が未登録" });
     else if (!toZenginKana(r.nameKana)) missing.push({ name: s.name, reason: "フリガナが未登録（人事台帳）" });

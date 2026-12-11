@@ -1,16 +1,17 @@
 // 各モジュールの入口コンポーネントを登録する表。
 // 担当者は自分のモジュールを作ったらここに1行追加するだけ。
-import SalesModule from "./sales/index.jsx";
-import HrModule from "./hr/index.jsx";
-import InventoryModule from "./inventory/index.jsx";
-import GaModule from "./ga/index.jsx";
-import AccountingModule from "./accounting/index.jsx";
-import PayrollModule from "./payroll/index.jsx";
-import QuoteModule from "./quote/index.jsx";
-import PosModule from "./pos/index.jsx";
-import AttendanceModule from "./attendance/index.jsx";
-import TasksModule from "./tasks/index.jsx";
-import ChatModule from "./chat/index.jsx";
+import { lazy } from "react";
+const SalesModule = lazy(() => import("./sales/index.jsx"));
+const HrModule = lazy(() => import("./hr/index.jsx"));
+const InventoryModule = lazy(() => import("./inventory/index.jsx"));
+const GaModule = lazy(() => import("./ga/index.jsx"));
+const AccountingModule = lazy(() => import("./accounting/index.jsx"));
+const PayrollModule = lazy(() => import("./payroll/index.jsx"));
+const QuoteModule = lazy(() => import("./quote/index.jsx"));
+const PosModule = lazy(() => import("./pos/index.jsx"));
+const AttendanceModule = lazy(() => import("./attendance/index.jsx"));
+const TasksModule = lazy(() => import("./tasks/index.jsx"));
+const ChatModule = lazy(() => import("./chat/index.jsx"));
 
 export const MODULE_COMPONENTS = {
   sales: SalesModule,

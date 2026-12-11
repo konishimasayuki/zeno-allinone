@@ -21,5 +21,8 @@
     "api/core/super/backup/restore.js": {
       "maxDuration": 300
     }
-  }
+  },
+  "regions": [
+    "hnd1"
+  ]
 }

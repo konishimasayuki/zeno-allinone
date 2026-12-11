@@ -19,11 +19,34 @@ export default async function handler(req, res) {
   const months = Array.from({ length: 6 }, (_, i) => addMonths(ym, i - 5));
   const out = { kpis: [], trend: null, tips: [], schedule: [], tasks: [], notices: [] };
 
+  // 使うデータは最初に全部いっせいに取りに行く（順番に待たない）。下の各ブロックは結果を受け取って集計するだけ
+  const go = (fn) => { const p = fn(); p.catch(() => {}); return p; };
+  const pre = {
+    quote: has("quote") ? go(() => list(`zeno:${t}:quote:docs`, (id) => `zeno:${t}:quote:doc:${id}`)) : null,
+    pos: has("pos") ? go(async () => {
+      const [v, ids] = await Promise.all([Promise.all(months.map((m) => redis.get(`zeno:${t}:pos:sum:${m}`))), redis.smembers(`zeno:${t}:pos:sales:${today}`)]);
+      const ss = ids.length ? await mgetByIds(ids, (id) => `zeno:${t}:pos:sale:${id}`) : [];
+      return { v, ss };
+    }) : null,
+    inventory: has("inventory") ? go(() => list(`zeno:${t}:inventory:items`, (id) => `zeno:${t}:inventory:item:${id}`)) : null,
+    expenses: has("accounting") ? go(() => list(`zeno:${t}:accounting:expenses`, (id) => `zeno:${t}:accounting:expense:${id}`)) : null,
+    cf: has("accounting") ? go(() => list(`zeno:${t}:accounting:cfentries`, (id) => `zeno:${t}:accounting:cf:${id}`)) : null,
+    payroll: has("payroll") ? go(async () => {
+      const runs = (await redis.smembers(`zeno:${t}:payroll:runs`)).sort().reverse();
+      const run = runs.includes(ym) ? ym : runs[0];
+      const ids = run ? await redis.smembers(`zeno:${t}:payroll:pay:${run}:members`).catch(() => []) : [];
+      return { run, ids };
+    }) : null,
+    ga: has("ga") ? go(() => list(`zeno:${t}:ga:contracts`, (id) => `zeno:${t}:ga:contract:${id}`)) : null,
+    events: has("tasks") ? go(() => list(`zeno:${t}:work:events`, (id) => `zeno:${t}:work:event:${id}`)) : null,
+    tasks: has("tasks") ? go(() => list(`zeno:${t}:tasks:ids`, (id) => `zeno:${t}:tasks:task:${id}`)) : null,
+  };
+
   // ---- 売上（請求書＋ポスレジ）----
   const sales = Object.fromEntries(months.map((m) => [m, 0]));
   let salesOn = false, invoices = [], quotes = [];
   if (has("quote")) await safe(async () => {
-    const docs = await list(`zeno:${t}:quote:docs`, (id) => `zeno:${t}:quote:doc:${id}`);
+    const docs = await pre.quote;
     invoices = docs.filter((d) => d.type === "invoice");
     quotes = docs.filter((d) => d.type === "quote");
     for (const d of invoices) if (d.status !== "下書き" && sales[ymOf(d.issueDate || "")] !== undefined) sales[ymOf(d.issueDate)] += d.total || 0;
@@ -31,10 +54,8 @@ export default async function handler(req, res) {
   });
   let posToday = 0;
   if (has("pos")) await safe(async () => {
-    const v = await Promise.all(months.map((m) => redis.get(`zeno:${t}:pos:sum:${m}`)));
+    const { v, ss } = await pre.pos;
     months.forEach((m, i) => { sales[m] += Number(v[i]) || 0; });
-    const ids = await redis.smembers(`zeno:${t}:pos:sales:${today}`);
-    const ss = ids.length ? await mgetByIds(ids, (id) => `zeno:${t}:pos:sale:${id}`) : [];
     posToday = ss.filter((s) => !s.voided).reduce((a, s) => a + s.total, 0);
     salesOn = true;
   });
@@ -47,7 +68,7 @@ export default async function handler(req, res) {
   // ---- 在庫 ----
   let items = [];
   if (has("inventory")) await safe(async () => {
-    items = (await list(`zeno:${t}:inventory:items`, (id) => `zeno:${t}:inventory:item:${id}`)).filter((i) => i.status !== "取扱停止");
+    items = (await pre.inventory).filter((i) => i.status !== "取扱停止");
     const value = items.reduce((a, i) => a + (i.theoreticalStock || 0) * (i.cost || 0), 0);
     const low = items.filter((i) => i.reorderPoint > 0 && i.theoreticalStock <= i.reorderPoint);
     out.kpis.push({ id: "inventory", label: "在庫金額", value, fmt: "yen", sub: low.length ? `欠品の危険 ${low.length}品目` : "欠品の危険なし", warn: low.length > 0, to: "inventory" });
@@ -60,7 +81,7 @@ export default async function handler(req, res) {
   // ---- 経費 ----
   let expenses = [];
   if (has("accounting")) await safe(async () => {
-    expenses = await list(`zeno:${t}:accounting:expenses`, (id) => `zeno:${t}:accounting:expense:${id}`);
+    expenses = await pre.expenses;
     const pend = expenses.filter((e) => e.status === "申請中");
     out.kpis.push({ id: "expense", label: "承認待ちの経費", value: pend.length, fmt: "count", sub: `合計 ¥${pend.reduce((a, e) => a + (e.total || 0), 0).toLocaleString("ja-JP")}`, to: "accounting" });
     if (pend.length) out.tips.push({ title: "承認待ちの経費", text: `承認待ちの経費精算が${pend.length}件（合計¥${pend.reduce((a, e) => a + (e.total || 0), 0).toLocaleString("ja-JP")}）あります。確認して承認してください。`, to: "accounting" });
@@ -70,10 +91,8 @@ export default async function handler(req, res) {
 
   // ---- 給与 ----
   if (has("payroll")) await safe(async () => {
-    const runs = (await redis.smembers(`zeno:${t}:payroll:runs`)).sort().reverse();
-    const run = runs.includes(ym) ? ym : runs[0];
+    const { run, ids } = await pre.payroll;
     if (run) {
-      const ids = await redis.smembers(`zeno:${t}:payroll:pay:${run}:members`).catch(() => []);
       out.kpis.push({ id: "payroll", label: run === ym ? "今月の給与" : `給与（${Number(run.slice(5))}月分）`, value: "計算済み", fmt: "text", sub: ids.length ? `${ids.length}名` : "", good: true, to: "payroll" });
     } else out.kpis.push({ id: "payroll", label: "今月の給与", value: "未計算", fmt: "text", sub: "給与計算がまだです", to: "payroll" });
   });
@@ -92,13 +111,13 @@ export default async function handler(req, res) {
 
   // ---- 資金繰り（今日の予定）----
   if (has("accounting")) await safe(async () => {
-    const cf = await list(`zeno:${t}:accounting:cfentries`, (id) => `zeno:${t}:accounting:cf:${id}`);
+    const cf = await pre.cf;
     for (const e of cf.filter((e) => e.date === today)) out.schedule.push({ time: "", text: `${e.type === "in" ? "入金予定" : "支払予定"}　${e.partner || e.category}（¥${e.amount.toLocaleString("ja-JP")}）` });
   });
 
   // ---- 契約の期限 ----
   if (has("ga")) await safe(async () => {
-    const cs = await list(`zeno:${t}:ga:contracts`, (id) => `zeno:${t}:ga:contract:${id}`);
+    const cs = await pre.ga;
     const soon = cs.filter((c) => c.status === "締結済" && c.endDate && c.endDate >= today && daysBetween(today, c.endDate) <= 60);
     for (const c of soon.slice(0, 2)) out.notices.push({ tag: "期限", tone: "amber", text: `${c.title}の期間が${daysBetween(today, c.endDate)}日後に終了します` });
     const wait = cs.filter((c) => c.status === "送信済" || c.status === "先方署名済").length;
@@ -107,7 +126,7 @@ export default async function handler(req, res) {
 
   // ---- 今日の予定（カレンダー）----
   if (has("tasks")) await safe(async () => {
-    const evs = await list(`zeno:${t}:work:events`, (id) => `zeno:${t}:work:event:${id}`);
+    const evs = await pre.events;
     for (const e of evs.filter((x) => x.date === today && (x.shared || x.createdBy === me.name || (x.attendees || []).includes(me.name) || me.canManageUsers)).sort((a, b) => (a.start || "").localeCompare(b.start || "")))
       out.schedule.unshift({ time: e.start || "", text: e.title + (e.place ? `（${e.place}）` : "") });
     out.schedule.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
@@ -116,7 +135,7 @@ export default async function handler(req, res) {
   // ---- タスク ----
   let openTasks = 0;
   if (has("tasks")) await safe(async () => {
-    const all = await list(`zeno:${t}:tasks:ids`, (id) => `zeno:${t}:tasks:task:${id}`);
+    const all = await pre.tasks;
     const mine = all.filter((x) => !x.assignee || x.assignee === me.name || me.canManageUsers);
     const doneToday = mine.filter((x) => x.status === "done" && x.due === today);
     const todo = mine.filter((x) => x.status !== "done" && (!x.due || x.due <= today || daysBetween(today, x.due) <= 2))
