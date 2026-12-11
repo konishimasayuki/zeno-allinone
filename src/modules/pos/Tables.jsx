@@ -2,23 +2,22 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { loadProfile } from "../../shared/print/PrintDoc.jsx";
+import { drawQrPoster, POSTER_W, POSTER_H, withDpi } from "./qrPoster.js";
 
 const urlOf = (t) => `${window.location.origin}/o/${t.token}`;
 
-// QR画像（PNG）：店名・テーブル名・QR・案内文のポスター形式。そのまま印刷・保存できる
+// QR画像（PNG・ハガキサイズ 100×148mm / 300dpi）：「スマホで注文」ポップ形式。そのまま印刷・保存できる
 async function poster(t, shop) {
-  const qr = await QRCode.toDataURL(urlOf(t), { width: 640, margin: 1, errorCorrectionLevel: "M", color: { dark: "#141414", light: "#ffffff" } });
+  const table = String(t.name || "").trim();
+  if (!table) throw new Error("テーブル名がありません");
+  try { await Promise.all(["700", "900"].map((w) => document.fonts.load(`${w} 64px 'Noto Sans JP'`, `${table}スマホで注文コードを読み取り注文画面へ${shop || ""}`))); } catch {}
+  const qr = await QRCode.toDataURL(urlOf(t), { width: 1120, margin: 1, errorCorrectionLevel: "M", color: { dark: "#141414", light: "#ffffff" } });
   const img = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = qr; });
-  const c = document.createElement("canvas"); c.width = 800; c.height = 1000;
-  const g = c.getContext("2d");
-  g.fillStyle = "#fff"; g.fillRect(0, 0, 800, 1000);
-  g.fillStyle = "#141414"; g.textAlign = "center";
-  g.font = "700 38px 'Noto Sans JP',sans-serif"; g.fillText(shop || "", 400, 90);
-  g.font = "900 96px 'Noto Sans JP',sans-serif"; g.fillText(t.name, 400, 220);
-  g.drawImage(img, 80, 270, 640, 640);
-  g.fillStyle = "#D4451F"; g.fillRect(80, 930, 640, 6);
-  g.fillStyle = "#141414"; g.font = "500 30px 'Noto Sans JP',sans-serif"; g.fillText("スマホで読み取って注文できます", 400, 980);
-  return c.toDataURL("image/png");
+  const c = document.createElement("canvas"); c.width = POSTER_W; c.height = POSTER_H;
+  drawQrPoster(c.getContext("2d"), { qr: img, table, shop });
+  const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+  const png = withDpi(new Uint8Array(await blob.arrayBuffer()));
+  return URL.createObjectURL(new Blob([png], { type: "image/png" }));
 }
 
 export default function Tables({ onBack }) {
@@ -72,8 +71,11 @@ export default function Tables({ onBack }) {
     load();
   }
   async function save(t) {
+    if (!String(t.name || "").trim()) { alert("テーブル名を設定してから保存してください"); return; }
+    const url = await poster(t, shop);
     const a = document.createElement("a");
-    a.href = await poster(t, shop); a.download = `QR_${t.name}.png`; a.click();
+    a.href = url; a.download = `QR_${t.name}_ハガキ.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   return (
@@ -96,7 +98,7 @@ export default function Tables({ onBack }) {
             {qrs[t.id + t.token] ? <img src={qrs[t.id + t.token]} alt={`${t.name}のQR`} width={150} height={150} /> : <div style={{ height: 150 }} />}
             <a className="tb-url" href={urlOf(t)} target="_blank" rel="noreferrer">お客様画面を開く</a>
             <div className="tb-btns">
-              <button className="btn-primary sm" onClick={() => save(t)}>QR画像を保存</button>
+              <button className="btn-primary sm" onClick={() => save(t)}>QR画像を保存（ハガキ）</button>
               <button className="btn-ghost" onClick={() => rename(t)}>名前</button>
               <button className="btn-ghost" onClick={() => regen(t)}>QR再発行</button>
               <button className="btn-ghost" style={{ color: "#B3261E" }} onClick={() => remove(t)}>削除</button>
