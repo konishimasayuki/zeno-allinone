@@ -27,6 +27,7 @@ const CashPage = lazy(() => import("../modules/accounting/CashPage.jsx"));
 const PayrollSettings = lazy(() => import("../modules/payroll/PayrollSettings.jsx"));
 const LaborSettings = lazy(() => import("../modules/payroll/LaborSettings.jsx"));
 const SalaryRun = lazy(() => import("../modules/payroll/SalaryRun.jsx"));
+const WageLedger = lazy(() => import("../modules/payroll/WageLedger.jsx"));
 const SlipDelivery = lazy(() => import("../modules/payroll/SlipDelivery.jsx"));
 const Insurance = lazy(() => import("../modules/payroll/Insurance.jsx"));
 const Subsidy = lazy(() => import("../modules/payroll/Subsidy.jsx"));
@@ -99,6 +100,7 @@ export const NAV = [
   { id: "payroll", no: "04", label: "労務管理", color: "#B23A48", subs: [
     { id: "salary", label: "給与計算", module: "payroll", Comp: wrap(SalaryRun) },
     { id: "bonus", label: "賞与計算", module: "payroll", Comp: wrap(BonusRun) },
+    { id: "wageledger", label: "賃金台帳", module: "payroll", Comp: wrap(WageLedger) },
     { id: "slip", label: "明細Web配信", module: "payroll", Comp: wrap(SlipDelivery) },
     { id: "nencho", label: "年末調整", module: "payroll", Comp: wrap(YearEnd) },
     { id: "gensen", label: "源泉徴収票", module: "payroll", Comp: wrap(Gensen) },

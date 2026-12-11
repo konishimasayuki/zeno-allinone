@@ -1540,3 +1540,63 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
   .yz-bar{gap:6px 8px}
   .yz-bar .yz-sel select{padding:5px 4px;font-size:12.5px}
 }
+
+/* 給与明細書：枠表タイプ（11〜15）と用紙サイズ */
+.sg{--sg-t:color-mix(in srgb,var(--pd-c,#3B5BA5) 14%,#fff);--sg-t2:color-mix(in srgb,var(--pd-c,#3B5BA5) 26%,#fff);padding:26px 30px !important;min-height:0 !important;font-size:12px}
+.sg .sg-title4{font-size:20px;font-weight:700;letter-spacing:.2em;text-align:center;margin-bottom:8px}
+.sg .sg-line{display:flex;gap:14px;font-size:13px;margin:2px 0}.sg .sg-line span{color:#555;letter-spacing:.2em;min-width:56px}
+.sg .sg-head4{display:grid;grid-template-columns:1.3fr 1.2fr 110px;gap:10px;align-items:stretch}
+.sg .sg-idbox,.sg .sg-msgbox,.sg .sg-stamp{border:1px solid var(--pd-c);border-radius:8px;padding:10px 12px}
+.sg .sg-msgbox{white-space:pre-wrap;font-size:11.5px}
+.sg .sg-stamp{color:#667;text-align:center;font-size:11px;min-height:90px}
+.sg .sg-ymline{text-align:right;margin:8px 0 4px;font-size:13px}
+.sg .sg-cols4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
+.sg .sg-sec{border:1px solid var(--pd-c);border-radius:8px;overflow:hidden;background:#fff}
+.sg .sg-sec h4{margin:0;padding:3px 0;text-align:center;letter-spacing:.4em;background:var(--sg-t2);font-size:12.5px;font-weight:600}
+.sg .sg-r,.sg .sg-foot{display:flex;justify-content:space-between;gap:6px;padding:1px 6px;border-bottom:1px solid var(--sg-t);min-height:19px}
+.sg .sg-r b,.sg .sg-foot b{font-weight:600;font-variant-numeric:tabular-nums}
+.sg .sg-foot{background:var(--sg-t);font-weight:700;border-bottom:0}
+.sg .sg-other{border:0;background:none;display:flex;flex-direction:column;gap:6px}
+.sg .sg-other h4{border-radius:8px;border:1px solid var(--pd-c)}
+.sg .sg-box{border:1px solid var(--pd-c);border-radius:8px;padding:3px 8px;display:flex;justify-content:space-between;background:var(--sg-t)}
+.sg .sg-box b{font-variant-numeric:tabular-nums}
+.sg .sg-co{text-align:right;margin-top:10px;font-size:11.5px;color:#444}
+/* 14 モノクロ四角 */
+.sg-t14{--pd-c:#666}
+.sg-t14 .sg-idbox,.sg-t14 .sg-msgbox,.sg-t14 .sg-stamp,.sg-t14 .sg-sec,.sg-t14 .sg-box,.sg-t14 .sg-other h4{border-radius:0}
+.sg-t14 .sg-sec h4{background:#d9d9d9;text-align:left;padding-left:8px}
+.sg-t14 .sg-r{border-color:#bbb}.sg-t14 .sg-foot,.sg-t14 .sg-box{background:#eee}
+/* ラベル付きグリッド */
+.sg .sg-headg{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-bottom:8px}
+.sg .sg-titleg{font-size:22px;font-weight:700;letter-spacing:.12em;text-align:center}
+.sg .sg-idg{text-align:left;border-bottom:2px solid var(--pd-c);padding-bottom:2px;font-size:12px}
+.sg .sg-co2{font-size:13px;font-weight:600}
+.sg .sg-head13{display:grid;grid-template-columns:1fr 150px 110px;gap:10px;margin-bottom:12px;align-items:stretch}
+.sg .sg-head13 .sg-idbox,.sg .sg-head13 .sg-stamp{border-radius:0}
+.sg .sg-ym13{text-align:center;align-self:center;font-size:15px}
+.sg .sg-gsec{display:flex;border:2px solid var(--pd-c);margin-bottom:10px}
+.sg .sg-side{width:26px;flex:none;background:var(--pd-c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:13px;line-height:1.3}
+.sg .sg-grid7{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-flow:row}
+.sg .sg-gl{background:var(--sg-t);border:1px solid var(--pd-c);border-width:0 1px 1px 0;text-align:center;padding:2px 2px;font-size:11px;min-height:20px}
+.sg .sg-gv{border:1px solid var(--sg-t2);border-width:0 1px 0 0;text-align:right;padding:4px 6px;min-height:24px;font-variant-numeric:tabular-nums;font-size:12.5px}
+.sg .sg-notebox{border:1px solid var(--pd-c);padding:6px 10px;margin-top:6px;font-size:11.5px;white-space:pre-wrap}
+/* 13 グリーン */
+.sg-t13{--pd-c:#7A8B2E}
+.sg-t13 .sg-side{background:#fff;color:#333;border-right:1px solid var(--pd-c)}
+.sg-t13 .sg-gsec{border:1px solid var(--pd-c)}
+.sg-t13 .sg-gl{background:var(--sg-t2)}
+/* 15 ライト・コンパクト */
+.sg-t15{--pd-c:#4A90C2;padding:16px 20px !important;font-size:10.5px}
+.sg-t15 .sg-gsec{border-width:1px;margin-bottom:6px}
+.sg-t15 .sg-side{background:var(--sg-t2);color:#234;width:22px;font-size:11px}
+.sg-t15 .sg-titleg{font-size:17px}
+.sg-t15 .sg-gl{font-size:10px;min-height:17px}.sg-t15 .sg-gv{padding:3px 5px;min-height:20px;font-size:11px}
+/* 用紙サイズ：A4半分（上半分に印刷）／A5横 */
+.sp-half .print-paper:not(.sg),.sp-a5 .print-paper:not(.sg){padding:20px 30px;min-height:0;font-size:11px}
+.sp-half .pd-top,.sp-a5 .pd-top{margin-bottom:10px}
+.sp-half .pd-parties,.sp-a5 .pd-parties{margin-bottom:10px}
+.sp-half .pd-table th,.sp-half .pd-table td,.sp-a5 .pd-table th,.sp-a5 .pd-table td{padding:2px 8px}
+.sp-half .pd-grand,.sp-a5 .pd-grand{padding:5px 12px;margin-top:8px}
+.sp-half .pd-title,.sp-a5 .pd-title{font-size:19px}
+.sp-half .pd-logo img,.sp-a5 .pd-logo img{max-height:34px}
+.sp-half .pd-from,.sp-a5 .pd-from{font-size:10px}

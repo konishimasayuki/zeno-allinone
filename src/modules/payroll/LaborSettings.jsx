@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { loadProfile, PrintPaper } from "../../shared/print/PrintDoc.jsx";
+import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 import Scaled from "../../shared/print/Scaled.jsx";
-import { DOC_TEMPLATES, TPL_COLORS, COLOR_PRESETS } from "../quote/DocView.jsx";
-import { SLIP_DEFAULTS, SlipBody, slipMeta, slipColor, clearSlipCfg, SAMPLE_SLIP } from "./SlipView.jsx";
+import { COLOR_PRESETS } from "../quote/DocView.jsx";
+import { SLIP_DEFAULTS, SLIP_TEMPLATES, SLIP_COLORS, SLIP_PAPERS, SlipPaper, slipColor, clearSlipCfg, SAMPLE_SLIP } from "./SlipView.jsx";
 
 const ACCENT = "#B23A48";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
@@ -26,11 +26,7 @@ export default function LaborSettings() {
     }, 500);
   }
   const slip = SAMPLE_SLIP;
-  const paper = (tpl, cfg) => (
-    <PrintPaper p={p} title="給与明細書" to={`${slip.name} 様`} meta={slipMeta(slip, cfg)} tpl={tpl} color={slipColor({ ...cfg, tpl })} showLogo={cfg.showLogo} seal={cfg.showSeal}>
-      <SlipBody slip={slip} cfg={cfg} />
-    </PrintPaper>
-  );
+  const paper = (tpl, cfg) => <SlipPaper p={p} slip={slip} cfg={cfg} tpl={tpl} />;
   const cur = slipColor(c);
 
   return (
@@ -38,9 +34,9 @@ export default function LaborSettings() {
       <h2 className="page-h" style={{ color: ACCENT }}>労務管理設定</h2>
       <p className="muted" style={{ marginTop: 0 }}>変えるとそのまま保存されます。{msg && <b style={{ color: ACCENT, marginLeft: 8 }}>{msg}</b>}</p>
 
-      <div className="ps-sec" style={{ color: ACCENT }}>給与明細書のテンプレート（10種類から選ぶ）</div>
+      <div className="ps-sec" style={{ color: ACCENT }}>給与明細書のテンプレート（15種類から選ぶ）</div>
       <div className="ts-grid">
-        {DOC_TEMPLATES.map((t) => (
+        {SLIP_TEMPLATES.map((t) => (
           <button key={t.id} type="button" className={`ts-card ${c.tpl === t.id ? "on" : ""}`} style={c.tpl === t.id ? { borderColor: ACCENT } : undefined} onClick={() => set({ tpl: t.id, color: "" })}>
             <div className="ts-thumb"><Scaled maxH={200}>{paper(t.id, { ...c, color: c.tpl === t.id ? c.color : "" })}</Scaled></div>
             <b>{t.id}. {t.name}</b>
@@ -60,6 +56,12 @@ export default function LaborSettings() {
               </div>
               <button type="button" className="btn-ghost sm" onClick={() => set({ color: "" })}>このテンプレートの標準の色に戻す</button>
               <div className="muted" style={{ fontSize: 12 }}>テンプレートを変えると、色は標準に戻ります。</div>
+            </div>
+          </div>
+          <div className="ps-row"><span>用紙</span>
+            <div>
+              <div className="ps-seg">{SLIP_PAPERS.map(([v, l]) => <button key={v} type="button" className={c.paper === v ? "on" : ""} style={c.paper === v ? { background: ACCENT } : undefined} onClick={() => set({ paper: v })}>{l}</button>)}</div>
+              <div className="muted" style={{ fontSize: 12 }}>半分サイズは、A4の上半分に印刷します（切って渡せます）。A5横は、A5の用紙で印刷するとき用です。</div>
             </div>
           </div>
           <div className="ps-row"><span>並び</span>
