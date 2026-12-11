@@ -3,6 +3,8 @@ import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 import ReceiptView, { RECEIPT_LAYOUTS, RECEIPT_DEFAULTS, SAMPLE_SALE } from "./ReceiptView.jsx";
 import Receipt, { clearReceiptCfg } from "./Receipt.jsx";
 import { clearPosSettings, POS_DEFAULTS } from "./posSettings.js";
+import QRCode from "qrcode";
+import { drawQrPoster, QR_LAYOUTS, POSTER_W, POSTER_H } from "./qrPoster.js";
 
 const ACCENT = "#0F766E";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
@@ -73,6 +75,10 @@ export default function PosSettings() {
           </button>
         ))}
       </div>
+
+      <div className="ps-sec">テーブルのQR画像のレイアウト（5種類）</div>
+      <p className="muted" style={{ margin: "0 0 6px", fontSize: 12.5 }}>「テーブル・QR」の「QR画像を保存（ハガキ）」で作る画像に反映されます。ロゴ・店名は自社情報の会社名が入ります。</p>
+      <QrPicker value={Number(g.qrLayout) || 1} shop={p.companyName || ""} onPick={(n) => setGen({ qrLayout: n })} />
 
       <div className="ps-cols">
         <div>
@@ -150,6 +156,39 @@ export default function PosSettings() {
         </div>
       </div>
       {testing && <Receipt sale={sample} recipient={asReceipt ? "○○商事" : undefined} onClose={() => setTesting(false)} />}
+    </div>
+  );
+}
+
+// テーブルQR画像のレイアウト選び（見本はその場で描く）
+function QrPicker({ value, shop, onPick }) {
+  const [th, setTh] = useState({});
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try { await document.fonts.load("700 64px 'Noto Sans JP'", "スマホで注文"); } catch {}
+      const qr = await QRCode.toDataURL("https://example.com/o/sample", { width: 1120, margin: 1, errorCorrectionLevel: "M" });
+      const img = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = qr; });
+      const out = {};
+      for (const [id] of QR_LAYOUTS) {
+        const c = document.createElement("canvas"); c.width = POSTER_W; c.height = POSTER_H;
+        drawQrPoster(c.getContext("2d"), { qr: img, table: "テーブル 7", shop: shop || "お店の名前", layout: id });
+        const t = document.createElement("canvas"); t.width = 240; t.height = Math.round(240 * POSTER_H / POSTER_W);
+        t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+        out[id] = t.toDataURL("image/png");
+      }
+      if (live) setTh(out);
+    })();
+    return () => { live = false; };
+  }, [shop]);
+  return (
+    <div className="ps-layouts">
+      {QR_LAYOUTS.map(([id, name]) => (
+        <button key={id} type="button" className={`ps-lay ${value === id ? "on" : ""}`} onClick={() => onPick(id)}>
+          <div className="ps-thumb" style={{ height: "auto", minHeight: 120 }}>{th[id] ? <img src={th[id]} alt={name} style={{ width: "100%", display: "block" }} /> : <span className="muted" style={{ fontSize: 12 }}>作成中…</span>}</div>
+          <b>{id}. {name}</b>
+        </button>
+      ))}
     </div>
   );
 }

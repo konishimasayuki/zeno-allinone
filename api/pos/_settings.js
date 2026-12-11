@@ -3,7 +3,7 @@ import { redis } from "../_lib/redis.js";
 import { posKey } from "./_guard.js";
 
 export const ALL_METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
-export const POS_DEFAULTS = { float: 20000, methods: ALL_METHODS, taxRound: "floor", discountRound: "round", defaultMode: "eatin", voidAdmin: false, voidNote: false };
+export const POS_DEFAULTS = { float: 20000, methods: ALL_METHODS, taxRound: "floor", discountRound: "round", defaultMode: "eatin", voidAdmin: false, voidNote: false, qrLayout: 1 };
 const ROUNDS = ["floor", "round", "ceil"];
 
 export async function getPosSettings(tenant) {
@@ -24,6 +24,7 @@ export function cleanPosSettings(b, cur) {
   for (const k of ["taxRound", "discountRound"]) if (b[k] !== undefined) { if (!ROUNDS.includes(b[k])) return null; o[k] = b[k]; }
   if (b.defaultMode !== undefined) { if (!["eatin", "takeout"].includes(b.defaultMode)) return null; o.defaultMode = b.defaultMode; }
   if (b.float !== undefined) { const n = Math.round(Number(b.float)); if (!Number.isFinite(n) || n < 0 || n > 10000000) return null; o.float = n; }
+  if (b.qrLayout !== undefined) { const n = Number(b.qrLayout); if (!Number.isInteger(n) || n < 1 || n > 5) return null; o.qrLayout = n; }
   for (const k of ["voidAdmin", "voidNote"]) if (b[k] !== undefined) o[k] = !!b[k];
   return o;
 }

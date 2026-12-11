@@ -2,19 +2,20 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { loadProfile } from "../../shared/print/PrintDoc.jsx";
+import { usePosSettings } from "./posSettings.js";
 import { drawQrPoster, POSTER_W, POSTER_H, withDpi } from "./qrPoster.js";
 
 const urlOf = (t) => `${window.location.origin}/o/${t.token}`;
 
 // QR画像（PNG・ハガキサイズ 100×148mm / 300dpi）：「スマホで注文」ポップ形式。そのまま印刷・保存できる
-async function poster(t, shop) {
+async function poster(t, shop, layout = 1) {
   const table = String(t.name || "").trim();
   if (!table) throw new Error("テーブル名がありません");
   try { await Promise.all(["700", "900"].map((w) => document.fonts.load(`${w} 64px 'Noto Sans JP'`, `${table}スマホで注文コードを読み取り注文画面へ${shop || ""}`))); } catch {}
   const qr = await QRCode.toDataURL(urlOf(t), { width: 1120, margin: 1, errorCorrectionLevel: "M", color: { dark: "#141414", light: "#ffffff" } });
   const img = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = qr; });
   const c = document.createElement("canvas"); c.width = POSTER_W; c.height = POSTER_H;
-  drawQrPoster(c.getContext("2d"), { qr: img, table, shop });
+  drawQrPoster(c.getContext("2d"), { qr: img, table, shop, layout });
   const blob = await new Promise((res) => c.toBlob(res, "image/png"));
   const png = withDpi(new Uint8Array(await blob.arrayBuffer()));
   return URL.createObjectURL(new Blob([png], { type: "image/png" }));
@@ -26,6 +27,7 @@ export default function Tables({ onBack }) {
   const [qrs, setQrs] = useState({});
   const [name, setName] = useState("");
   const [print, setPrint] = useState(false);
+  const [ps] = usePosSettings();
 
   async function load() {
     const r = await fetch("/api/pos/tables", { credentials: "include" });
@@ -72,7 +74,7 @@ export default function Tables({ onBack }) {
   }
   async function save(t) {
     if (!String(t.name || "").trim()) { alert("テーブル名を設定してから保存してください"); return; }
-    const url = await poster(t, shop);
+    const url = await poster(t, shop, ps.qrLayout || 1);
     const a = document.createElement("a");
     a.href = url; a.download = `QR_${t.name}_ハガキ.png`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
