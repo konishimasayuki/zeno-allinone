@@ -33,6 +33,11 @@ export default function DemoSeeder({ user, children }) {
     if (done) return;
     let stop = false;
     (async () => {
+      // すでにデモデータが入っている会社（別の端末・ホーム画面アプリで開いた場合など）は、待たせずにそのまま開く
+      try {
+        const j = await fetch("/api/sales/customers", { credentials: "include" }).then((r) => r.json());
+        if (j.ok && j.data.length > 0) { try { localStorage.setItem("zeno_demo_seeded_v5", "1"); } catch {} if (!stop) setDone(true); return; }
+      } catch {}
       for (let i = 0; i < STEPS.length; i++) {
         if (stop) return;
         const [mod, ...calls] = STEPS[i];
