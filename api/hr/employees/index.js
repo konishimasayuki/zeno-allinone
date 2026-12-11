@@ -3,7 +3,7 @@ import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requireHr, hrKey, pad4 } from "../_guard.js";
 
-const FIELDS = ["name","kana","gender","department","position","employmentType","joinDate","birthDate","email","phone","location","skills","qualifications","hobbies","bio","status"];
+const FIELDS = ["name","kana","gender","department","position","employmentType","joinDate","birthDate","email","phone","location","skills","qualifications","hobbies","bio","status","nationality","contractEnd","workHours"];
 const ARRAYS = ["skills","qualifications"];
 
 export default async function handler(req, res) {
@@ -29,6 +29,8 @@ export default async function handler(req, res) {
       if (ARRAYS.includes(f)) emp[f] = Array.isArray(body[f]) ? body[f] : [];
       else emp[f] = body[f] ?? "";
     }
+    emp.evaluations = Array.isArray(body.evaluations) ? body.evaluations : [];
+    emp.onboarding = body.onboarding && typeof body.onboarding === "object" ? body.onboarding : {};
     if (!emp.status) emp.status = "在籍";
     if (!emp.employmentType) emp.employmentType = "正社員";
 

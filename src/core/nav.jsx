@@ -31,6 +31,8 @@ import YearEnd from "../modules/payroll/YearEnd.jsx";
 import Gensen from "../modules/payroll/Gensen.jsx";
 import EmployeeBook from "../modules/hr/EmployeeBook.jsx";
 import ShiftBoard from "../modules/hr/ShiftBoard.jsx";
+import EmployeeDetail from "../modules/hr/EmployeeDetail.jsx";
+import Leave from "../modules/hr/Leave.jsx";
 import StressCheck from "../modules/hr/StressCheck.jsx";
 import OrgChart from "../modules/hr/OrgChart.jsx";
 import Contracts from "../modules/ga/Contracts.jsx";
@@ -90,10 +92,10 @@ export const NAV = [
   ] },
   { id: "hr", no: "05", label: "人事管理", color: "#6A34A0", subs: [
     { id: "book", label: "人事台帳", module: "hr", Comp: wrap(EmployeeBook) },
-    { id: "detail", label: "社員詳細", module: "hr", planned: ["社員ごとの基本情報・契約・資格・評価履歴を1画面で確認", "入社手続き中の社員を表示"] },
+    { id: "detail", label: "社員詳細", module: "hr", Comp: wrap(EmployeeDetail) },
     { id: "attendance", label: "勤怠・打刻", module: "attendance", Comp: Attendance },
     { id: "shift", label: "シフト作成", module: "hr", Comp: wrap(ShiftBoard) },
-    { id: "leave", label: "休暇・各種申請", module: "hr", planned: ["有給・打刻修正・シフト交代・特別休暇の申請を一覧で表示", "申請ごとの承認者に沿って承認", "有給の取得日数と年5日の取得義務の未達者を表示"] },
+    { id: "leave", label: "休暇・各種申請", module: "hr", Comp: wrap(Leave) },
     { id: "stress", label: "ストレスチェック", module: "hr", Comp: wrap(StressCheck) },
     { id: "org", label: "組織図・人事評価", module: "hr", Comp: wrap(OrgChart) },
   ] },

@@ -2,7 +2,7 @@
 import { redis } from "../../_lib/redis.js";
 import { requireHr, hrKey } from "../_guard.js";
 
-const FIELDS = ["name","kana","gender","department","position","employmentType","joinDate","birthDate","email","phone","location","skills","qualifications","hobbies","bio","status"];
+const FIELDS = ["name","kana","gender","department","position","employmentType","joinDate","birthDate","email","phone","location","skills","qualifications","hobbies","bio","status","nationality","contractEnd","workHours"];
 
 export default async function handler(req, res) {
   const ctx = await requireHr(req, res);
@@ -18,6 +18,8 @@ export default async function handler(req, res) {
   if (req.method === "PUT") {
     const body = req.body || {};
     for (const f of FIELDS) if (body[f] !== undefined) cur[f] = body[f];
+    if (Array.isArray(body.evaluations)) cur.evaluations = body.evaluations.slice(0, 50).map((e) => ({ period: String(e.period || ""), rating: String(e.rating || ""), comment: String(e.comment || "").slice(0, 300) }));
+    if (body.onboarding && typeof body.onboarding === "object") cur.onboarding = body.onboarding;
     cur.updatedAt = Date.now();
     await redis.set(hrKey.employee(tenant, id), cur);
     return res.status(200).json({ ok: true, data: cur });

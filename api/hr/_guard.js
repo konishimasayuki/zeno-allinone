@@ -28,6 +28,15 @@ export const hrKey = {
   scRounds: (t) => `zeno:${t}:hr:sc:rounds`,
 };
 
+export const reqKey = {
+  one: (t, id) => `zeno:${t}:hr:req:${id}`,
+  all: (t) => `zeno:${t}:hr:reqs`,
+  seq: (t) => `zeno:${t}:hr:seq:req`,
+  settings: (t) => `zeno:${t}:hr:reqsettings`,
+};
+
+export const todayJst = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+
 export function pad4(n) {
   return String(n).padStart(4, "0");
 }

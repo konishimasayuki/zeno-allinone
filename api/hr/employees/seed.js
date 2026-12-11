@@ -74,6 +74,14 @@ export default async function handler(req, res) {
       status: n % 12 === 0 ? "休職" : "在籍",
       createdAt: now - n * 86400000,
     };
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    emp.nationality = n % 11 === 5 ? ["ベトナム", "ネパール", "中国", "インドネシア"][n % 4] : "日本";
+    emp.evaluations = n % 3 === 0 ? [{ period: "2025年度 下期", rating: ["S", "A", "B"][n % 3 === 0 ? (n / 3) % 3 : 1], comment: "期待どおりの成果。次期は後輩指導にも期待。" }, { period: "2025年度 上期", rating: "B", comment: "安定して業務を遂行。" }] : [];
+    emp.onboarding = {};
+    if (n === 50 || n === 49) { emp.status = "入社手続き中"; emp.joinDate = today.slice(0, 8) + "28".padStart(2, "0"); emp.onboarding = { contract: true }; }
+    if (n === 48) emp.joinDate = today.slice(0, 8) + "01";
+    if (n === 47) emp.status = "退職";
+    if (emp.employmentType === "契約社員") emp.contractEnd = `${today.slice(0, 4)}-03-31`;
     await redis.set(hrKey.employee(tenant, `e${n}`), emp);
     await redis.sadd(hrKey.employees(tenant), `e${n}`);
     created++;

@@ -6,7 +6,7 @@ const ACCENT = "#6A34A0";
 const DEPTS = ["営業部","開発部","製造部","管理部","総務部","人事部","経理部","カスタマーサポート部"];
 const POSITIONS = ["部長","課長","係長","主任","リーダー","一般"];
 const EMP_TYPES = ["正社員","契約社員","パート"];
-const STATUSES = ["在籍","休職","退職"];
+const STATUSES = ["在籍","休職","退職","入社手続き中"];
 const AVATAR_COLORS = ["#6A34A0","#1657B0","#0B6E52","#B23A48","#9A5A0B","#2A6F8E","#7A3E9A","#385B8C"];
 
 function avatarColor(name) {
@@ -28,7 +28,17 @@ function age(birthDate) {
   return a;
 }
 
-const EMPTY = { name:"", kana:"", gender:"男性", department:"営業部", position:"一般", employmentType:"正社員", joinDate:"", birthDate:"", email:"", phone:"", location:"", skills:[], qualifications:[], hobbies:"", bio:"", status:"在籍" };
+function tenure(join) {
+  if (!join) return "—";
+  const j = new Date(join), n = new Date();
+  let m = (n.getFullYear() - j.getFullYear()) * 12 + n.getMonth() - j.getMonth();
+  if (n.getDate() < j.getDate()) m--;
+  if (m < 0) return "0か月";
+  return m >= 12 ? `${Math.floor(m / 12)}年${m % 12}か月` : `${m}か月`;
+}
+const ST_CLS = { 在籍: "active", 休職: "partial", 退職: "prospect", 入社手続き中: "overdue" };
+
+const EMPTY = { name:"", kana:"", gender:"男性", department:"営業部", position:"一般", employmentType:"正社員", joinDate:"", birthDate:"", email:"", phone:"", location:"", skills:[], qualifications:[], hobbies:"", bio:"", status:"在籍", nationality:"日本" };
 
 export default function EmployeeBook({ onBack }) {
   const { user } = useAuth();
@@ -36,6 +46,7 @@ export default function EmployeeBook({ onBack }) {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [dept, setDept] = useState("すべて");
+  const [stTab, setStTab] = useState("在籍");
   const [editing, setEditing] = useState(null);
   const [isNew, setIsNew] = useState(false);
 
@@ -68,13 +79,23 @@ export default function EmployeeBook({ onBack }) {
   const filtered = useMemo(() => {
     const kw = q.trim().toLowerCase();
     return list.filter((e) => {
+      if (stTab !== "すべて" && e.status !== stTab) return false;
       if (dept !== "すべて" && e.department !== dept) return false;
       if (!kw) return true;
       const hay = [e.code, e.name, e.kana, e.department, e.position, e.hobbies,
         (e.skills || []).join(","), (e.qualifications || []).join(",")].join(" ").toLowerCase();
       return hay.includes(kw);
     });
-  }, [list, q, dept]);
+  }, [list, q, dept, stTab]);
+
+  const kpi = useMemo(() => {
+    const act = list.filter((e) => e.status === "在籍");
+    const ym = new Date().toISOString().slice(0, 7);
+    const joined = list.filter((e) => (e.joinDate || "").slice(0, 7) === ym && e.status !== "退職");
+    const yrs = act.length ? act.reduce((a, e) => a + (e.joinDate ? (Date.now() - new Date(e.joinDate)) / (365.25 * 86400000) : 0), 0) / act.length : 0;
+    const types = ["正社員", "契約社員", "パート"].map((t) => `${t.replace("社員", "")}${act.filter((e) => e.employmentType === t).length}`).join("・");
+    return { act: act.length, types, joined, yrs: Math.round(yrs * 10) / 10, foreign: act.filter((e) => e.nationality && e.nationality !== "日本").length, onboarding: list.filter((e) => e.status === "入社手続き中").length };
+  }, [list]);
 
   function openNew() { setEditing({ ...EMPTY }); setIsNew(true); }
   function openView(e) { setEditing(e); setIsNew(false); }
@@ -103,38 +124,34 @@ export default function EmployeeBook({ onBack }) {
         </div>
       ) : (
         <>
-          <div className="stat-pills">
-            <span className="pill" style={{ background: ACCENT, color: "#fff", borderColor: ACCENT }}>合計 {list.length}人</span>
-            <span className="pill">在籍 {list.filter((e) => e.status === "在籍").length}</span>
-            <span className="pill">部署 {new Set(list.map((e) => e.department)).size}</span>
+          <div className="sl-kpis">
+            <div className="sl-kpi"><span>在籍</span><b>{kpi.act}名</b><i>{kpi.types}</i></div>
+            <div className="sl-kpi"><span>今月の入社</span><b>{kpi.joined.length}名</b><i>{kpi.joined.map((e) => e.name).join("、") || "—"}</i></div>
+            <div className="sl-kpi"><span>平均勤続</span><b>{kpi.yrs}年</b></div>
+            <div className="sl-kpi"><span>外国籍スタッフ</span><b>{kpi.foreign}名</b><i>在留期限の管理は社員詳細で</i></div>
           </div>
-
-          <div className="ledger-tools">
-            <input className="search" placeholder="名前・部署・役職・スキル・資格で検索" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="ledger-tools" style={{ display: "flex", gap: 8 }}>
+            <input className="search" style={{ flex: 1 }} placeholder="名前・部署・役職・スキル・資格で検索" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select value={dept} onChange={(e) => setDept(e.target.value)} style={{ border: "1px solid #d9dfea", borderRadius: 8, padding: 7 }}>
+              {["すべて", ...DEPTS].map((d) => <option key={d}>{d}</option>)}</select>
           </div>
           <div className="tabs">
-            {["すべて", ...DEPTS].map((d) => (
-              <button key={d} className={"tab" + (dept === d ? " on" : "")} onClick={() => setDept(d)}
-                style={dept === d ? { background: ACCENT, borderColor: ACCENT } : undefined}>{d}</button>
+            {["在籍", "休職", "退職", "入社手続き中", "すべて"].map((t) => (
+              <button key={t} className={"tab" + (stTab === t ? " on" : "")} onClick={() => setStTab(t)}
+                style={stTab === t ? { background: ACCENT, borderColor: ACCENT } : undefined}>{t}{t !== "すべて" && ` ${list.filter((e) => e.status === t).length}`}</button>
             ))}
           </div>
-
-          <div className="emp-grid">
-            {filtered.map((e) => (
-              <button key={e.id} className="emp-card" onClick={() => openView(e)}>
-                <span className="emp-avatar" style={{ background: avatarColor(e.name) }}>{initial(e.name)}</span>
-                <span className="emp-info">
-                  <span className="emp-name">{e.name}{e.status !== "在籍" && <em className="emp-flag">{e.status}</em>}</span>
-                  <span className="emp-kana">{e.kana}</span>
-                  <span className="emp-meta">{e.department}・{e.position}</span>
-                  <span className="emp-skills">
-                    {(e.skills || []).slice(0, 3).map((s) => <em key={s} className="skill-chip">{s}</em>)}
-                  </span>
-                </span>
-              </button>
-            ))}
-            {filtered.length === 0 && <p className="muted">該当する社員がいません。</p>}
-          </div>
+          <div className="sl-card"><div className="sl-scroll" style={{ maxHeight: 620 }}><table className="sl-tbl">
+            <thead><tr><th>社員番号</th><th>氏名</th><th>所属</th><th>役職</th><th>雇用</th><th>入社日</th><th>勤続</th><th>状態</th></tr></thead>
+            <tbody>
+              {filtered.map((e) => (
+                <tr key={e.id} onClick={() => openView(e)}>
+                  <td>{e.code.replace("EMP", "")}</td><td><b>{e.name}</b></td><td>{e.department}</td><td>{e.position || "—"}</td><td>{e.employmentType}</td>
+                  <td>{e.joinDate || "—"}</td><td>{tenure(e.joinDate)}</td><td><span className={"status st-" + (ST_CLS[e.status] || "prospect")}>{e.status}</span></td>
+                </tr>
+              ))}
+              {filtered.length === 0 && <tr><td colSpan={8} className="muted">該当する社員がいません。</td></tr>}
+            </tbody></table></div></div>
         </>
       )}
 
@@ -155,7 +172,7 @@ function EmployeeForm({ initial, isNew, onClose, onDone }) {
     employmentType: initial.employmentType || "正社員", joinDate: initial.joinDate || "",
     birthDate: initial.birthDate || "", email: initial.email || "", phone: initial.phone || "",
     location: initial.location || "", skills: chipsToText(initial.skills),
-    qualifications: chipsToText(initial.qualifications), hobbies: initial.hobbies || "",
+    qualifications: chipsToText(initial.qualifications), hobbies: initial.hobbies || "", nationality: initial.nationality || "日本", contractEnd: initial.contractEnd || "",
     bio: initial.bio || "", status: initial.status || "在籍",
   });
   const [edit, setEdit] = useState(isNew);
@@ -240,6 +257,8 @@ function EmployeeForm({ initial, isNew, onClose, onDone }) {
           <label className="fld"><span>電話</span><input value={f.phone} onChange={(e) => set("phone", e.target.value)} inputMode="tel" /></label>
           <label className="fld"><span>勤務地</span><input value={f.location} onChange={(e) => set("location", e.target.value)} /></label>
           <label className="fld"><span>ステータス</span><select value={f.status} onChange={(e) => set("status", e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <label className="fld"><span>国籍</span><input value={f.nationality} onChange={(e) => set("nationality", e.target.value)} /></label>
+          <label className="fld"><span>契約満了日（契約社員）</span><input type="date" value={f.contractEnd} onChange={(e) => set("contractEnd", e.target.value)} /></label>
           <label className="fld wide-col"><span>スキル（読点・カンマ区切り）</span><input value={f.skills} onChange={(e) => set("skills", e.target.value)} placeholder="Excel、簿記、英語" /></label>
           <label className="fld wide-col"><span>資格（読点・カンマ区切り）</span><input value={f.qualifications} onChange={(e) => set("qualifications", e.target.value)} placeholder="日商簿記2級、宅建" /></label>
           <label className="fld wide-col"><span>趣味・特技</span><input value={f.hobbies} onChange={(e) => set("hobbies", e.target.value)} /></label>

@@ -65,11 +65,46 @@ export default function AttendanceModule() {
   }, [rows]);
 
   const nowTime = nowJst().toISOString().slice(11, 16);
+  const [ov, setOv] = useState(null);
+  async function loadOv() {
+    const j = await fetch("/api/attendance/overview", { credentials: "include" }).then((r) => r.json());
+    setOv(j.ok ? j.data : null);
+  }
+  useEffect(() => { loadOv(); }, [rows.length]);
+  async function decide(r, action) {
+    await fetch(`/api/hr/requests/${r.id}`, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    loadOv();
+  }
+  async function closeMonth() {
+    if (!confirm(`${ym.replace("-", "年")}月の勤怠を締めます。給与計算に進めます。よろしいですか？`)) return;
+    const j = await fetch("/api/payroll/salary", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ym, action: "close" }) }).then((r) => r.json());
+    alert(j.ok ? "勤怠を締めました。給与計算で続きを進めてください。" : "締められませんでした。");
+  }
 
   return (
     <div className="page ledger">
       <h2 className="page-h" style={{ color: ACCENT }}>勤怠・打刻</h2>
 
+      {ov && (
+        <>
+          <div className="sl-kpis">
+            <div className="sl-kpi"><span>出勤中</span><b>{ov.working}名</b></div>
+            <div className={"sl-kpi" + (ov.missing ? " overdue" : "")}><span>打刻漏れ</span><b>{ov.missing}件</b><i>今月・過去日の出退勤の片方なし</i></div>
+            <div className="sl-kpi"><span>承認待ちの申請</span><b>{ov.pendingCount}件</b></div>
+            <div className="sl-kpi"><span>今月の残業（平均）</span><b>{ov.avgOt}時間</b><i><button className="btn-ghost sm" onClick={closeMonth}>月の締めを実行</button></i></div>
+          </div>
+          <div className="sl-grid2">
+            <div className="sl-card"><div className="sl-card-h"><h4>今日の打刻</h4></div>
+              <table className="sl-tbl" style={{ cursor: "default" }}><thead><tr><th>社員</th><th>出勤</th><th>退勤</th><th>状態</th></tr></thead>
+                <tbody>{ov.todays.map((r, i) => <tr key={i}><td><b>{r.name}</b></td><td>{r.in || "—"}</td><td>{r.out || "—"}</td><td><span className={"status st-" + (r.state === "勤務中" ? "active" : r.state === "退勤済" ? "prospect" : "overdue")}>{r.state}</span></td></tr>)}
+                  {!ov.todays.length && <tr><td colSpan={4} className="muted">今日の打刻はまだありません。</td></tr>}</tbody></table></div>
+            <div className="sl-card"><div className="sl-card-h"><h4>承認待ちの申請</h4></div>
+              {ov.pending.map((r) => <div key={r.id} className="sl-li" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><span><b>{r.type}</b>　{r.empName}<br /><span className="muted" style={{ fontSize: 12 }}>{r.detail || r.from}</span></span><button className="btn-primary sm" style={{ background: "#16202e" }} onClick={() => decide(r, "approve")}>承認</button></div>)}
+              {!ov.pending.length && <p className="muted">承認待ちはありません。</p>}
+              {ov.missingList.length > 0 && <><h4 style={{ marginTop: 10 }}>打刻漏れ</h4>{ov.missingList.map((r, i) => <p key={i} className="sl-li" style={{ fontSize: 12.5 }}>{r.date.slice(5).replace("-", "/")}　{r.name}（{r.in || "—"} 〜 {r.out || "—"}）</p>)}</>}</div>
+          </div>
+        </>
+      )}
       <div className="punch-card">
         <div>
           <div className="punch-date">{todayStr}（{WD[nowJst().getUTCDay()]}）</div>
