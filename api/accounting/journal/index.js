@@ -31,8 +31,10 @@ export default async function handler(req, res) {
       id, code: `JR${pad4(seq)}`,
       date: body.date || new Date().toISOString().slice(0, 10),
       description: body.description || "",
-      dept: String(body.dept || "").slice(0, 30),
-      lines: lines.map((l) => ({ side: l.side, accountCode: l.accountCode, accountName: l.accountName || "", amount: Number(l.amount), ...(l.subAccount ? { subAccount: String(l.subAccount).slice(0, 30) } : {}) })),
+            lines: lines.map((l) => ({ side: l.side, accountCode: l.accountCode, accountName: l.accountName || "", amount: Number(l.amount), ...(l.subAccount ? { subAccount: String(l.subAccount).slice(0, 30) } : {}),
+        // 消費税：税区分・税率・税額（taxLine は仮払/仮受消費税として自動で分けた行）
+        ...(l.taxCat ? { taxCat: String(l.taxCat).slice(0, 8), taxRate: Number(l.taxRate) || 0, taxAmount: Math.max(0, Math.round(Number(l.taxAmount) || 0)) } : {}),
+        ...(l.taxLine ? { taxLine: true } : {}) })),
       total: debit,
       source: body.source || "manual", // manual / expense / payroll など連携元
       createdBy: me.name,

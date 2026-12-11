@@ -22,9 +22,6 @@ export function makeTree(KEYS, PKEYS = KEYS) {
     for (const k of node.kids || []) flatten(k, ctx, out);
     for (const r of node.accts || []) {
       out.push({ kind: "acct", key: r.code, label: r.name, level: node.level + 1, vals: r, code: r.code, virtual: r.virtual });
-      if (ctx.dept && r.depts?.some((d) => d.name !== "指定なし")) {
-        for (const d of r.depts) out.push({ kind: "dept", key: `${r.code}:${d.name}`, label: d.name, level: node.level + 2, vals: { ...d, prev: 0 } });
-      }
     }
     out.push({ kind: "sum", key: `${node.key}:sum`, label: node.sumLabel || `[${node.label}] 計`, level: node.level, vals: total });
   }

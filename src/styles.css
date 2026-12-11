@@ -1313,3 +1313,12 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .as-card b{font-size:14.5px}.as-card span{color:#55534C}.as-card input{align-self:flex-start}
 .yz-subn{display:block;font-size:11px;color:#7A786F;font-weight:400}
 .ye-sub{grid-column:1/-1}
+
+/* 勘定科目の候補・税区分 */
+.ye-ac{position:relative;min-width:0}
+.ye-sg{position:absolute;z-index:30;left:0;right:0;top:100%;margin:2px 0 0;padding:2px 0;list-style:none;background:#fff;border:1px solid #9a9a9a;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.15);max-height:240px;overflow:auto}
+.ye-sg li{padding:7px 10px;font-size:13.5px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.ye-sg li small{margin-left:auto;color:#8A8A86;font-size:11px}
+.ye-sg li.on,.ye-sg li:hover{background:#FFE9D9}
+.ye-tax{display:flex;flex-direction:column;gap:2px}.ye-tax small{font-size:11px;color:#6b5a2a}
+.ye-tax{grid-column:1/-1}

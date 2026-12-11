@@ -17,6 +17,7 @@ export default function Journal({ onBack }) {
   const [nonce, setNonce] = useState(0);
   const [startMonth, setStartMonth] = useState(1);
   const [fiscalSet, setFiscalSet] = useState(true);
+  const [tax, setTax] = useState(null); // 消費税設定 { mode, method, simpleType }
   const [subs, setSubs] = useState({}); // 補助科目 { 科目コード: [{id,name}] }
   const go = (t, patch = {}) => { setNav(patch); setNonce((n) => n + 1); setTab(t); };
   const [journals, setJournals] = useState([]);
@@ -29,8 +30,9 @@ export default function Journal({ onBack }) {
       fetch("/api/accounting/journal", { credentials: "include" }).then((r) => r.json()),
       fetch("/api/accounting/accounts", { credentials: "include" }).then((r) => r.json()),
     ]);
+    const tx = await fetch("/api/accounting/tax", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
     const sb = await fetch("/api/accounting/subaccounts", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
-    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [], subs: sb.ok ? sb.data : {} };
+    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [], subs: sb.ok ? sb.data : {}, tax: tx.ok ? tx.data.tax : null };
   }
   async function init() {
     setLoading(true);
@@ -45,12 +47,12 @@ export default function Journal({ onBack }) {
     d = await fetchAll();
     const prof = await loadProfile();
     setStartMonth(startMonthOf(prof)); setFiscalSet(!!parseInt(prof?.fiscalMonth, 10));
-    setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs);
+    setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs); setTax(d.tax);
     setLoading(false);
   }
   useEffect(() => { init(); }, []);
 
-  if (creating) return <JournalEntry accounts={accounts} subs={subs} onBack={() => { setCreating(false); init(); }} />;
+  if (creating) return <JournalEntry accounts={accounts} subs={subs} tax={tax} onBack={() => { setCreating(false); init(); }} />;
 
   return (
     <div className="page ledger">

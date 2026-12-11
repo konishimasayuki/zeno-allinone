@@ -26,7 +26,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
     if (fy !== "all" && (ym < months[lo - 1] || ym > months[hi - 1])) return false;
     if (code && !j.lines.some((l) => l.accountCode === code)) return false;
     const s = q.trim();
-    if (s && !`${j.description || ""} ${j.dept || ""} ${j.code || ""} ${j.lines.map((l) => `${name[l.accountCode] || l.accountName || ""} ${l.subAccount || ""}`).join(" ")}`.includes(s)) return false;
+    if (s && !`${j.description || ""} ${j.code || ""} ${j.lines.map((l) => `${name[l.accountCode] || l.accountName || ""} ${l.subAccount || ""}`).join(" ")}`.includes(s)) return false;
     return true;
   }), [journals, fy, lo, hi, code, q]); // eslint-disable-line
 
@@ -82,16 +82,16 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
       </div>
       <div className="yz-bar">
         <label className="yz-sel"><span>勘定科目</span><AccountSelect accounts={accounts} value={code} onChange={setCode} all="すべての科目" /></label>
-        <label className="yz-sel yz-grow"><span>検索</span><input className="yz-input" placeholder="摘要・部門・科目名" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="yz-sel yz-grow"><span>検索</span><input className="yz-input" placeholder="摘要・科目名" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
 
       <div className="yz-scroll">
         <table className="yz-table yz-diary">
           <thead>
-            <tr><th className="lbl">日付</th><th className="hide-m">伝票No</th><th className="lbl2">借方勘定科目</th><th className="num">借方金額</th><th className="lbl2">貸方勘定科目</th><th className="num">貸方金額</th><th className="lbl2">摘要</th><th className="lbl2">部門</th><th /></tr>
+            <tr><th className="lbl">日付</th><th className="hide-m">伝票No</th><th className="lbl2">借方勘定科目</th><th className="num">借方金額</th><th className="lbl2">貸方勘定科目</th><th className="num">貸方金額</th><th className="lbl2">摘要</th><th /></tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={9} className="muted" style={{ padding: 18 }}>該当する仕訳がありません</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="muted" style={{ padding: 18 }}>該当する仕訳がありません</td></tr>}
             {rows.map((r) => {
               const { j } = r;
               const foc = init.focus === j.id;
@@ -101,7 +101,6 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
                   <td className="mono hide-m">{r.first ? j.code : ""}</td>
                   {acctCell(r.d, j)}{amtCell(r.d, j)}{acctCell(r.c, j)}{amtCell(r.c, j)}
                   <td className="lbl2">{r.first ? j.description : ""}</td>
-                  <td className="lbl2">{r.first ? j.dept : ""}</td>
                   <td>{r.first && <button type="button" className="jr-del" onClick={() => del(j)} aria-label="削除">×</button>}</td>
                 </tr>
               );
@@ -109,7 +108,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
           </tbody>
           {rows.length > 0 && (
             <tfoot>
-              <tr><td className="lbl" colSpan={3}>合計（{list.length}件）</td><td className="num">{nf(totalD)}</td><td /><td className="num">{nf(totalC)}</td><td colSpan={3}>{totalD === totalC ? "✓ 貸借一致" : "貸借不一致"}</td></tr>
+              <tr><td className="lbl" colSpan={3}>合計（{list.length}件）</td><td className="num">{nf(totalD)}</td><td /><td className="num">{nf(totalC)}</td><td colSpan={2}>{totalD === totalC ? "✓ 貸借一致" : "貸借不一致"}</td></tr>
             </tfoot>
           )}
         </table>

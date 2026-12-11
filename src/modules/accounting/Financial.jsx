@@ -47,13 +47,13 @@ export default function Financial() {
         {cur && <><button className="btn-ghost sm" onClick={csv}>Excel出力</button><button className="btn-primary sm" style={{ background: ACCENT }} onClick={() => window.print()}>PDF出力</button></>}
       </div>
       <div className="tabs">
-        {[["pl", "損益計算書"], ["bs", "貸借対照表"], ["cf", "キャッシュフロー"], ["dept", "部門別"]].map(([k, l]) => (
+        {[["pl", "損益計算書"], ["bs", "貸借対照表"], ["cf", "キャッシュフロー"]].map(([k, l]) => (
           <button key={k} className={"tab" + (tab === k ? " on" : "")} onClick={() => setTab(k)} style={tab === k ? { background: ACCENT, borderColor: ACCENT } : undefined}>{l}</button>
         ))}
       </div>
       {loading ? <p className="muted">読み込み中…</p> : !cur || cur.journalCount === 0 ? (
         <div className="placeholder" style={{ borderColor: ACCENT }}><p><b>仕訳データがありません。</b></p><p className="muted">「仕訳日記帳」で仕訳を登録すると、財務三表が自動生成されます。</p></div>
-      ) : tab === "pl" ? <PL cur={cur} prev={prev} P={P} /> : tab === "bs" ? <BS bs={cur.bs} /> : tab === "cf" ? <CF cf={cur.cf} net={cur.pl.netIncome} /> : <Dept dept={cur.dept} />}
+      ) : tab === "pl" ? <PL cur={cur} prev={prev} P={P} /> : tab === "bs" ? <BS bs={cur.bs} /> : <CF cf={cur.cf} net={cur.pl.netIncome} />}
       <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>登録済みの仕訳から自動集計した概算です（決算整理・税効果等は未反映）。前年同期は前年の同じ期間、予算は月あたりの予算×経過月数です。</p>
     </div>
   );
@@ -135,13 +135,3 @@ function CF({ cf, net }) {
   );
 }
 
-function Dept({ dept }) {
-  const rows = Object.entries(dept).map(([n, v]) => [n, v.sales, v.expense, v.sales - v.expense]).sort((a, b) => b[3] - a[3]);
-  return (
-    <div className="sl-card"><h4>部門別の損益</h4>
-      <table className="sl-tbl" style={{ cursor: "default" }}><thead><tr><th>部門</th><th className="num">収益</th><th className="num">費用</th><th className="num">損益</th></tr></thead>
-        <tbody>{rows.map(([n, s, e, p]) => <tr key={n}><td><b>{n}</b></td><td className="num">{yen(s)}</td><td className="num">{yen(e)}</td><td className="num" style={{ color: p < 0 ? "#B23A48" : undefined }}>{yen(p)}</td></tr>)}</tbody></table>
-      <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>仕訳に部門を付けると、ここで部門ごとに集計されます（部門のない仕訳は「共通」）。</p>
-    </div>
-  );
-}

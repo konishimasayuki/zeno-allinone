@@ -1,4 +1,5 @@
 // api/accounting/accounts/index.js ── 勘定科目：一覧(GET) / 標準科目の初期化(POST seed) / 追加(POST)
+import { ensureTaxAccounts } from "../_taxacct.js";
 import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requireAccounting, acctKey } from "../_guard.js";
@@ -10,6 +11,7 @@ export default async function handler(req, res) {
   const { tenant } = ctx;
 
   if (req.method === "GET") {
+    await ensureTaxAccounts(tenant);
     const codes = await redis.smembers(acctKey.accounts(tenant));
     let list = codes.length ? await mgetByIds(codes, (c) => acctKey.account(tenant, c)) : [];
     list.sort((a, b) => (a.code || "").localeCompare(b.code || ""));

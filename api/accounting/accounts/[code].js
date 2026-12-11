@@ -35,6 +35,27 @@ export default async function handler(req, res) {
       next.sub = b.sub;
     }
     if (typeof b.hidden === "boolean") next.hidden = b.hidden;
+
+    // コードの変更（仕訳・補助科目のコードも一緒に付け替える）
+    const nc = b.newCode === undefined ? code : String(b.newCode).trim();
+    if (nc !== code) {
+      if (PROTECTED_CODES.includes(code)) return res.status(409).json({ ok: false, error: "protected_code" });
+      if (!/^[0-9A-Za-z-]{1,10}$/.test(nc)) return res.status(400).json({ ok: false, error: "invalid_code" });
+      if (await redis.get(acctKey.account(tenant, nc))) return res.status(409).json({ ok: false, error: "code_exists" });
+      next.code = nc;
+      await redis.set(acctKey.account(tenant, nc), next);
+      await redis.sadd(acctKey.accounts(tenant), nc);
+      await redis.del(acctKey.account(tenant, code));
+      await redis.srem(acctKey.accounts(tenant), code);
+      for (const j of await allJournals(tenant)) {
+        if (!(j.lines || []).some((l) => l.accountCode === code)) continue;
+        j.lines = j.lines.map((l) => (l.accountCode === code ? { ...l, accountCode: nc } : l));
+        await redis.set(acctKey.journal(tenant, j.id), j);
+      }
+      const subs = (await redis.get(acctKey.subaccounts(tenant))) || {};
+      if (subs[code]) { subs[nc] = subs[code]; delete subs[code]; await redis.set(acctKey.subaccounts(tenant), subs); }
+      return res.status(200).json({ ok: true, data: next });
+    }
     await redis.set(acctKey.account(tenant, code), next);
     return res.status(200).json({ ok: true, data: next });
   }

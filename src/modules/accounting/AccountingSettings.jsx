@@ -6,11 +6,12 @@ import AccountSelect from "./AccountSelect.jsx";
 const ACCENT = "#0B6E52";
 const TYPES = [["asset", "資産"], ["liability", "負債"], ["equity", "純資産"], ["revenue", "収益"], ["expense", "費用"]];
 const SUBS = { asset: ["流動資産", "固定資産", "繰延資産"], liability: ["流動負債", "固定負債"], equity: ["純資産"], revenue: ["売上高", "営業外収益", "特別利益"], expense: ["売上原価", "販管費", "営業外費用", "特別損失"] };
-const PROTECTED = ["101", "102", "111", "112", "113", "205", "211", "301", "302", "401", "501"];
+const PROTECTED = ["101", "102", "106", "111", "112", "113", "202", "203", "204", "205", "206", "211", "301", "302", "401", "501", "511", "512", "520"];
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 const ERR = {
   code_exists: "そのコードは既に使われています", name_exists: "同じ名前の科目（補助科目）が既にあります", invalid_code: "コードは英数字・ハイフンで10文字までです",
   invalid_name: "名前は1〜30文字で入力してください", missing: "コード・科目名・種別を入力してください",
+  protected_code: "この科目のコードは、経費精算・給与・減価償却・消費税の自動仕訳で使っているため変えられません",
   protected: "この科目は決算書や資金の計算で使っているため削除できません（名前の変更・使用しないはできます）",
 };
 const errText = (j) => (j.error === "in_use" ? `仕訳で ${j.count} 件使われているため削除できません。「使用しない」にすると入力候補から外せます。` : ERR[j.error] || "保存できませんでした");
@@ -53,18 +54,18 @@ function AccountsTab() {
     return String(nums.length ? Math.max(...nums) + 1 : Number(`${lead}01`));
   };
   const startAdd = () => { const type = filter === "all" ? "expense" : filter; setMsg(""); setForm({ mode: "add", code: nextCode(type), name: "", type, sub: SUBS[type][0], hidden: false }); };
-  const startEdit = (a) => { setMsg(""); setForm({ mode: "edit", code: a.code, name: a.name, type: a.type, sub: a.sub, hidden: !!a.hidden }); };
+  const startEdit = (a) => { setMsg(""); setForm({ mode: "edit", code: a.code, origCode: a.code, name: a.name, type: a.type, sub: a.sub, hidden: !!a.hidden }); };
 
   async function save() {
     const j = form.mode === "add"
       ? await call("/api/accounting/accounts", "POST", { code: form.code, name: form.name, type: form.type, sub: form.sub })
-      : await call(`/api/accounting/accounts/${encodeURIComponent(form.code)}`, "PUT", { name: form.name, sub: form.sub, hidden: form.hidden });
+      : await call(`/api/accounting/accounts/${encodeURIComponent(form.origCode)}`, "PUT", { name: form.name, sub: form.sub, hidden: form.hidden, ...(form.code !== form.origCode ? { newCode: form.code.trim() } : {}) });
     if (!j.ok) { setMsg(errText(j)); return; }
     setForm(null); setMsg("保存しました"); load();
   }
   async function del() {
     if (!confirm(`${form.code} ${form.name} を削除しますか？`)) return;
-    const j = await call(`/api/accounting/accounts/${encodeURIComponent(form.code)}`, "DELETE");
+    const j = await call(`/api/accounting/accounts/${encodeURIComponent(form.origCode)}`, "DELETE");
     if (!j.ok) { setMsg(errText(j)); return; }
     setForm(null); setMsg("削除しました"); load();
   }
@@ -83,9 +84,9 @@ function AccountsTab() {
 
       {form && (
         <div className="as-form">
-          <div className="yz-dhead">{form.mode === "add" ? "科目を追加" : `科目を編集：${form.code}`}</div>
+          <div className="yz-dhead">{form.mode === "add" ? "科目を追加" : `科目を編集：${form.origCode} ${form.origName || ""}`}</div>
           <div className="as-grid">
-            <label className="yz-sel"><span>コード</span><input className="ye-in" value={form.code} disabled={form.mode === "edit"} onChange={(e) => setForm({ ...form, code: e.target.value })} /></label>
+            <label className="yz-sel"><span>コード</span><input className="ye-in" value={form.code} disabled={form.mode === "edit" && PROTECTED.includes(form.origCode)} onChange={(e) => setForm({ ...form, code: e.target.value })} /></label>
             <label className="yz-sel"><span>科目名</span><input className="ye-in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="例：車両費" /></label>
             <label className="yz-sel"><span>種別</span>
               <select className="ye-in" value={form.type} disabled={form.mode === "edit"} onChange={(e) => setForm({ ...form, type: e.target.value, sub: SUBS[e.target.value][0], code: nextCode(e.target.value) })}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -95,11 +96,11 @@ function AccountsTab() {
             </label>
             {form.mode === "edit" && <label className="yz-sel as-chk"><input type="checkbox" checked={form.hidden} onChange={(e) => setForm({ ...form, hidden: e.target.checked })} />使用しない（仕訳入力の候補に出さない）</label>}
           </div>
-          <p className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>区分は試算表・財務三表の見出し（流動資産・販管費など）になります。コードと種別は、仕訳と結びつくため後から変えられません。</p>
+          <p className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>区分は試算表・財務三表の見出し（流動資産・販管費など）になります。コードは最初はシステムが自動で振りますが、自由に変えられます（変えると過去の仕訳のコードも一緒に付け替わります）。種別は後から変えられません。</p>
           <div className="ye-actions">
             <button type="button" className="yz-btn on" disabled={!form.code.trim() || !form.name.trim()} onClick={save}>保存</button>
             <button type="button" className="yz-btn" onClick={() => setForm(null)}>キャンセル</button>
-            {form.mode === "edit" && !PROTECTED.includes(form.code) && <button type="button" className="yz-btn" style={{ color: "#B3341A", marginLeft: "auto" }} onClick={del}>削除</button>}
+            {form.mode === "edit" && !PROTECTED.includes(form.origCode) && <button type="button" className="yz-btn" style={{ color: "#B3341A", marginLeft: "auto" }} onClick={del}>削除</button>}
           </div>
         </div>
       )}
@@ -214,6 +215,7 @@ function TaxTab() {
           <select className="ye-in" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="included">税込経理</option><option value="excluded">税抜経理</option></select>
         </label>
       )}
+      <p className="muted" style={{ fontSize: 12, margin: 0 }}>{f.method === "excluded" && f.mode === "standard" ? "税抜経理：仕訳入力で税区分を選ぶと、税額が「仮払消費税」「仮受消費税」に自動で振り分けられ、試算表に出ます。" : f.method === "excluded" && f.mode === "simple" ? "税抜経理：売上の税額が「仮受消費税」に自動で振り分けられ、試算表に出ます（簡易課税は仕入側の仮払消費税は使いません）。" : f.mode && f.mode !== "exempt" ? "税込経理：仕訳には税区分と税額だけ記録し、科目は税込のままです。" : ""}</p>
       <p className="muted" style={{ fontSize: 12, margin: 0 }}>インボイス登録番号：{d.invoiceNo || "未登録（設定 → 会社情報で入力できます）"}</p>
       {msg && <p className={msg === "保存しました" ? "login-ok" : "login-err"} style={{ margin: 0 }}>{msg}</p>}
       <div className="ye-actions"><button type="button" className="yz-btn on" disabled={!f.mode || (f.mode === "simple" && !f.simpleType)} onClick={save}>保存</button></div>

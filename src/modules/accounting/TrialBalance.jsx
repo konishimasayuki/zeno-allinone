@@ -19,7 +19,7 @@ export default function TrialBalance({ onOpen }) {
   const [mode, setMode] = useState("month"); // month | all
   const [stmt, setStmt] = useState("bs");
   const [unit, setUnit] = useState(1);
-  const [opt, setOpt] = useState({ dept: false, summary: false, compare: false, zero: true });
+  const [opt, setOpt] = useState({ summary: false, compare: false, zero: true });
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [sel, setSel] = useState(null);
   const [data, setData] = useState(null);
@@ -45,11 +45,10 @@ export default function TrialBalance({ onOpen }) {
   const { out, base } = useMemo(() => {
     if (!data) return { out: [], base: 0 };
     const rows = data.rows.filter((r) => opt.zero || KEYS.slice(0, 4).some((k) => r[k]) || (opt.compare && r.prev));
-    const ctx = { collapsed, summary: opt.summary, dept: opt.dept };
+    const ctx = { collapsed, summary: opt.summary };
     return stmt === "bs" ? buildBs(rows, ctx) : buildPl(rows, ctx);
   }, [data, stmt, opt, collapsed]);
 
-  const selRow = data && sel ? data.rows.find((r) => r.code === sel) : null;
   const L = mode === "month" ? ["前月繰越", "当月借方", "当月貸方", "当月残高"] : ["前期繰越", "当期借方", "当期貸方", "当期残高"];
   const num = (v) => { const n = Math.round((Number(v) || 0) / unit); return n.toLocaleString(); };
   const pct = (v) => (base ? (((Number(v) || 0) / base) * 100).toFixed(2) : "0.00");
@@ -85,7 +84,6 @@ export default function TrialBalance({ onOpen }) {
       <div className="yz-title">残高試算表（月次・期間）</div>
 
       <div className="yz-opts">
-        <label><input type="checkbox" checked={opt.dept} onChange={() => setO("dept")} />部門内訳を表示</label>
         <label><input type="checkbox" checked={opt.summary} onChange={() => setO("summary")} />要約表示</label>
         <label><input type="checkbox" checked={opt.compare} onChange={() => setO("compare")} />前期比較表示</label>
         <label><input type="checkbox" checked={opt.zero} onChange={() => setO("zero")} />残高 0 を表示</label>
@@ -148,7 +146,7 @@ export default function TrialBalance({ onOpen }) {
                       {r.kind === "profit" ? <td className="num" /> : cell(v, "credit")}
                       {cell(v, "balance")}
                       <td className="num">{pct(v.balance)}</td>
-                      {opt.compare && (r.kind === "dept" ? <><td className="num" /><td className="num" /></> : <>{cell(v, "prev")}<td className={`num${v.balance - v.prev < 0 ? " neg" : ""}`}>{num(v.balance - v.prev)}</td></>)}
+                      {opt.compare && <>{cell(v, "prev")}<td className={`num${v.balance - v.prev < 0 ? " neg" : ""}`}>{num(v.balance - v.prev)}</td></>}
                     </>
                   ) : <td colSpan={opt.compare ? 7 : 5} />}
                 </tr>
@@ -158,25 +156,6 @@ export default function TrialBalance({ onOpen }) {
         </table>
       </div>
 
-      <div className="yz-detail">
-        <div className="yz-dhead">{selRow ? <>{selRow.name} <span>[{selRow.depts.length}件]</span>　部門別内訳</> : "科目を選ぶと部門別の内訳を表示します（ダブルクリック／ダブルタップで勘定科目明細へ）"}</div>
-        {selRow && (
-          selRow.depts.length ? (
-            <table className="yz-table">
-              <thead><tr><th className="lbl">部門</th>{L.map((l) => <th key={l} className="num">{l}</th>)}<th className="num">構成比(%)</th></tr></thead>
-              <tbody>
-                {selRow.depts.map((d) => (
-                  <tr key={d.name}>
-                    <td className="lbl">{d.name}</td>
-                    {cell(d, "carry")}{cell(d, "debit")}{cell(d, "credit")}{cell(d, "balance")}
-                    <td className="num">{selRow.balance ? ((d.balance / selRow.balance) * 100).toFixed(2) : "0.00"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <p className="muted" style={{ margin: 8 }}>この期間の動きはありません</p>
-        )}
-      </div>
     </div>
   );
 }
