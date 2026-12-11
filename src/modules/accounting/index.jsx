@@ -6,7 +6,7 @@ import CashFlow from "./CashFlow.jsx";
 
 const FEATURES = [
   { id: "expenses", no: "1", label: "経費精算", desc: "申請・承認・立替精算（ガソリン自動計算）", ready: true },
-  { id: "journal",  no: "2", label: "仕訳・試算表", desc: "仕訳入力・勘定科目・試算表", ready: true },
+  { id: "journal",  no: "2", label: "仕訳日記帳・試算表", desc: "仕訳入力・仕訳日記帳・勘定科目明細・試算表", ready: true },
   { id: "financial",no: "3", label: "財務三表", desc: "貸借対照表・損益計算書・資金", ready: true },
   { id: "cash",     no: "4", label: "資金繰り", desc: "入金/支払予定・将来の資金推移", ready: true },
 ];

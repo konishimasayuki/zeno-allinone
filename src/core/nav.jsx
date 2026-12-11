@@ -83,7 +83,7 @@ export const NAV = [
   ] },
   { id: "accounting", no: "03", label: "会計管理", color: "#0B6E52", subs: [
     { id: "expenses", label: "経費精算", module: "accounting", Comp: wrap(Expenses) },
-    { id: "journal", label: "仕訳帳・固定資産台帳", module: "accounting", Comp: wrap(LedgerPage) },
+    { id: "journal", label: "仕訳日記帳・固定資産台帳", module: "accounting", Comp: wrap(LedgerPage) },
     { id: "financial", label: "財務三表", module: "accounting", Comp: wrap(Financial) },
     { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashPage) },
     { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", Comp: wrap(JournalIO) },

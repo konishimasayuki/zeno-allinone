@@ -52,7 +52,7 @@ export default function Financial() {
         ))}
       </div>
       {loading ? <p className="muted">読み込み中…</p> : !cur || cur.journalCount === 0 ? (
-        <div className="placeholder" style={{ borderColor: ACCENT }}><p><b>仕訳データがありません。</b></p><p className="muted">「仕訳帳」で仕訳を登録すると、財務三表が自動生成されます。</p></div>
+        <div className="placeholder" style={{ borderColor: ACCENT }}><p><b>仕訳データがありません。</b></p><p className="muted">「仕訳日記帳」で仕訳を登録すると、財務三表が自動生成されます。</p></div>
       ) : tab === "pl" ? <PL cur={cur} prev={prev} P={P} /> : tab === "bs" ? <BS bs={cur.bs} /> : tab === "cf" ? <CF cf={cur.cf} net={cur.pl.netIncome} /> : <Dept dept={cur.dept} />}
       <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>登録済みの仕訳から自動集計した概算です（決算整理・税効果等は未反映）。前年同期は前年の同じ期間、予算は月あたりの予算×経過月数です。</p>
     </div>

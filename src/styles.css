@@ -1240,3 +1240,27 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .yz-dhead span{color:#C2391A}
 .yz-detail .yz-table{min-width:560px}
 @media (max-width:520px){.yz-periods button{min-width:26px}.yz-plabel{padding:6px 8px}.yz-table{font-size:12px;min-width:600px}.yz-table th,.yz-table td{padding:5px 7px}.yz-table th.lbl,.yz-table td.lbl{min-width:0;width:118px;max-width:118px;overflow:hidden;text-overflow:ellipsis}.yz-table td.lbl{padding-left:calc(6px + var(--lv,0) * 8px)}.yz-ico{display:none}.yz-detail .yz-table{min-width:520px}}
+
+/* ---- 仕訳日記帳・勘定科目明細（弥生会計風）---- */
+.yz-dbl{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.yz-grow{flex:1;min-width:180px}
+.yz-input{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #9a9a9a;border-radius:4px;background:#fff}
+.yz-stepper{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.yz-sel select{max-width:100%}
+.yz-diary th.lbl2,.yz-diary td.lbl2{text-align:left}
+.yz-diary td.lbl2{white-space:normal;min-width:90px}
+.yz-diary td.mono{font-family:ui-monospace,monospace;font-size:12px;color:#7A786F}
+.yz-diary td.lbl{min-width:0}
+.yz-diary tbody td.lbl{position:static;border-right:0;min-width:0}
+.yz-diary thead th.lbl{position:sticky;left:auto;z-index:2;min-width:0}
+.yz-diary .k-jfirst td{border-top:1px solid #b9b4a8}
+.yz-diary .k-jalt td{background:#FAF9F5}
+.yz-diary tr.focus td{background:#FFF3BF}
+.yz-diary td.hl{background:#FFF1E6;font-weight:800}
+.yz-diary tbody tr.yz-dbl:hover td{background:#F4F8FD}
+.yz-diary tfoot td{background:#EDEBE5;font-weight:800;border-top:1px solid #9a9a9a}
+.yz-diary td.strong{font-weight:700}
+.yz-diary td.num.neg{color:#B3341A}
+.yz-diary .jr-del{margin:0}
+.yz-diary{min-width:720px}
+@media (max-width:520px){.hide-m,.yr{display:none}.yz-diary{min-width:600px}.yz-diary td.lbl2{min-width:70px}}

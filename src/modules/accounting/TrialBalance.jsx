@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { makeDbl } from "./fy.js";
 
 // 残高試算表（月次・期間）── 弥生会計の「残高試算表」と同じ見せ方
 //  期間(1〜12)・全期間／貸借対照表・損益計算書／科目のグループ開閉・計行／構成比／前期比較／単位切替／Excel(CSV)出力
@@ -80,7 +81,8 @@ function buildPl(rows, ctx) {
 
 const fmtYm = (ym) => (ym ? ym.replace("-", "/") : "");
 
-export default function TrialBalance() {
+export default function TrialBalance({ onOpen }) {
+  const dbl = useRef(makeDbl()).current;
   const [fy, setFy] = useState(null);
   const [period, setPeriod] = useState(null);
   const [mode, setMode] = useState("month"); // month | all
@@ -202,7 +204,7 @@ export default function TrialBalance() {
               const v = r.vals;
               const isAcct = r.kind === "acct";
               return (
-                <tr key={r.key} className={`k-${r.kind}${isAcct && sel === r.code ? " sel" : ""}`} onClick={isAcct && !r.virtual ? () => setSel(r.code) : undefined}>
+                <tr key={r.key} className={`k-${r.kind}${isAcct && sel === r.code ? " sel" : ""}${isAcct && !r.virtual ? " yz-dbl" : ""}`} onClick={isAcct && !r.virtual ? () => { setSel(r.code); dbl(r.code, () => onOpen?.(r.code, { fy: data.fy, from: mode === "all" ? 1 : period, to: period })); } : undefined}>
                   <td className="lbl" style={{ "--lv": r.level }}>
                     {r.kind === "head" ? (
                       <button type="button" className="yz-fold" onClick={() => toggle(r.key)} aria-label={r.folded ? "開く" : "閉じる"}>{r.folded ? "⊞" : "⊟"}<span className="yz-ico">📁</span>[{r.label}]</button>
@@ -226,7 +228,7 @@ export default function TrialBalance() {
       </div>
 
       <div className="yz-detail">
-        <div className="yz-dhead">{selRow ? <>{selRow.name} <span>[{selRow.depts.length}件]</span>　部門別内訳</> : "科目をタップすると部門別の内訳を表示します"}</div>
+        <div className="yz-dhead">{selRow ? <>{selRow.name} <span>[{selRow.depts.length}件]</span>　部門別内訳</> : "科目を選ぶと部門別の内訳を表示します（ダブルクリック／ダブルタップで勘定科目明細へ）"}</div>
         {selRow && (
           selRow.depts.length ? (
             <table className="yz-table">
