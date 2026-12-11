@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import TrialBalance from "./TrialBalance.jsx";
 
 const ACCENT = "#0B6E52";
 const yen = (n) => "¥" + (Number(n) || 0).toLocaleString();
@@ -10,17 +11,15 @@ export default function Journal({ onBack }) {
   const [tab, setTab] = useState("journal"); // journal | trial
   const [journals, setJournals] = useState([]);
   const [accounts, setAccounts] = useState([]);
-  const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
   async function fetchAll() {
-    const [jr, ac, rp] = await Promise.all([
+    const [jr, ac] = await Promise.all([
       fetch("/api/accounting/journal", { credentials: "include" }).then((r) => r.json()),
       fetch("/api/accounting/accounts", { credentials: "include" }).then((r) => r.json()),
-      fetch("/api/accounting/journal/report", { credentials: "include" }).then((r) => r.json()),
     ]);
-    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [], report: rp.ok ? rp.data : null };
+    return { journals: jr.ok ? jr.data : [], accounts: ac.ok ? ac.data : [] };
   }
   async function init() {
     setLoading(true);
@@ -33,7 +32,7 @@ export default function Journal({ onBack }) {
       await fetch("/api/accounting/journal/seed", { method: "POST", credentials: "include" });
     }
     d = await fetchAll();
-    setJournals(d.journals); setAccounts(d.accounts); setReport(d.report);
+    setJournals(d.journals); setAccounts(d.accounts);
     setLoading(false);
   }
   useEffect(() => { init(); }, []);
@@ -56,7 +55,7 @@ export default function Journal({ onBack }) {
       {loading ? <p className="muted">読み込み中…</p> : tab === "journal" ? (
         <JournalList journals={journals} onChanged={init} />
       ) : (
-        <TrialBalance report={report} />
+        <TrialBalance />
       )}
     </div>
   );
@@ -93,29 +92,6 @@ function JournalList({ journals, onChanged }) {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function TrialBalance({ report }) {
-  if (!report || report.trial.rows.length === 0) return <p className="muted">仕訳がありません。</p>;
-  const { rows, totalDebit, totalCredit, balanced } = report.trial;
-  return (
-    <div className="trial">
-      <table className="acc-table">
-        <thead><tr><th>科目</th><th className="num">借方</th><th className="num">貸方</th><th className="num">残高</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.code}>
-              <td><span className="acc-name">{r.name}</span><span className="acc-type">{TYPE_LABEL[r.type]}</span></td>
-              <td className="num">{r.debit ? yen(r.debit) : "—"}</td>
-              <td className="num">{r.credit ? yen(r.credit) : "—"}</td>
-              <td className="num strong">{yen(r.balance)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot><tr><td>合計</td><td className="num">{yen(totalDebit)}</td><td className="num">{yen(totalCredit)}</td><td className="num">{balanced ? "✓ 一致" : "不一致"}</td></tr></tfoot>
-      </table>
     </div>
   );
 }
