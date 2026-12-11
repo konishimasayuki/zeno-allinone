@@ -25,6 +25,7 @@ const AccountingSettings = lazy(() => import("../modules/accounting/AccountingSe
 const Bank = lazy(() => import("../modules/accounting/Bank.jsx"));
 const CashPage = lazy(() => import("../modules/accounting/CashPage.jsx"));
 const PayrollSettings = lazy(() => import("../modules/payroll/PayrollSettings.jsx"));
+const LaborSettings = lazy(() => import("../modules/payroll/LaborSettings.jsx"));
 const SalaryRun = lazy(() => import("../modules/payroll/SalaryRun.jsx"));
 const SlipDelivery = lazy(() => import("../modules/payroll/SlipDelivery.jsx"));
 const Insurance = lazy(() => import("../modules/payroll/Insurance.jsx"));
@@ -105,6 +106,7 @@ export const NAV = [
     { id: "subsidy", label: "助成金診断AI", module: "payroll", Comp: wrap(Subsidy) },
     { id: "overtime", label: "残業・36協定", module: "payroll", Comp: wrap(Overtime) },
     { id: "psettings", label: "給与設定", module: "payroll", Comp: wrap(PayrollSettings) },
+    { id: "laborsettings", label: "労務管理設定", module: "payroll", Comp: wrap(LaborSettings) },
   ] },
   { id: "hr", no: "05", label: "人事管理", color: "#6A34A0", subs: [
     { id: "book", label: "人事台帳", module: "hr", Comp: wrap(EmployeeBook) },

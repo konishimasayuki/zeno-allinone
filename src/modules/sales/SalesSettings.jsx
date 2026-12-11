@@ -1,26 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Scaled from "../../shared/print/Scaled.jsx";
 import { loadProfile, PrintPaper } from "../../shared/print/PrintDoc.jsx";
 import { DOC_LABEL, DOC_TEMPLATES, TPL_DEFAULTS, TPL_COLORS, COLOR_PRESETS, docColor, DocBody, sampleDoc, docTitle, docTo, docMeta, clearDocCfg } from "../quote/DocView.jsx";
 
 const ACCENT = "#1657B0";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
-
-// A4（幅794px）の帳票を、入れ物の幅に合わせて縮小して見せる
-function Scaled({ children, maxH }) {
-  const box = useRef(null), inner = useRef(null);
-  const [k, setK] = useState({ s: 0.3, h: 300 });
-  useLayoutEffect(() => {
-    const fit = () => { if (!box.current || !inner.current) return; const s = box.current.clientWidth / 794; setK({ s, h: inner.current.offsetHeight * s }); };
-    fit();
-    const ro = new ResizeObserver(fit); ro.observe(box.current); ro.observe(inner.current);
-    return () => ro.disconnect();
-  }, []);
-  return (
-    <div ref={box} className="ts-scaled" style={{ height: maxH ? Math.min(k.h, maxH) : k.h, overflow: "hidden", position: "relative" }}>
-      <div ref={inner} style={{ width: 794, transform: `scale(${k.s})`, transformOrigin: "0 0", position: "absolute", left: 0, top: 0 }}>{children}</div>
-    </div>
-  );
-}
 
 export default function SalesSettings() {
   const [c, setC] = useState(null);
