@@ -16,7 +16,8 @@ import Orders from "../modules/inventory/Orders.jsx";
 import Forecast from "../modules/inventory/Forecast.jsx";
 import Movements from "../modules/inventory/Movements.jsx";
 import Expenses from "../modules/accounting/Expenses.jsx";
-import LedgerPage from "../modules/accounting/LedgerPage.jsx";
+import Journal from "../modules/accounting/Journal.jsx";
+import FixedAssets from "../modules/accounting/FixedAssets.jsx";
 import JournalIO from "../modules/accounting/JournalIO.jsx";
 import AccountingSettings from "../modules/accounting/AccountingSettings.jsx";
 import Bank from "../modules/accounting/Bank.jsx";
@@ -84,7 +85,8 @@ export const NAV = [
   ] },
   { id: "accounting", no: "03", label: "会計管理", color: "#0B6E52", subs: [
     { id: "expenses", label: "経費精算", module: "accounting", Comp: wrap(Expenses) },
-    { id: "journal", label: "仕訳日記帳・固定資産台帳", module: "accounting", Comp: wrap(LedgerPage) },
+    { id: "journal", label: "仕訳日記帳・試算表", module: "accounting", Comp: wrap(() => <Journal onBack={() => {}} />) },
+    { id: "assets", label: "固定資産台帳", module: "accounting", Comp: wrap(() => <div className="page ledger"><FixedAssets /></div>) },
     { id: "financial", label: "財務三表", module: "accounting", Comp: wrap(Financial) },
     { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashPage) },
     { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", Comp: wrap(JournalIO) },
