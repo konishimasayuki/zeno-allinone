@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import CsvTools from "../../shared/csv/CsvTools.jsx";
 import DocList from "../quote/DocList.jsx";
@@ -25,7 +25,8 @@ export default function SalesHub() {
   const [deal, setDeal] = useState(null);
   const [actForm, setActForm] = useState(null);
   const [quote, setQuote] = useState(null);
-  const [showMeishi, setShowMeishi] = useState(false);
+  const [incoming, setIncoming] = useState(null);
+  const meishiInput = useRef(null);
 
   async function load() {
     let o = (await get("/api/sales/overview")).data;
@@ -58,7 +59,8 @@ export default function SalesHub() {
       <div className="ledger-top">
         <div><h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>顧客台帳・商談</h2>
           <span className="muted">顧客 {customers.length} 社／進行中の商談 {open.length} 件</span></div>
-        <button className="btn-ghost sm" onClick={() => setShowMeishi((v) => !v)}>📷 名刺を撮って登録</button>
+        <input ref={meishiInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setIncoming({ file: f, n: Date.now() }); e.target.value = ""; }} />
+        <button className="btn-primary sm" style={{ background: "#141414" }} onClick={() => meishiInput.current?.click()}>名刺を撮って登録</button>
         <CsvTools rows={customers} name="顧客台帳" endpoint="/api/sales/customers" onImported={load}
           columns={[{ key: "code", label: "顧客コード", importable: false }, { key: "name", label: "顧客名", required: true }, { key: "kana", label: "フリガナ" }, { key: "type", label: "区分（法人/個人）" }, { key: "contactPerson", label: "担当者" }, { key: "phone", label: "電話番号" }, { key: "email", label: "メール" }, { key: "address", label: "住所" }, { key: "rank", label: "ランク" }, { key: "status", label: "状況" }, { key: "owner", label: "担当営業" }, { key: "note", label: "備考" }]} />
         <button className="btn-primary sm" onClick={() => setCustForm({ isNew: true })}>＋ 顧客を追加</button>
@@ -109,7 +111,7 @@ export default function SalesHub() {
         </div>
 
         <div>
-          {showMeishi && <MeishiPanel customers={customers} onRegistered={(c) => { load(); setSel(c.id); }} />}
+          <MeishiPanel customers={customers} incoming={incoming} onRegistered={(c) => { load(); setSel(c.id); }} />
           <div className="sl-card">
             <div className="sl-card-h"><h4>活動履歴{cust ? `（${cust.name}）` : ""}</h4>
               {cust && <><button className="btn-ghost sm" onClick={() => setCustForm({ c: cust })}>顧客情報</button>

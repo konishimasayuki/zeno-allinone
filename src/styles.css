@@ -1679,3 +1679,11 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .qr-p img{width:100%;height:100%;display:block}
 .qr-sheet4{margin-bottom:10px}
 @media print{.qr-sheet4{max-width:none;margin:0;page-break-after:always;break-after:page}.qr-sheet4:last-of-type{page-break-after:auto;break-after:auto}.qr-p{border-color:#ccc}}
+
+/* 名刺の読み取り（顧客台帳の右側） */
+.sl-drop{line-height:1.6;font-weight:500;color:#667;font-size:13px;padding:22px 10px;background:#fff}
+.sl-mres{border-top:1px solid #e3e8f1;margin-top:10px;padding-top:8px;display:grid;gap:2px;font-size:13.5px}
+.sl-mres-h{display:flex;justify-content:space-between;font-size:11.5px;color:#7a8494}
+.sl-mres b{font-size:14.5px}
+.sl-mreg{margin-top:8px;width:100%;background:#141414;color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
+.sl-mreg:disabled{opacity:.45;cursor:default}
