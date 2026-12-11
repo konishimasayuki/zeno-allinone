@@ -6,7 +6,7 @@ const DEFAULTS = { layout: 1, showLogo: true, paper: 80, font: "md", headerNote:
 
 function clean(b, cur) {
   const o = { ...cur };
-  if (b.layout !== undefined) { const n = Number(b.layout); if (![1, 2, 3, 4, 5].includes(n)) return null; o.layout = n; }
+  if (b.layout !== undefined) { const n = Number(b.layout); if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(n)) return null; o.layout = n; }
   if (b.paper !== undefined) { const n = Number(b.paper); if (![58, 80].includes(n)) return null; o.paper = n; }
   if (b.font !== undefined) { if (!["sm", "md", "lg"].includes(b.font)) return null; o.font = b.font; }
   if (b.autoPrint !== undefined) { if (!["off", "all", "cash"].includes(b.autoPrint)) return null; o.autoPrint = b.autoPrint; }

@@ -1408,50 +1408,105 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 @media print{ .receipt + .receipt{break-before:page;margin-top:0} }
 .ps-meth{display:flex;align-items:center;gap:6px;border-bottom:1px dashed #ddd;padding:2px 0}
 .ps-prev{position:sticky;top:8px}@media(max-width:760px){.ps-prev{position:static}}
-/* 帳票テンプレート 2〜5（1は標準＝上の既定） */
+/* 帳票テンプレート：色は --pd-c（設定で変えられる）。未指定のときは従来の色 */
 .pd-stampbox{width:120px;height:90px;border:1px dashed #888;margin:18px 0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#777;text-align:center}
 .pd-stampbox small{font-size:8.5px;margin-top:4px;padding:0 6px}
+.print-paper{--pd-t:color-mix(in srgb,var(--pd-c,#111) 9%,#fff);--pd-t2:color-mix(in srgb,var(--pd-c,#111) 16%,#fff)}
+/* 1 標準 */
+.pd-t1 .pd-title{border-bottom-color:var(--pd-c,#111)}.pd-t1 .pd-grand{border-color:var(--pd-c,#111)}.pd-t1 .pd-table thead th,.pd-t1 .pd-sum tr.sum td{background:var(--pd-t)}
 /* 2 シンプル */
 .pd-t2 .pd-top{grid-template-columns:1fr auto}
-.pd-t2 .pd-title{border:0;text-align:left;font-weight:500;letter-spacing:.25em;font-size:22px;grid-row:1;grid-column:1}
+.pd-t2 .pd-title{border:0;text-align:left;font-weight:500;letter-spacing:.25em;font-size:22px;grid-row:1;grid-column:1;color:var(--pd-c,#333)}
 .pd-t2 .pd-logo{grid-row:1;grid-column:2;text-align:right}
 .pd-t2 .pd-docmeta{grid-column:1/-1}
 .pd-t2 .pd-table th,.pd-t2 .pd-table td{border:0;border-bottom:1px solid #ccc}
-.pd-t2 .pd-table thead th{background:none;border-bottom:2px solid #333}
+.pd-t2 .pd-table thead th{background:none;border-bottom:2px solid var(--pd-c,#333)}
 .pd-t2 .pd-sum td{border:0;border-bottom:1px solid #ccc}
 .pd-t2 .pd-sum tr.sum td,.pd-t2 .pd-table tr.sum td{background:none}
-.pd-t2 .pd-grand{border:0;border-top:2px solid #111;border-bottom:2px solid #111}
-/* 3 ネイビー帯 */
-.pd-t3 .pd-top{background:#1E3A8A;color:#fff;padding:14px 18px;border-radius:6px;align-items:center}
+.pd-t2 .pd-grand{border:0;border-top:2px solid var(--pd-c,#333);border-bottom:2px solid var(--pd-c,#333)}
+/* 3 帯（見出しを色の帯に） */
+.pd-t3 .pd-top{background:var(--pd-c,#1E3A8A);color:#fff;padding:14px 18px;border-radius:6px;align-items:center}
 .pd-t3 .pd-title{border:0;color:#fff}
-.pd-t3 .pd-docmeta span{color:#BFD0F5}
+.pd-t3 .pd-docmeta span{color:rgba(255,255,255,.75)}
 .pd-t3 .pd-logo img{background:#fff;padding:4px;border-radius:4px}
-.pd-t3 .pd-table th,.pd-t3 .pd-table td{border-color:#9AA8CC}
-.pd-t3 .pd-table thead th{background:#1E3A8A;color:#fff;border-color:#1E3A8A}
-.pd-t3 .pd-sum td{border-color:#9AA8CC}
-.pd-t3 .pd-sum tr.sum td{background:#E4EAFB}
-.pd-t3 .pd-grand{border-color:#1E3A8A;background:#EEF2FF;color:#1E3A8A}
-.pd-t3 .pd-to-name{border-color:#1E3A8A}
+.pd-t3 .pd-table th,.pd-t3 .pd-table td{border-color:color-mix(in srgb,var(--pd-c,#1E3A8A) 40%,#fff)}
+.pd-t3 .pd-table thead th{background:var(--pd-c,#1E3A8A);color:#fff;border-color:var(--pd-c,#1E3A8A)}
+.pd-t3 .pd-sum td{border-color:color-mix(in srgb,var(--pd-c,#1E3A8A) 40%,#fff)}
+.pd-t3 .pd-sum tr.sum td{background:var(--pd-t2)}
+.pd-t3 .pd-grand{border-color:var(--pd-c,#1E3A8A);background:var(--pd-t);color:var(--pd-c,#1E3A8A)}
+.pd-t3 .pd-to-name{border-color:var(--pd-c,#1E3A8A)}
 /* 4 格調（明朝） */
 .pd-t4{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
-.pd-t4 .pd-title{border:0;border-top:3px double #111;border-bottom:3px double #111;padding:6px 28px;font-weight:600}
+.pd-t4 .pd-title{border:0;border-top:3px double var(--pd-c,#111);border-bottom:3px double var(--pd-c,#111);padding:6px 28px;font-weight:600;color:var(--pd-c,#111)}
 .pd-t4 .pd-table th,.pd-t4 .pd-table td{border:1px solid #555}
-.pd-t4 .pd-table thead th{background:none;border-bottom:3px double #111}
+.pd-t4 .pd-table thead th{background:none;border-bottom:3px double var(--pd-c,#111)}
 .pd-t4 .pd-sum td{border-color:#555}
 .pd-t4 .pd-sum tr.sum td{background:none}
-.pd-t4 .pd-grand{border:3px double #111}
-/* 5 モダン（グリーン） */
+.pd-t4 .pd-grand{border:3px double var(--pd-c,#111)}
+/* 5 モダン */
 .pd-t5 .pd-top{grid-template-columns:1fr auto;align-items:center}
-.pd-t5 .pd-title{grid-column:1;grid-row:1;text-align:left;border:0;border-left:8px solid #0F766E;padding:2px 0 2px 12px;font-size:30px;letter-spacing:.08em}
+.pd-t5 .pd-title{grid-column:1;grid-row:1;text-align:left;border:0;border-left:8px solid var(--pd-c,#0F766E);padding:2px 0 2px 12px;font-size:30px;letter-spacing:.08em}
 .pd-t5 .pd-logo{grid-column:2;grid-row:1;text-align:right}
 .pd-t5 .pd-docmeta{grid-column:1/-1;text-align:left}
-.pd-t5 .pd-table th,.pd-t5 .pd-table td{border:0;border-bottom:1px solid #DCE7E4}
-.pd-t5 .pd-table thead th{background:#0F766E;color:#fff}
-.pd-t5 .pd-table tbody tr:nth-child(even){background:#F2F8F6}
-.pd-t5 .pd-sum td{border:0;border-bottom:1px solid #DCE7E4}
-.pd-t5 .pd-sum tr.sum td{background:#E3F1EE;color:#0B5A53}
-.pd-t5 .pd-grand{border:0;background:#0F766E;color:#fff;border-radius:10px}
-.pd-t5 .pd-to-name{border-color:#0F766E}
+.pd-t5 .pd-table th,.pd-t5 .pd-table td{border:0;border-bottom:1px solid var(--pd-t2)}
+.pd-t5 .pd-table thead th{background:var(--pd-c,#0F766E);color:#fff}
+.pd-t5 .pd-table tbody tr:nth-child(even){background:var(--pd-t)}
+.pd-t5 .pd-sum td{border:0;border-bottom:1px solid var(--pd-t2)}
+.pd-t5 .pd-sum tr.sum td{background:var(--pd-t2)}
+.pd-t5 .pd-grand{border:0;background:var(--pd-c,#0F766E);color:#fff;border-radius:10px}
+.pd-t5 .pd-to-name{border-color:var(--pd-c,#0F766E)}
+/* 6 トップライン（上に細い色の線。罫線は薄く） */
+.pd-t6{border-top:6px solid var(--pd-c,#B45309);padding-top:34px}
+.pd-t6 .pd-title{border:0;color:var(--pd-c,#B45309);letter-spacing:.3em;font-size:26px}
+.pd-t6 .pd-table th,.pd-t6 .pd-table td{border:0;border-bottom:1px solid #ddd}
+.pd-t6 .pd-table thead th{background:none;color:var(--pd-c,#B45309);border-bottom:2px solid var(--pd-c,#B45309)}
+.pd-t6 .pd-sum td{border:0;border-bottom:1px solid #ddd}
+.pd-t6 .pd-sum tr.sum td{background:none;color:var(--pd-c,#B45309)}
+.pd-t6 .pd-grand{border:0;border-bottom:3px solid var(--pd-c,#B45309);padding-left:0;padding-right:0}
+.pd-t6 .pd-to-name{border-color:var(--pd-c,#B45309)}
+/* 7 サイドバー（左に太い色の帯） */
+.pd-t7{border-left:16px solid var(--pd-c,#7C3AED);padding-left:36px}
+.pd-t7 .pd-top{grid-template-columns:1fr auto}
+.pd-t7 .pd-title{grid-column:1;grid-row:1;text-align:left;border:0;font-size:28px;letter-spacing:.15em;color:var(--pd-c,#7C3AED)}
+.pd-t7 .pd-logo{grid-column:2;grid-row:1}
+.pd-t7 .pd-docmeta{grid-column:1/-1;text-align:left}
+.pd-t7 .pd-table th,.pd-t7 .pd-table td{border:0;border-bottom:1px solid var(--pd-t2)}
+.pd-t7 .pd-table thead th{background:var(--pd-t2)}
+.pd-t7 .pd-sum td{border:0;border-bottom:1px solid var(--pd-t2)}
+.pd-t7 .pd-sum tr.sum td{background:var(--pd-t2)}
+.pd-t7 .pd-grand{border:0;border-left:6px solid var(--pd-c,#7C3AED);background:var(--pd-t)}
+.pd-t7 .pd-to-name{border-color:var(--pd-c,#7C3AED)}
+/* 8 囲み見出し（見出しを角丸の枠で囲む） */
+.pd-t8 .pd-title{border:2px solid var(--pd-c,#BE185D);border-radius:999px;color:var(--pd-c,#BE185D);padding:6px 36px;letter-spacing:.3em}
+.pd-t8 .pd-table{border-radius:8px}
+.pd-t8 .pd-table th,.pd-t8 .pd-table td{border:1px solid var(--pd-t2)}
+.pd-t8 .pd-table thead th{background:var(--pd-t);color:var(--pd-c,#BE185D);border-color:var(--pd-t2)}
+.pd-t8 .pd-sum td{border-color:var(--pd-t2)}
+.pd-t8 .pd-sum tr.sum td{background:var(--pd-t)}
+.pd-t8 .pd-grand{border:2px solid var(--pd-c,#BE185D);border-radius:10px;color:var(--pd-c,#BE185D)}
+.pd-t8 .pd-to-name{border-color:var(--pd-c,#BE185D)}
+/* 9 淡色ヘッダー（上部全体をうすい色で） */
+.pd-t9 .pd-top{background:var(--pd-t);padding:16px 18px;border-radius:8px;align-items:center}
+.pd-t9 .pd-parties{background:none}
+.pd-t9 .pd-title{border:0;color:var(--pd-c,#0369A1);font-size:26px}
+.pd-t9 .pd-table th,.pd-t9 .pd-table td{border:0;border-bottom:1px solid var(--pd-t2)}
+.pd-t9 .pd-table thead th{background:var(--pd-t2);color:var(--pd-c,#0369A1)}
+.pd-t9 .pd-sum td{border:0;border-bottom:1px solid var(--pd-t2)}
+.pd-t9 .pd-sum tr.sum td{background:var(--pd-t)}
+.pd-t9 .pd-grand{border:0;background:var(--pd-t);color:var(--pd-c,#0369A1);border-radius:8px}
+.pd-t9 .pd-to-name{border-color:var(--pd-c,#0369A1)}
+/* 10 コンパクト（文字小さめ・行間つめ。明細が多いとき向け） */
+.pd-t10{font-size:11px;line-height:1.45;padding-top:30px;padding-bottom:30px}
+.pd-t10 .pd-top{margin-bottom:14px}
+.pd-t10 .pd-title{font-size:19px;text-align:left;border:0;border-bottom:3px solid var(--pd-c,#374151);color:var(--pd-c,#374151);letter-spacing:.2em;padding:0 0 2px;margin:0;justify-self:start}
+.pd-t10 .pd-parties{margin-bottom:12px}
+.pd-t10 .pd-table{font-size:10.5px}
+.pd-t10 .pd-table th,.pd-t10 .pd-table td{padding:3px 6px;border:1px solid #bbb}
+.pd-t10 .pd-table thead th{background:var(--pd-c,#374151);color:#fff;border-color:var(--pd-c,#374151)}
+.pd-t10 .pd-sum td{padding:3px 8px;border-color:#bbb}
+.pd-t10 .pd-sum tr.sum td{background:var(--pd-t2)}
+.pd-t10 .pd-grand{border:0;border-top:2px solid var(--pd-c,#374151);border-bottom:2px solid var(--pd-c,#374151);padding:6px 4px;font-size:13px}
+.pd-t10 .pd-to-name{font-size:14px;border-color:var(--pd-c,#374151)}
 /* 営業管理設定 */
 .ts-types{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .ts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -1464,3 +1519,13 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .ts-prev{background:#d9dee7;border-radius:10px;padding:8px;position:sticky;top:8px}
 @media(max-width:760px){.ts-prev{position:static}}
 .ts-scaled .print-paper{box-shadow:none;min-height:0}
+/* 色の選択 */
+.ts-colors{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.ts-sw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #bbb;cursor:pointer;padding:0}
+.ts-sw.on{box-shadow:0 0 0 3px #1657B0}
+.ts-colors input[type=color]{width:34px;height:30px;padding:0;border:1px solid #bbb;border-radius:6px;background:#fff}
+/* レシート 6〜10 */
+.rc-total6{text-align:center;font-size:26px;font-weight:800;margin:6px 0}
+.rc-bd{border:1px solid #000}.rc-bd th,.rc-bd td{border:1px solid #000;padding:1px 3px}
+.rc-dots{flex:1;border-bottom:1px dotted #000;margin:0 4px 4px;min-width:8px}
+.rc-deco{text-align:center;letter-spacing:2px;margin:4px 0}

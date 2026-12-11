@@ -63,7 +63,7 @@ export default function PosSettings() {
       <h2 className="page-h" style={{ color: ACCENT }}>POSレジ設定</h2>
       <p className="muted" style={{ marginTop: 0 }}>変えるとそのまま保存されます。{msg && <b style={{ color: ACCENT, marginLeft: 8 }}>{msg}</b>}</p>
 
-      <div className="ps-sec">レシートのレイアウト（5パターン）</div>
+      <div className="ps-sec">レシートのレイアウト（10パターン）</div>
       <div className="ps-layouts">
         {RECEIPT_LAYOUTS.map((l) => (
           <button key={l.id} type="button" className={`ps-lay ${Number(s.layout) === l.id ? "on" : ""}`} onClick={() => set({ layout: l.id })}>

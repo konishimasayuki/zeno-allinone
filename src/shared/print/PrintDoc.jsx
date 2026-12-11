@@ -34,9 +34,9 @@ export const fmtDate = (v) => {
  *  fileName 保存時の推奨ファイル名（ブラウザのタイトルに反映）
  */
 // 用紙の中身（印刷画面にも設定のプレビューにも使う）。tpl：テンプレート番号 1〜5（見た目だけが変わる）
-export function PrintPaper({ p, title, docNo, date, to, meta = [], seal = true, tpl = 1, showLogo = true, children }) {
+export function PrintPaper({ p, title, docNo, date, to, meta = [], seal = true, tpl = 1, showLogo = true, color, children }) {
   return (
-    <div className={`print-paper pd-t${tpl}`}>
+    <div className={`print-paper pd-t${tpl}`} style={color ? { "--pd-c": color } : undefined}>
       <div className="pd-top">
         <div className="pd-logo">{showLogo && p.logo ? <img src={p.logo} alt="" /> : null}</div>
         <h1 className="pd-title">{title}</h1>
@@ -67,7 +67,7 @@ export function PrintPaper({ p, title, docNo, date, to, meta = [], seal = true, 
   );
 }
 
-export default function PrintDoc({ title, docNo, date, to, meta = [], seal = true, fileName, onClose, tpl = 1, showLogo = true, children }) {
+export default function PrintDoc({ title, docNo, date, to, meta = [], seal = true, fileName, onClose, tpl = 1, showLogo = true, color, children }) {
   const [p, setP] = useState(null);
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export default function PrintDoc({ title, docNo, date, to, meta = [], seal = tru
         <button className="btn-primary" onClick={() => window.print()}>印刷 / PDF保存</button>
       </div>
 
-      {!p ? <div className="print-paper"><p>読み込み中…</p></div> : <PrintPaper p={p} title={title} docNo={docNo} date={date} to={to} meta={meta} seal={seal} tpl={tpl} showLogo={showLogo}>{children}</PrintPaper>}
+      {!p ? <div className="print-paper"><p>読み込み中…</p></div> : <PrintPaper p={p} title={title} docNo={docNo} date={date} to={to} meta={meta} seal={seal} tpl={tpl} showLogo={showLogo} color={color}>{children}</PrintPaper>}
     </div>,
     document.body
   );

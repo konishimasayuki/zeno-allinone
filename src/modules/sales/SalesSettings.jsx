@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadProfile, PrintPaper } from "../../shared/print/PrintDoc.jsx";
-import { DOC_LABEL, DOC_TEMPLATES, TPL_DEFAULTS, DocBody, sampleDoc, docTitle, docTo, docMeta, clearDocCfg } from "../quote/DocView.jsx";
+import { DOC_LABEL, DOC_TEMPLATES, TPL_DEFAULTS, TPL_COLORS, COLOR_PRESETS, docColor, DocBody, sampleDoc, docTitle, docTo, docMeta, clearDocCfg } from "../quote/DocView.jsx";
 
 const ACCENT = "#1657B0";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
@@ -42,8 +42,8 @@ export default function SalesSettings() {
     }, 500);
   }
   const doc = sampleDoc(type);
-  const paper = (tpl) => (
-    <PrintPaper p={p} title={docTitle(doc)} docNo={doc.no} date={doc.issueDate} to={docTo(doc)} meta={docMeta(doc)} tpl={tpl} showLogo={c.showLogo} seal={c.showSeal}>
+  const paper = (tpl, color) => (
+    <PrintPaper p={p} title={docTitle(doc)} docNo={doc.no} date={doc.issueDate} to={docTo(doc)} meta={docMeta(doc)} tpl={tpl} color={color ?? docColor(c, type)} showLogo={c.showLogo} seal={c.showSeal}>
       <DocBody doc={doc} bank={p.bankInfo || "○○銀行 △△支店 普通 1234567\nカ）サンプル"} note={c.notes?.[type] || ""} />
     </PrintPaper>
   );
@@ -53,12 +53,12 @@ export default function SalesSettings() {
       <h2 className="page-h" style={{ color: ACCENT }}>営業管理設定</h2>
       <p className="muted" style={{ marginTop: 0 }}>変えるとそのまま保存されます。{msg && <b style={{ color: ACCENT, marginLeft: 8 }}>{msg}</b>}</p>
 
-      <div className="ps-sec" style={{ color: ACCENT }}>帳票のテンプレート（5種類から選ぶ）</div>
+      <div className="ps-sec" style={{ color: ACCENT }}>帳票のテンプレート（10種類から選ぶ）</div>
       <div className="ts-types">{Object.keys(DOC_LABEL).map((t) => <button key={t} className={"tab" + (type === t ? " on" : "")} onClick={() => setType(t)}>{DOC_LABEL[t]}</button>)}</div>
       <div className="ts-grid">
         {DOC_TEMPLATES.map((t) => (
-          <button key={t.id} type="button" className={`ts-card ${c[type] === t.id ? "on" : ""}`} onClick={() => set({ [type]: t.id })}>
-            <div className="ts-thumb"><Scaled maxH={200}>{paper(t.id)}</Scaled></div>
+          <button key={t.id} type="button" className={`ts-card ${c[type] === t.id ? "on" : ""}`} onClick={() => set({ [type]: t.id, colors: { ...c.colors, [type]: "" } })}>
+            <div className="ts-thumb"><Scaled maxH={200}>{paper(t.id, c.colors?.[type] || TPL_COLORS[t.id])}</Scaled></div>
             <b>{t.id}. {t.name}</b>
             <span>{t.desc}</span>
           </button>
@@ -68,6 +68,16 @@ export default function SalesSettings() {
       <div className="ts-cols">
         <div>
           <div className="ps-sec" style={{ color: ACCENT }}>{DOC_LABEL[type]}の設定</div>
+          <div className="ps-row"><span>色</span>
+            <div>
+              <div className="ts-colors">
+                {COLOR_PRESETS.map((x) => <button key={x} type="button" className={"ts-sw" + (docColor(c, type).toLowerCase() === x.toLowerCase() ? " on" : "")} style={{ background: x }} title={x} onClick={() => set({ colors: { ...c.colors, [type]: x } })} />)}
+                <input type="color" value={docColor(c, type)} onChange={(e) => set({ colors: { ...c.colors, [type]: e.target.value } })} title="好きな色" />
+              </div>
+              <button type="button" className="btn-ghost sm" onClick={() => set({ colors: { ...c.colors, [type]: "" } })}>このテンプレートの標準の色に戻す</button>
+              <div className="muted" style={{ fontSize: 12 }}>{DOC_LABEL[type]}の色です。テンプレートを変えると、色は標準に戻ります。</div>
+            </div>
+          </div>
           <div className="ps-row"><span>表示</span>
             <div>
               <label className="ps-chk"><input type="checkbox" checked={!!c.showLogo} onChange={(e) => set({ showLogo: e.target.checked })} />ロゴを入れる（4帳票共通）</label>

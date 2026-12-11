@@ -8,6 +8,11 @@ export const RECEIPT_LAYOUTS = [
   { id: 3, name: "ロゴ大・見出し強調", desc: "ロゴと店名を大きく。二重線で締める" },
   { id: 4, name: "明細表", desc: "品名・数量・金額を表で見せる" },
   { id: 5, name: "伝票風", desc: "枠で囲み、テーブル・担当を目立たせる" },
+  { id: 6, name: "合計ドン", desc: "合計金額を大きく先に。お客様が見やすい" },
+  { id: 7, name: "罫線表", desc: "明細を枠線の表に。きっちり読みやすい" },
+  { id: 8, name: "飲食スリム", desc: "「2× 生ビール」と数量先頭。短く出る" },
+  { id: 9, name: "デコ", desc: "★の飾り罫、中央そろえ。カフェ・雑貨向け" },
+  { id: 10, name: "ドットリーダー", desc: "品名と金額を点線でつなぐ。昔ながらの見た目" },
 ];
 export const RECEIPT_DEFAULTS = { autoPrint: "off", copies: 1, layout: 1, showLogo: true, paper: 80, font: "md", headerNote: "", footerNote: "ありがとうございました", showStaff: true, showTable: true, showNo: true, receiptNote: "お品代として" };
 
@@ -75,8 +80,69 @@ export default function ReceiptView({ sale, p = {}, s = {}, rcp, tag }) {
     </div>
   );
 
+  const lineLead = (it, i) => <div key={i} className="rc-row" style={{ alignItems: "baseline" }}><span>{it.name}{it.rate === 8 ? " ※" : ""}{it.qty > 1 ? ` ×${it.qty}` : ""}</span><i className="rc-dots" /><span>{yen(it.amount)}</span></div>;
   let body;
-  if (L === 2) {
+  if (L === 6) {
+    body = (
+      <>
+        {head}{hr}{meta}
+        <div className="rc-c rc-sub">お会計</div>
+        <div className="rc-total6">{yen(sale.total)}</div>
+        {hr}{sale.items.map(lineSimple)}{hr}{taxLines}{hr}{pay}{foot}
+      </>
+    );
+  } else if (L === 7) {
+    body = (
+      <>
+        {head}<div className="rc-hr" />{meta}<div className="rc-hr" />
+        <table className="rc-tbl rc-bd">
+          <thead><tr><th>品名</th><th>数量</th><th>金額</th></tr></thead>
+          <tbody>
+            {sale.items.map((it, i) => <tr key={i}><td>{it.name}{it.rate === 8 ? " ※" : ""}</td><td>{it.qty}</td><td>{yen(it.amount)}</td></tr>)}
+            <tr><td colSpan={2} style={{ textAlign: "left", fontWeight: 800 }}>合計</td><td style={{ fontWeight: 800 }}>{yen(sale.total)}</td></tr>
+            {groups.map((g) => <tr key={g.rate}><td colSpan={2} style={{ textAlign: "left" }}>{g.rate}%対象（内消費税 {yen(g.tax)}）</td><td>{yen(g.gross)}</td></tr>)}
+          </tbody>
+        </table>
+        <div style={{ height: 6 }} />{pay}{foot}
+      </>
+    );
+  } else if (L === 8) {
+    body = (
+      <>
+        {head}{meta}<div className="rc-hr2" />
+        {sale.items.map((it, i) => <div key={i} className="rc-row"><span>{it.qty}× {it.name}{it.rate === 8 ? " ※" : ""}</span><span>{yen(it.amount)}</span></div>)}
+        <div className="rc-hr2" />
+        <div className="rc-row rc-b rc-big"><span>合計</span><span>{yen(sale.total)}</span></div>
+        {groups.length > 0 && <div className="rc-sub">{groups.map((g) => `${g.rate}%対象 ${yen(g.gross)}（内税 ${yen(g.tax)}）`).join("　")}</div>}
+        {pay}{foot}
+      </>
+    );
+  } else if (L === 9) {
+    const deco = <div className="rc-deco">★☆★☆★☆★☆★☆★☆</div>;
+    body = (
+      <>
+        {head}{deco}
+        <div className="rc-c">{stamp}{o.showNo ? `　No.${sale.no}` : ""}</div>
+        <div className="rc-c">{kind}{o.showStaff ? `　担当 ${sale.staff}` : ""}</div>
+        {deco}
+        {sale.items.map((it, i) => <div key={i} className="rc-c" style={{ margin: "3px 0" }}><div>{it.name}{it.rate === 8 ? " ※" : ""}</div><div className="rc-sub">{yen(it.price)} × {it.qty}　＝　{yen(it.amount)}</div></div>)}
+        {deco}
+        <div className="rc-c rc-b rc-big">合計　{yen(sale.total)}</div>
+        {groups.map((g) => <div key={g.rate} className="rc-c rc-sub">{g.rate}%対象 {yen(g.gross)}（内消費税 {yen(g.tax)}）</div>)}
+        {hr}{pay}{foot}
+      </>
+    );
+  } else if (L === 10) {
+    body = (
+      <>
+        {head}{hr}{meta}{hr}
+        {sale.items.map(lineLead)}
+        {hr}
+        <div className="rc-row rc-b rc-big" style={{ alignItems: "baseline" }}><span>合計</span><i className="rc-dots" /><span>{yen(sale.total)}</span></div>
+        {taxLines}{hr}{pay}{foot}
+      </>
+    );
+  } else if (L === 2) {
     body = (
       <>
         {head}{hr}{meta}{hr}
