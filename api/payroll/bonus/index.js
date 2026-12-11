@@ -32,7 +32,8 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST") {
-    const { label, ym, amounts } = req.body || {};
+    const { label, ym, amounts, payDate } = req.body || {};
+    if (payDate && !/^\d{4}-\d{2}-\d{2}$/.test(payDate)) return res.status(400).json({ ok: false, error: "bad_payDate" });
     if (!label || !amounts || typeof amounts !== "object") return res.status(400).json({ ok: false, error: "missing" });
 
     const rates = (await redis.get(payKey.rates(tenant))) || DEFAULT_RATES;
@@ -54,7 +55,7 @@ export default async function handler(req, res) {
       await redis.sadd(payKey.bonusMembers(tenant, bid), e.id);
       n++;
     }
-    const run = { bid, label, ym: ym || "", count: n, createdAt: Date.now() };
+    const run = { bid, label, ym: ym || (payDate || "").slice(0, 7), payDate: payDate || "", count: n, createdAt: Date.now() };
     await redis.set(payKey.bonusRun(tenant, bid), run);
     await redis.sadd(payKey.bonusRuns(tenant), bid);
     return res.status(200).json({ ok: true, data: { bid, count: n } });

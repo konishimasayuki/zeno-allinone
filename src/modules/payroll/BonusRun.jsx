@@ -37,7 +37,7 @@ export default function BonusRun({ onBack }) {
         <div className="cust-list">
           {runs.map((r) => (
             <button key={r.bid} className="cust-row" onClick={() => setOpenBid(r.bid)}>
-              <div className="cust-main"><span className="cust-name">{r.label}</span>{r.ym && <span className="muted" style={{ fontSize: 12 }}>{r.ym}</span>}</div>
+              <div className="cust-main"><span className="cust-name">{r.label}</span>{(r.payDate || r.ym) && <span className="muted" style={{ fontSize: 12 }}>{r.payDate || r.ym}</span>}</div>
               <div className="cust-sub">対象 {r.count} 名</div>
             </button>
           ))}
@@ -49,7 +49,7 @@ export default function BonusRun({ onBack }) {
 
 function BonusEditor({ onBack }) {
   const [label, setLabel] = useState("");
-  const [ym, setYm] = useState("");
+  const [payDate, setPayDate] = useState("");
   const [rows, setRows] = useState([]);
   const [amounts, setAmounts] = useState({});
   const [loading, setLoading] = useState(true);
@@ -73,7 +73,7 @@ function BonusEditor({ onBack }) {
 
   async function save() {
     setBusy(true);
-    await fetch("/api/payroll/bonus", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ label: label || "賞与", ym, amounts }) });
+    await fetch("/api/payroll/bonus", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ label: label || "賞与", ym: payDate.slice(0, 7), payDate, amounts }) });
     setBusy(false);
     onBack();
   }
@@ -86,12 +86,12 @@ function BonusEditor({ onBack }) {
       </div>
       <div className="form2">
         <label className="fld"><span>名称</span><input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="夏季賞与 など" /></label>
-        <label className="fld"><span>支給年月</span><input type="month" value={ym} onChange={(e) => setYm(e.target.value)} /></label>
+        <label className="fld"><span>支給日</span><input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} /></label>
       </div>
 
       {loading ? <p className="muted">読み込み中…</p> : (
         <>
-          <p className="muted" style={{ fontSize: 12 }}>支給額を入力（初期値は基本給1ヶ月分）。0の人は対象外になります。</p>
+          <p className="muted" style={{ fontSize: 12 }}>支給額を入力（初期値は基本給1ヶ月分）。0の人は対象外になります。支給日で年間の賃金台帳に入ります。</p>
           <div className="cust-list">
             {rows.map((r) => (
               <div key={r.empId} className="bonus-row">
@@ -102,7 +102,7 @@ function BonusEditor({ onBack }) {
           </div>
           <div className="exp-total">支給総額 <b>{yen(total)}</b></div>
           <div className="st-actions">
-            <button className="btn-primary" style={{ background: ACCENT }} disabled={busy || total === 0} onClick={save}>{busy ? "計算中…" : "賞与を計算して保存"}</button>
+            <button className="btn-primary" style={{ background: ACCENT }} disabled={busy || total === 0 || !payDate} onClick={save}>{busy ? "計算中…" : "賞与を計算して保存"}</button>
           </div>
         </>
       )}

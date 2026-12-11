@@ -34,6 +34,8 @@ export default function LaborSettings() {
       <h2 className="page-h" style={{ color: ACCENT }}>労務管理設定</h2>
       <p className="muted" style={{ marginTop: 0 }}>変えるとそのまま保存されます。{msg && <b style={{ color: ACCENT, marginLeft: 8 }}>{msg}</b>}</p>
 
+      <PayDateSettings />
+
       <div className="ps-sec" style={{ color: ACCENT }}>給与明細書のテンプレート（15種類から選ぶ）</div>
       <div className="ts-grid">
         {SLIP_TEMPLATES.map((t) => (
@@ -86,5 +88,34 @@ export default function LaborSettings() {
         </div>
       </div>
     </div>
+  );
+}
+
+// 締日・給料日（年間の賃金台帳は、ここで決めた支給日で「その年」に入る分を集める）
+function PayDateSettings() {
+  const [c, setC] = useState(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { fetch("/api/payroll/paycfg", { credentials: "include" }).then((r) => r.json()).then((j) => j.ok && setC(j.data)); }, []);
+  if (!c) return null;
+  const set = (patch) => {
+    const n = { ...c, ...patch }; setC(n);
+    fetch("/api/payroll/paycfg", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then(() => { setSaved(true); setTimeout(() => setSaved(false), 1200); });
+  };
+  const dayOpts = (max) => [[0, "月末"], ...Array.from({ length: max }, (_, i) => [i + 1, `${i + 1}日`])];
+  const sample = (() => { let y = 2026, m = 1 + (c.payMonth === "next" ? 1 : 0); const last = new Date(y, m, 0).getDate(); return `${m}月${c.payDay === 0 ? last : Math.min(c.payDay, last)}日`; })();
+  return (
+    <>
+      <div className="ps-sec" style={{ color: ACCENT }}>給料日の設定{saved && <b style={{ marginLeft: 8, fontSize: 12 }}>保存しました</b>}</div>
+      <div className="ps-row"><span>締日</span>
+        <select value={c.closeDay} onChange={(e) => set({ closeDay: Number(e.target.value) })}>{dayOpts(28).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      </div>
+      <div className="ps-row"><span>支給日</span>
+        <div>
+          <select value={c.payMonth} onChange={(e) => set({ payMonth: e.target.value })}><option value="same">当月</option><option value="next">翌月</option></select>
+          {" "}<select value={c.payDay} onChange={(e) => set({ payDay: Number(e.target.value) })}>{dayOpts(31).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>例）1月分の給与は {sample} に支給。年間の賃金台帳は、この支給日で「その年」に入る給与（1月支給分〜12月支給分）と、賞与を集めます。</div>
+        </div>
+      </div>
+    </>
   );
 }

@@ -26,6 +26,7 @@ export const payKey = {
   companyBank: (t) => `zeno:${t}:payroll:companybank`,
   proc: (t, id) => `zeno:${t}:payroll:proc:${id}`,
   procs: (t) => `zeno:${t}:payroll:procs`,
+  payCfg: (t) => `zeno:${t}:payroll:paycfg`, // 締日・給料日の設定
   slipCfg: (t) => `zeno:${t}:payroll:slipcfg`, // 給与明細書のテンプレート設定
   procSeq: (t) => `zeno:${t}:payroll:seq:proc`,
   ot36: (t) => `zeno:${t}:payroll:ot36`,
