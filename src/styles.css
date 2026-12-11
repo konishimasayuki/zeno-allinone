@@ -1366,3 +1366,41 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .ye-cell .ye-ac{min-width:120px}
 .yz-jump{margin-left:6px;border:0;background:none;color:#1657B0;cursor:pointer;font-size:12px;padding:0 3px}
 .yz-jump:hover{text-decoration:underline}
+/* レシート：レイアウト別・紙幅・文字サイズ */
+.receipt.rc-w58{width:219px;padding:12px 8px}
+.receipt.rc-fsm{font-size:11px}.receipt.rc-flg{font-size:14px}
+.receipt.rc-fsm .rc-big{font-size:14px}.receipt.rc-flg .rc-big{font-size:18px}
+.rc-xl{font-size:20px;font-weight:800}
+.rc-logo{max-width:70%;max-height:44px;object-fit:contain;filter:grayscale(1) contrast(1.5);margin-bottom:4px}
+.rc-logo.l3{max-height:72px;max-width:85%}
+.rc-hr2{border-top:1px solid #bbb;margin:6px 0}
+.rc-hr3{border-top:3px double #000;margin:8px 0}
+.rc-tbl{width:100%;border-collapse:collapse;font-size:inherit}
+.rc-tbl th{font-weight:700;text-align:right;border-bottom:1px solid #000;padding:1px 2px}
+.rc-tbl th:first-child,.rc-tbl td:first-child{text-align:left}
+.rc-tbl td{text-align:right;padding:1px 2px;vertical-align:top}
+.rc-frame{border:2px solid #000;padding:8px 6px}
+.rc-box{border:1px solid #000;padding:3px 5px}
+.rc-eq{text-align:center;overflow:hidden;white-space:nowrap;margin:3px 0;color:#000}
+@media print{ .receipt.rc-w58{width:58mm;padding:3mm} }
+/* POSレジ設定 */
+.ps-sec{font-weight:800;font-size:14px;margin:16px 0 8px;color:#0F766E}
+.ps-layouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ps-lay{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:2px solid var(--line-2,#ddd);border-radius:10px;padding:8px;cursor:pointer;font:inherit;color:inherit}
+.ps-lay.on{border-color:#0F766E;box-shadow:0 0 0 2px rgba(15,118,110,.18)}
+.ps-lay b{font-size:13px}.ps-lay span{font-size:11px;color:#666}
+.ps-thumb{height:210px;overflow:hidden;background:#eee;border-radius:6px;position:relative;pointer-events:none}
+.ps-thumb-in{width:302px;transform:scale(.46);transform-origin:top left;position:absolute;left:8px;top:6px}
+.ps-thumb-in .receipt{box-shadow:none}
+.ps-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.ps-cols{grid-template-columns:minmax(0,1fr)}}
+.ps-row{display:flex;gap:12px;align-items:flex-start;margin:8px 0}
+.ps-row>span:first-child{width:92px;flex:none;font-size:13px;color:#555;padding-top:6px}
+.ps-seg{display:inline-flex;border:1px solid #bbb;border-radius:8px;overflow:hidden}
+.ps-seg button{border:0;background:#fff;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px}
+.ps-seg button.on{background:#0F766E;color:#fff}
+.ps-chk{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 0}
+.ps-field{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-size:12.5px;color:#555}
+.ps-field textarea,.ps-field input{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:8px;color:#000}
+.ps-paper{background:#d9dee7;border-radius:10px;padding:14px 6px;overflow-x:auto}
+.ps-row{justify-content:flex-start !important}.ps-row>*:last-child{margin-right:auto}

@@ -52,6 +52,7 @@ const Reservations = lazy(() => import("../modules/pos/Reservations.jsx"));
 const OnlinePay = lazy(() => import("../modules/pos/OnlinePay.jsx"));
 const RegisterClose = lazy(() => import("../modules/pos/RegisterClose.jsx"));
 const Sales = lazy(() => import("../modules/pos/Sales.jsx"));
+const PosSettings = lazy(() => import("../modules/pos/PosSettings.jsx"));
 const Attendance = lazy(() => import("../modules/attendance/index.jsx"));
 const Minutes = lazy(() => import("../modules/work/Minutes.jsx"));
 const Calendar = lazy(() => import("../modules/work/Calendar.jsx"));
@@ -128,6 +129,7 @@ export const NAV = [
     { id: "close", label: "レジ締め・ドロア", module: "pos", Comp: wrap(RegisterClose) },
     { id: "products", label: "バーコード・メニュー登録", module: "pos", Comp: wrap(MenuSetup) },
     { id: "sales", label: "売上分析", module: "pos", Comp: wrap(Sales) },
+    { id: "possettings", label: "POSレジ設定", module: "pos", Comp: wrap(PosSettings) },
   ] },
   { id: "work", no: "08", label: "業務支援", color: "#BE185D", subs: [
     { id: "chat", label: "チャット・会議", module: "chat", Comp: Chat },

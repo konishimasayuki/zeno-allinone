@@ -15,6 +15,7 @@ export const posKey = {
   img: (t, id) => `zeno:${t}:pos:img:${id}`, // 商品画像（data URL）。一覧とは別キーにして一覧を軽く保つ
   products: (t) => `zeno:${t}:pos:products`,
   productSeq: (t) => `zeno:${t}:pos:seq:product`,
+  receipt: (t) => `zeno:${t}:pos:receiptcfg`, // レシートの見た目の設定
   sale: (t, id) => `zeno:${t}:pos:sale:${id}`,
   // 日別の売上ID一覧（SET）。日付は日本時間 YYYY-MM-DD
   salesDay: (t, d) => `zeno:${t}:pos:sales:${d}`,
