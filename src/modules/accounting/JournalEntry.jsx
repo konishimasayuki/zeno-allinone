@@ -119,7 +119,7 @@ export default function JournalEntry({ accounts: allAccounts, subs = {}, tax = n
         const split = excluded && t > 0 && (side === "credit" || tax.mode === "standard");
         if (split) {
           const tc = side === "debit" ? "106" : "206";
-          lines.push({ ...base, amount: amount - t, ...meta });
+          lines.push({ ...base, amount: amount - t, ...meta, taxSplit: true });
           lines.push({ side, accountCode: tc, accountName: taxAcct(tc)?.name || (tc === "106" ? "仮払消費税" : "仮受消費税"), amount: t, taxLine: true });
           continue;
         }

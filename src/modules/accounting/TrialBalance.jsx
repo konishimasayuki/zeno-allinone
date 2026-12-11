@@ -1,3 +1,4 @@
+import AcctPrint from "./AcctPrint.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { makeDbl } from "./fy.js";
 
@@ -22,6 +23,7 @@ export default function TrialBalance({ onOpen }) {
   const [opt, setOpt] = useState({ summary: false, compare: false, zero: true });
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [sel, setSel] = useState(null);
+  const [printing, setPrinting] = useState(false);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
 
@@ -71,6 +73,17 @@ export default function TrialBalance({ onOpen }) {
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
+  const printRows = () => {
+    const d = (v) => Math.round((Number(v) || 0) / unit);
+    return out.map((r) => {
+      const v = r.vals;
+      if (!v) return { kind: r.kind === "head" ? "head" : "row", level: r.level, c: [r.kind === "head" ? `[${r.label}]` : r.label] };
+      const blank = r.kind === "profit";
+      const label = r.kind === "head" ? `[${r.label}]` : r.label;
+      return { kind: r.kind === "sum" ? "sum" : r.kind === "profit" ? "total" : r.kind === "head" ? "head" : "acct", level: r.level, c: [label, d(v.carry), blank ? "" : d(v.debit), blank ? "" : d(v.credit), d(v.balance), pct(v.balance), ...(opt.compare ? [d(v.prev), d(v.balance - v.prev)] : [])] };
+    });
+  };
+
   if (err) return <p className="login-err">{err}</p>;
   if (!data) return <p className="muted">読み込み中…</p>;
 
@@ -87,7 +100,8 @@ export default function TrialBalance({ onOpen }) {
         <label><input type="checkbox" checked={opt.summary} onChange={() => setO("summary")} />要約表示</label>
         <label><input type="checkbox" checked={opt.compare} onChange={() => setO("compare")} />前期比較表示</label>
         <label><input type="checkbox" checked={opt.zero} onChange={() => setO("zero")} />残高 0 を表示</label>
-        <button type="button" className="yz-btn" onClick={exportCsv} style={{ marginLeft: "auto" }}>Excel(CSV)</button>
+        <button type="button" className="yz-btn" onClick={() => setPrinting(true)} style={{ marginLeft: "auto" }}>印刷</button>
+        <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
       </div>
 
       <div className="yz-bar">
@@ -156,6 +170,15 @@ export default function TrialBalance({ onOpen }) {
         </table>
       </div>
 
+      {printing && (
+        <AcctPrint
+          title="残高試算表" landscape={opt.compare}
+          period={`${fmtYm(data.fyStartYm)}〜${fmtYm(data.fyEndYm)}期　${fmtYm(data.monthYm)}${mode === "all" ? "（期首からの累計）" : "（当月）"}　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
+          note={unit === 1 ? "" : `単位：${UNITS.find(([, v]) => v === unit)?.[0] || ""}`}
+          columns={[{ label: "勘定科目", w: "auto" }, ...L.map((l) => ({ label: l, num: true, w: "26mm" })), { label: "構成比(%)", w: "20mm", num: false }, ...(opt.compare ? [{ label: "前年同期残高", num: true, w: "26mm" }, { label: "増減", num: true, w: "24mm" }] : [])]}
+          rows={printRows()} onClose={() => setPrinting(false)}
+        />
+      )}
     </div>
   );
 }

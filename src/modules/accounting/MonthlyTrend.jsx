@@ -1,3 +1,4 @@
+import AcctPrint from "./AcctPrint.jsx";
 import { useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
 import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, makeDbl, nowYm, periodOfYm } from "./fy.js";
@@ -80,6 +81,7 @@ export default function MonthlyTrend({ journals, accounts, startMonth, go }) {
   const stAccts = accounts.filter((a) => a.stmt === stmt);
   const exAcct = stAccts.find((a) => a.code === exCode) || stAccts[0];
 
+  const [printing, setPrinting] = useState(false);
   function exportCsv() {
     const lines = [["勘定科目", ...cols.map(colLabel)]];
     for (const r of out) {
@@ -155,8 +157,22 @@ export default function MonthlyTrend({ journals, accounts, startMonth, go }) {
           <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="all">全科目</option><option value="one">指定科目</option></select>
         </label>
         {scope === "one" && <AccountSelect accounts={stAccts} value={exAcct?.code || ""} onChange={setExCode} />}
+        <button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button>
         <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
       </div>
+      {printing && (
+        <AcctPrint
+          title="月次残高推移表" landscape perPage={30}
+          period={`${fmtYm(startYm)}〜${fmtYm(addYm(startYm, 11))}期　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
+          note={unit === 1 ? "" : `単位：${UNITS.find(([, v]) => v === unit)?.[0] || ""}`}
+          columns={[{ label: "勘定科目", w: "44mm" }, ...cols.map((k) => ({ label: colLabel(k), num: true }))]}
+          rows={out.map((r) => ({
+            kind: r.kind === "head" ? "head" : r.kind === "sum" ? "sum" : r.kind === "profit" ? "total" : "acct", level: r.level,
+            c: [r.kind === "head" ? `[${r.label}]` : r.label, ...cols.map((k) => (r.vals ? Math.round((Number(r.vals[k]) || 0) / unit) : ""))],
+          }))}
+          onClose={() => setPrinting(false)}
+        />
+      )}
     </div>
   );
 }

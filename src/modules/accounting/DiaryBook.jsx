@@ -1,3 +1,4 @@
+import AcctPrint from "./AcctPrint.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
 import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm } from "./fy.js";
@@ -13,6 +14,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
   const [to, setTo] = useState(init.to ?? 12);
   const [code, setCode] = useState(init.code ?? "");
   const [q, setQ] = useState("");
+  const [printing, setPrinting] = useState(false);
   const dbl = useRef(makeDbl()).current;
   const focusRef = useRef(null);
   const name = useMemo(() => Object.fromEntries(accounts.map((a) => [a.code, a.name])), [accounts]);
@@ -82,6 +84,7 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
       </div>
       <div className="yz-bar">
         <label className="yz-sel"><span>勘定科目</span><AccountSelect accounts={accounts} value={code} onChange={setCode} all="すべての科目" /></label>
+        <button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button>
         <label className="yz-sel yz-grow"><span>検索</span><input className="yz-input" placeholder="摘要・科目名" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
 
@@ -114,6 +117,21 @@ export default function DiaryBook({ journals, accounts, startMonth, init = {}, o
         </table>
       </div>
       <p className="muted" style={{ fontSize: 11.5, margin: 0 }}>科目や金額をダブルクリック（スマホはダブルタップ）すると、その科目の勘定科目明細を開きます。</p>
+      {printing && (
+        <AcctPrint
+          title="仕訳日記帳" landscape
+          period={fy === "all" ? "すべての期間" : `${fmtYm(months[lo - 1])}〜${fmtYm(months[hi - 1])}${code ? `　科目：${name[code] || code}` : ""}`}
+          columns={[{ label: "日付", w: "24mm" }, { label: "伝票No", w: "20mm" }, { label: "借方勘定科目", w: "46mm" }, { label: "借方金額", num: true, w: "28mm" }, { label: "貸方勘定科目", w: "46mm" }, { label: "貸方金額", num: true, w: "28mm" }, { label: "摘要", w: "auto" }]}
+          rows={[
+            ...rows.map((r) => {
+              const nm = (l) => (l ? `${name[l.accountCode] || l.accountName || l.accountCode}${l.subAccount ? `（${l.subAccount}）` : ""}` : "");
+              return { kind: "row", c: [r.first ? (r.j.date || "").replace(/-/g, "/") : "", r.first ? r.j.code : "", nm(r.d), r.d ? Number(r.d.amount) : "", nm(r.c), r.c ? Number(r.c.amount) : "", r.first ? r.j.description || "" : ""] };
+            }),
+            { kind: "total", c: [`合計（${list.length}件）`, "", "", totalD, "", totalC, totalD === totalC ? "貸借一致" : "貸借不一致"] },
+          ]}
+          onClose={() => setPrinting(false)}
+        />
+      )}
     </div>
   );
 }

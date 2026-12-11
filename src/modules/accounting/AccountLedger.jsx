@@ -1,3 +1,4 @@
+import AcctPrint from "./AcctPrint.jsx";
 import { useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
 import { addYm, fmtYm, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign } from "./fy.js";
@@ -50,6 +51,7 @@ export default function AccountLedger({ journals, accounts, startMonth, init = {
   const [fy, setFy] = useState(init.fy ?? (fys.includes(curFy) ? curFy : fys[0]));
   const [from, setFrom] = useState(init.from ?? 1);
   const [to, setTo] = useState(init.to ?? 12);
+  const [printing, setPrinting] = useState(false);
   const [scope, setScope] = useState("one"); // CSV出力：one=この科目 / all=全科目
   const dbl = useRef(makeDbl()).current;
 
@@ -80,6 +82,20 @@ export default function AccountLedger({ journals, accounts, startMonth, init = {
     el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 5000);
   }
 
+  const printRows = () => {
+    const targets = scope === "all" ? accounts : acc ? [acc] : [];
+    const out = [];
+    for (const a of targets) {
+      const rs = computeLedger(a, journals, accounts, months, lo, hi, startYm);
+      if (scope === "all" && !rs.some((r) => r.kind === "ent") && !rs[0].balance) continue;
+      out.push({ kind: "head", c: [`[${a.code} ${a.name}]`] });
+      for (const r of rs) {
+        if (r.kind === "ent") out.push({ kind: "row", level: 1, c: [(r.e.j.date || "").slice(5).replace("-", "/"), r.e.j.code, r.e.counter, r.e.j.description || "", r.e.debit || "", r.e.credit || "", r.balance] });
+        else out.push({ kind: r.kind === "month" ? "sum" : "row", level: 1, c: [r.label, "", "", "", r.kind === "carry" ? "" : r.debit, r.kind === "carry" ? "" : r.credit, r.balance] });
+      }
+    }
+    return out;
+  };
   const money = (v) => (v === "" ? "" : nf(v));
   const open = (e, p) => go("diary", { fy, from: p, to: p, focus: e.j.id });
 
@@ -112,6 +128,7 @@ export default function AccountLedger({ journals, accounts, startMonth, init = {
         <label className="yz-sel"><span>範囲</span>
           <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="one">この科目</option><option value="all">全科目</option></select>
         </label>
+        <button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button>
         <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
       </div>
 
@@ -145,6 +162,14 @@ export default function AccountLedger({ journals, accounts, startMonth, init = {
         </div>
       )}
       <p className="muted" style={{ fontSize: 11.5, margin: 0 }}>行をダブルクリック（スマホはダブルタップ）すると、その仕訳を仕訳日記帳で開きます。残高は{acc?.side === "debit" ? "借方" : "貸方"}残高（マイナスは赤）。</p>
+      {printing && (
+        <AcctPrint
+          title="勘定科目明細" landscape
+          period={`${fmtYm(months[lo - 1])}〜${fmtYm(months[hi - 1])}${scope === "all" ? "　全科目" : acc ? `　${acc.code} ${acc.name}` : ""}`}
+          columns={[{ label: "月日", w: "26mm" }, { label: "伝票No", w: "20mm" }, { label: "相手勘定科目", w: "40mm" }, { label: "摘要", w: "auto" }, { label: "借方", num: true, w: "28mm" }, { label: "貸方", num: true, w: "28mm" }, { label: "残高", num: true, w: "30mm" }]}
+          rows={printRows()} onClose={() => setPrinting(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import TaxSummary from "./TaxSummary.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { loadProfile } from "../../shared/print/PrintDoc.jsx";
@@ -65,7 +66,7 @@ export default function Journal({ onBack }) {
       {!fiscalSet && <p className="login-err" style={{ margin: "0 0 10px" }}>決算月が未設定のため、12月決算（1月〜12月）として表示しています。設定 → 会社情報で決算月を入れると、期首・期末がその月に変わります。</p>}
 
       <div className="tabs">
-        {[["diary", "仕訳日記帳"], ["ledger", "勘定科目明細"], ["trial", "試算表"], ["trend", "月次推移表"]].map(([k, l]) => (
+        {[["diary", "仕訳日記帳"], ["ledger", "勘定科目明細"], ["trial", "試算表"], ["trend", "月次推移表"], ["tax", "消費税集計"]].map(([k, l]) => (
           <button key={k} className={"tab" + (tab === k ? " on" : "")} onClick={() => go(k)} style={tab === k ? { background: ACCENT, borderColor: ACCENT } : undefined}>{l}</button>
         ))}
       </div>
@@ -74,6 +75,8 @@ export default function Journal({ onBack }) {
         <DiaryBook key={nonce} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} onChanged={init} go={go} />
       ) : tab === "ledger" ? (
         <AccountLedger key={nonce} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} go={go} />
+      ) : tab === "tax" ? (
+        <TaxSummary key={nonce} journals={journals} startMonth={startMonth} tax={tax} onTaxSaved={init} />
       ) : tab === "trend" ? (
         <MonthlyTrend key={nonce} journals={journals} accounts={accounts} startMonth={startMonth} go={go} />
       ) : (
