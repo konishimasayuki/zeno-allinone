@@ -1,6 +1,6 @@
 import AcctPrint from "./AcctPrint.jsx";
 import { ERR_TEXT, putJournal, recalcTax } from "./journalEdit.js";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
 import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign } from "./fy.js";
 
@@ -105,7 +105,10 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
     if (edRef.current && !(await commit())) return;
     setEd({ key, jid: e.j.id, date: e.j.date, description: e.j.description || "", amt: String(e.debit || e.credit), side: e.line.side, orig: e.line, focus, err: "", busy: false });
   }
-  async function commit() {
+  const commitP = useRef(null);
+  const commit = () => { if (!commitP.current) commitP.current = doCommit().finally(() => { commitP.current = null; }); return commitP.current; };
+  const leave = (key) => setTimeout(() => { const a = document.activeElement; if (edRef.current?.key === key && !(a && a.closest && a.closest(`tr[data-ed="${key}"]`))) commit(); }, 0);
+  async function doCommit() {
     const x = edRef.current; if (!x) return true;
     const j = journals.find((v) => v.id === x.jid);
     const amount = Number(String(x.amt).replace(/,/g, "")) || 0;
@@ -123,6 +126,7 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
     if (!r.ok) { setEd((p) => ({ ...p, busy: false, err: ERR_TEXT[r.error] || "保存できませんでした" })); return false; }
     setEd(null); onChanged?.(); return true;
   }
+  useEffect(() => { const h = (e) => { if (e.key === "Escape" && edRef.current) setEd(null); }; document.addEventListener("keydown", h); return () => document.removeEventListener("keydown", h); }, []); // eslint-disable-line
   const onKey = (ev) => { if (ev.nativeEvent.isComposing) return; if (ev.key === "Enter") { ev.preventDefault(); commit(); } else if (ev.key === "Escape") setEd(null); };
 
   const money = (v) => (v === "" ? "" : nf(v));
@@ -175,19 +179,19 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
                   const cellCls = on ? " ye-cell" : " yz-edt";
                   return (
                     <Fragment key={i}>
-                    <tr className={on ? "focus" : ""}>
-                      <td className={"lbl" + cellCls} onClick={() => startEdit(e, key, "date")}>{on ? <input className="ye-in" type="date" autoFocus={ed.focus === "date"} value={ed.date} onChange={(v) => setEd((p) => ({ ...p, date: v.target.value, err: "" }))} onKeyDown={onKey} /> : (e.j.date || "").slice(5).replace("-", "/")}</td>
+                    <tr data-ed={on ? key : undefined} className={on ? "focus" : ""}>
+                      <td className={"lbl" + cellCls} onClick={() => startEdit(e, key, "date")}>{on ? <input className="ye-in" type="date" autoFocus={ed.focus === "date"} value={ed.date} onChange={(v) => setEd((p) => ({ ...p, date: v.target.value, err: "" }))} onKeyDown={onKey} onBlur={() => leave(key)} /> : (e.j.date || "").slice(5).replace("-", "/")}</td>
                       <td className="lbl2">{e.counter}</td>
                       {["debit", "credit"].map((sd) => (
                         <td key={sd} className={"num" + (e.line.side === sd ? cellCls : "")} onClick={() => e.line.side === sd && startEdit(e, key, "amt")}>
                           {on && e.line.side === sd
-                            ? <input className="ye-in num" inputMode="numeric" autoFocus={ed.focus === "amt"} value={ed.amt ? nf(String(ed.amt).replace(/,/g, "")) : ""} onChange={(v) => setEd((p) => ({ ...p, amt: v.target.value.replace(/[^0-9]/g, ""), err: "" }))} onKeyDown={onKey} onFocus={(v) => v.target.select()} />
+                            ? <input className="ye-in num" inputMode="numeric" autoFocus={ed.focus === "amt"} value={ed.amt ? nf(String(ed.amt).replace(/,/g, "")) : ""} onChange={(v) => setEd((p) => ({ ...p, amt: v.target.value.replace(/[^0-9]/g, ""), err: "" }))} onKeyDown={onKey} onFocus={(v) => v.target.select()} onBlur={() => leave(key)} />
                             : money(sd === "debit" ? e.debit || "" : e.credit || "")}
                         </td>
                       ))}
                       <td className={`num strong${r.balance < 0 ? " neg" : ""}`}>{nf(r.balance)}</td>
-                      <td className={"lbl2" + cellCls} onClick={() => startEdit(e, key, "desc")}>{on ? <input className="ye-in" autoFocus={ed.focus === "desc"} value={ed.description} onChange={(v) => setEd((p) => ({ ...p, description: v.target.value, err: "" }))} onKeyDown={onKey} /> : e.j.description}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>{on ? <><button type="button" className="yz-btn on" disabled={ed.busy} onClick={commit}>保存</button> <button type="button" className="yz-btn" onClick={() => setEd(null)}>取消</button></> : <button type="button" className="yz-jump mono" title="この仕訳を仕訳日記帳で開く" onClick={() => open(e, r.p)}>{e.j.code} ↗</button>}</td>
+                      <td className={"lbl2" + cellCls} onClick={() => startEdit(e, key, "desc")}>{on ? <input className="ye-in" autoFocus={ed.focus === "desc"} value={ed.description} onChange={(v) => setEd((p) => ({ ...p, description: v.target.value, err: "" }))} onKeyDown={onKey} onBlur={() => leave(key)} /> : e.j.description}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{on ? null : <button type="button" className="yz-jump mono" title="この仕訳を仕訳日記帳で開く" onClick={() => open(e, r.p)}>{e.j.code} ↗</button>}</td>
                     </tr>
                     {on && ed.err && <tr><td colSpan={7} className="login-err" style={{ padding: "6px 10px" }}>{ed.err}</td></tr>}
                     </Fragment>

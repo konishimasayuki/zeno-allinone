@@ -70,7 +70,9 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     setEd({ id: j.id, date: j.date, description: j.description || "", D: j.lines.filter((l) => l.side === "debit").map(toDraft), C: j.lines.filter((l) => l.side === "credit").map(toDraft), focus, err: "", busy: false });
   }
   const setLine = (side, i, patch) => setEd((e) => ({ ...e, err: "", [side]: e[side].map((l, k) => (k === i ? { ...l, ...patch } : l)) }));
-  async function commit() {
+  const commitP = useRef(null);
+  const commit = () => { if (!commitP.current) commitP.current = doCommit().finally(() => { commitP.current = null; }); return commitP.current; };
+  async function doCommit() {
     const e = edRef.current; if (!e) return true;
     const j = journals.find((x) => x.id === e.id);
     const build = (side, arr) => arr.map((l) => {
@@ -91,7 +93,10 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     if (!r.ok) { setEd((p) => ({ ...p, busy: false, err: ERR_TEXT[r.error] || "保存できませんでした" + (r.debit !== undefined ? `（借方 ${nf(r.debit)} ／ 貸方 ${nf(r.credit)}）` : "") })); return false; }
     setEd(null); onChanged(); return true;
   }
+  useEffect(() => { const h = (e) => { if (e.key === "Escape" && edRef.current) setEd(null); }; document.addEventListener("keydown", h); return () => document.removeEventListener("keydown", h); }, []); // eslint-disable-line
   const cancel = () => setEd(null);
+  // 入力欄から離れたら（別の行・別の場所をクリックしたら）そのまま保存する
+  const leave = (id) => setTimeout(() => { const a = document.activeElement; if (edRef.current?.id === id && !(a && a.closest && a.closest(`tr[data-ed="${id}"]`))) commit(); }, 0);
   const onKey = (e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") cancel(); };
 
   const jump = (l, j) => <button type="button" className="yz-jump" title="この科目の勘定科目明細へ" onClick={(ev) => { ev.stopPropagation(); open(l, j); }}>↗</button>;
@@ -101,7 +106,7 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     if (ed?.id === j.id) {
       const arr = side === "D" ? ed.D : ed.C, i = (side === "D" ? j.lines.filter((x) => x.side === "debit") : j.lines.filter((x) => x.side === "credit")).indexOf(l);
       const dl = arr[i]; if (!dl) return <td className="lbl" />;
-      return <td className="lbl ye-cell"><AcctInput accounts={accounts} value={dl.txt} autoFocus={ed.focus === `${side}${i}a`} placeholder="科目" bad={!!dl.txt.trim() && !resolve(dl.txt)} onChange={(v) => setLine(side === "D" ? "D" : "C", i, { txt: v })} onPick={(a) => setLine(side === "D" ? "D" : "C", i, { txt: acLabel(a) })} /></td>;
+      return <td className="lbl ye-cell" onBlur={() => leave(j.id)}><AcctInput accounts={accounts} value={dl.txt} autoFocus={ed.focus === `${side}${i}a`} placeholder="科目" bad={!!dl.txt.trim() && !resolve(dl.txt)} onChange={(v) => setLine(side === "D" ? "D" : "C", i, { txt: v })} onPick={(a) => setLine(side === "D" ? "D" : "C", i, { txt: acLabel(a) })} /></td>;
     }
     return <td className={`lbl yz-edt${code && l.accountCode === code ? " hl" : ""}`} onClick={() => startEdit(j, `${side}${(side === "D" ? j.lines.filter((x) => x.side === "debit") : j.lines.filter((x) => x.side === "credit")).indexOf(l)}a`)}>{name[l.accountCode] || l.accountName || l.accountCode}{l.subAccount && <small className="yz-subn">{l.subAccount}</small>}{jump(l, j)}</td>;
   };
@@ -111,7 +116,7 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     const idx = (side === "D" ? j.lines.filter((x) => x.side === "debit") : j.lines.filter((x) => x.side === "credit")).indexOf(l);
     if (ed?.id === j.id) {
       const dl = (side === "D" ? ed.D : ed.C)[idx]; if (!dl) return <td className="num" />;
-      return <td className="num ye-cell"><input className="ye-in num" inputMode="numeric" autoFocus={ed.focus === `${side}${idx}m`} value={dl.amt ? nf(String(dl.amt).replace(/,/g, "")) : ""} onChange={(e) => setLine(side, idx, { amt: e.target.value.replace(/[^0-9]/g, "") })} onKeyDown={onKey} onFocus={(e) => e.target.select()} /></td>;
+      return <td className="num ye-cell"><input className="ye-in num" inputMode="numeric" autoFocus={ed.focus === `${side}${idx}m`} value={dl.amt ? nf(String(dl.amt).replace(/,/g, "")) : ""} onChange={(e) => setLine(side, idx, { amt: e.target.value.replace(/[^0-9]/g, "") })} onKeyDown={onKey} onFocus={(e) => e.target.select()} onBlur={() => leave(j.id)} /></td>;
     }
     return <td className={`num yz-edt${code && l.accountCode === code ? " hl" : ""}`} onClick={() => startEdit(j, `${side}${idx}m`)}>{nf(l.amount)}</td>;
   };
@@ -153,12 +158,12 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
               const foc = init.focus === j.id;
               return (
                 <Fragment key={`${j.id}:${r.i}`}>
-                <tr ref={foc && r.first ? focusRef : null} className={`${r.first ? "k-jfirst" : ""}${r.ji % 2 ? " k-jalt" : ""}${foc ? " focus" : ""}`}>
-                  <td className={"lbl" + (ed?.id === j.id ? " ye-cell" : " yz-edt")} onClick={() => r.first && startEdit(j, "date")}>{r.first ? (ed?.id === j.id ? <input className="ye-in" type="date" autoFocus={ed.focus === "date"} value={ed.date} onChange={(e) => setEd((p) => ({ ...p, date: e.target.value, err: "" }))} onKeyDown={onKey} /> : <><span className="yr">{(j.date || "").slice(0, 4)}/</span>{(j.date || "").slice(5).replace("-", "/")}</>) : ""}</td>
+                <tr data-ed={ed?.id === j.id ? j.id : undefined} ref={foc && r.first ? focusRef : null} className={`${r.first ? "k-jfirst" : ""}${r.ji % 2 ? " k-jalt" : ""}${foc ? " focus" : ""}`}>
+                  <td className={"lbl" + (ed?.id === j.id ? " ye-cell" : " yz-edt")} onClick={() => r.first && startEdit(j, "date")}>{r.first ? (ed?.id === j.id ? <input className="ye-in" type="date" autoFocus={ed.focus === "date"} value={ed.date} onChange={(e) => setEd((p) => ({ ...p, date: e.target.value, err: "" }))} onKeyDown={onKey} onBlur={() => leave(j.id)} /> : <><span className="yr">{(j.date || "").slice(0, 4)}/</span>{(j.date || "").slice(5).replace("-", "/")}</>) : ""}</td>
                   <td className="mono hide-m">{r.first ? j.code : ""}</td>
                   {acctCell(r.d, j)}{amtCell(r.d, j)}{acctCell(r.c, j)}{amtCell(r.c, j)}
-                  <td className={"lbl2" + (ed?.id === j.id ? " ye-cell" : " yz-edt")} onClick={() => r.first && startEdit(j, "desc")}>{r.first ? (ed?.id === j.id ? <input className="ye-in" autoFocus={ed.focus === "desc"} value={ed.description} onChange={(e) => setEd((p) => ({ ...p, description: e.target.value, err: "" }))} onKeyDown={onKey} /> : j.description) : ""}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.first && (ed?.id === j.id ? <><button type="button" className="yz-btn on" disabled={ed.busy} onClick={commit}>保存</button> <button type="button" className="yz-btn" onClick={cancel}>取消</button></> : <button type="button" className="jr-del" onClick={() => del(j)} aria-label="削除">×</button>)}</td>
+                  <td className={"lbl2" + (ed?.id === j.id ? " ye-cell" : " yz-edt")} onClick={() => r.first && startEdit(j, "desc")}>{r.first ? (ed?.id === j.id ? <input className="ye-in" autoFocus={ed.focus === "desc"} value={ed.description} onChange={(e) => setEd((p) => ({ ...p, description: e.target.value, err: "" }))} onKeyDown={onKey} onBlur={() => leave(j.id)} /> : j.description) : ""}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{r.first && (ed?.id === j.id ? null : <button type="button" className="jr-del" onClick={() => del(j)} aria-label="削除">×</button>)}</td>
                 </tr>
                 {r.last && ed?.id === j.id && ed.err && <tr className="ye-errrow"><td colSpan={8} className="login-err" style={{ padding: "6px 10px" }}>{ed.err}</td></tr>}
                 </Fragment>
