@@ -2,14 +2,16 @@
 import { redis } from "../_lib/redis.js";
 import { mgetByIds } from "../_lib/core.js";
 import { payKey, hrRoster } from "./_guard.js";
+import { PAYCFG_DEFAULTS, payDateOf } from "./_paydate.js";
 
 // 指定年(YYYY)の全給与明細・賞与を社員ごとに集計
 export async function collectYear(tenant, year) {
-  // 対象年月（その年に実施された給与）
-  const runs = (await redis.smembers(payKey.payRuns(tenant))).filter((ym) => ym.startsWith(`${year}-`));
+  // 対象（その年に「支給日」がある給与。翌月払いなら前年12月分〜11月分）
+  const pcfg = { ...PAYCFG_DEFAULTS, ...((await redis.get(payKey.payCfg(tenant))) || {}) };
+  const runs = (await redis.smembers(payKey.payRuns(tenant))).filter((ym) => payDateOf(ym, pcfg).startsWith(`${year}-`));
   const bonusIds = await redis.smembers(payKey.bonusRuns(tenant));
   const bonusRuns = bonusIds.length ? await mgetByIds(bonusIds, (id) => payKey.bonusRun(tenant, id)) : [];
-  const yearBonus = bonusRuns.filter((b) => (b.ym || "").startsWith(`${year}-`) || (!b.ym && new Date(b.createdAt).getFullYear() === Number(year)));
+  const yearBonus = bonusRuns.filter((b) => (b.payDate || b.ym || "").startsWith(`${year}-`) || (!b.ym && new Date(b.createdAt).getFullYear() === Number(year)));
 
   // 社員ごとに積算
   const per = {}; // empId -> {gross, social, incomeTax, months, bonusGross, bonusSocial, bonusTax}

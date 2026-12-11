@@ -3,6 +3,7 @@
 import { redis } from "../../_lib/redis.js";
 import { mgetByIds } from "../../_lib/core.js";
 import { requirePayroll, payKey, hrRoster } from "../_guard.js";
+import { PAYCFG_DEFAULTS, payDateOf } from "../_paydate.js";
 
 export default async function handler(req, res) {
   const ctx = await requirePayroll(req, res);
@@ -15,7 +16,10 @@ export default async function handler(req, res) {
   const nameMap = {};
   for (const e of roster) nameMap[e.id] = { name: e.name, code: e.code, department: e.department };
 
-  const runs = (await redis.smembers(payKey.payRuns(tenant))).filter((ym) => ym.startsWith(`${year}-`)).sort();
+  // 源泉税は「支給した月」で数える（納付も支給月ごと）
+  const pcfg = { ...PAYCFG_DEFAULTS, ...((await redis.get(payKey.payCfg(tenant))) || {}) };
+  const pmOf = (ym) => payDateOf(ym, pcfg).slice(0, 7);
+  const runs = (await redis.smembers(payKey.payRuns(tenant))).filter((ym) => pmOf(ym).startsWith(`${year}-`)).sort();
 
   // 社員別：月ごとの源泉税
   const per = {}; // empId -> { months:{ym:tax}, salaryTax, bonusTax }
@@ -26,9 +30,9 @@ export default async function handler(req, res) {
     const slips = ids.length ? await mgetByIds(ids, (id) => payKey.payslip(tenant, ym, id)) : [];
     for (const s of slips) {
       per[s.empId] = per[s.empId] || { empId: s.empId, months: {}, salaryTax: 0, bonusTax: 0 };
-      per[s.empId].months[ym] = (per[s.empId].months[ym] || 0) + s.calc.incomeTax;
+      per[s.empId].months[pmOf(ym)] = (per[s.empId].months[pmOf(ym)] || 0) + s.calc.incomeTax;
       per[s.empId].salaryTax += s.calc.incomeTax;
-      monthlyTotal[ym] = (monthlyTotal[ym] || 0) + s.calc.incomeTax;
+      monthlyTotal[pmOf(ym)] = (monthlyTotal[pmOf(ym)] || 0) + s.calc.incomeTax;
     }
   }
 
@@ -36,7 +40,7 @@ export default async function handler(req, res) {
   const bonusIds = await redis.smembers(payKey.bonusRuns(tenant));
   const bonusRuns = bonusIds.length ? await mgetByIds(bonusIds, (id) => payKey.bonusRun(tenant, id)) : [];
   for (const b of bonusRuns) {
-    const bym = b.ym || "";
+    const bym = (b.payDate || b.ym || "").slice(0, 7);
     if (!(bym.startsWith(`${year}-`) || (!bym && new Date(b.createdAt).getFullYear() === Number(year)))) continue;
     const ids = await redis.smembers(payKey.bonusMembers(tenant, b.bid));
     const rows = ids.length ? await mgetByIds(ids, (id) => payKey.bonus(tenant, b.bid, id)) : [];
@@ -57,6 +61,6 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     ok: true,
-    data: { year, months: runs, rows, monthlyTotal, grandTotal, count: rows.length },
+    data: { year, months: [...new Set(runs.map(pmOf))], rows, monthlyTotal, grandTotal, count: rows.length },
   });
 }

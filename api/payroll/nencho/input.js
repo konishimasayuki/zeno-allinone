@@ -7,6 +7,7 @@ import { requirePayroll } from "../_guard.js";
 export const nenchoInputKey = (t, year, empId) => `zeno:${t}:payroll:nenchoInput:${year}:${empId}`;
 const NUM = ["lifeGeneral", "lifeMedical", "lifePension", "earthquake", "spouseIncome", "housingLoanCredit"];
 const BOOL = ["hasSpouse", "spouseElderly"];
+const STR = ["address"]; // 源泉徴収票に載せる住所（マイナンバーは保存しない）
 
 export default async function handler(req, res) {
   const ctx = await requirePayroll(req, res);
@@ -24,6 +25,8 @@ export default async function handler(req, res) {
     const out = { updatedAt: Date.now() };
     for (const f of NUM) out[f] = Math.max(0, Math.floor(Number(b[f]) || 0));
     for (const f of BOOL) out[f] = !!b[f];
+    const prev = (await redis.get(nenchoInputKey(tenant, b.year, b.empId))) || {};
+    for (const f of STR) out[f] = b[f] === undefined ? (prev[f] || "") : String(b[f] || "").slice(0, 200);
     await redis.set(nenchoInputKey(tenant, b.year, b.empId), out);
     return res.status(200).json({ ok: true, data: out });
   }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import GensenForms from "./GensenForms.jsx";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 
 const ACCENT = "#B23A48";
@@ -34,6 +35,7 @@ export default function Gensen({ onBack }) {
     return (
       <div className="page ledger">
         <div className="ledger-top"><button className="back-btn" onClick={onBack}>← 労務管理</button><h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>源泉業務</h2></div>
+        <GensenForms />
         <div className="placeholder" style={{ borderColor: ACCENT }}><p><b>{year}年の源泉データがありません。</b></p><p className="muted">給与計算を実施すると源泉徴収簿に集計されます。</p></div>
       </div>
     );
@@ -47,6 +49,8 @@ export default function Gensen({ onBack }) {
         <button className="back-btn" onClick={onBack}>← 労務管理</button>
         <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>源泉業務 {year}年</h2>
       </div>
+
+      <GensenForms />
 
       <div className="stat-pills">
         <span className="pill" style={{ background: ACCENT, color: "#fff", borderColor: ACCENT }}>年間源泉税 {yen(data.grandTotal)}</span>
