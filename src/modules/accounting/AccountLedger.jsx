@@ -1,8 +1,9 @@
 import AcctPrint from "./AcctPrint.jsx";
+import PrintSlot from "./PrintSlot.jsx";
 import { ERR_TEXT, putJournal, recalcTax } from "./journalEdit.js";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
-import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign } from "./fy.js";
+import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign, fyOpt } from "./fy.js";
 
 // 1科目ぶんの明細行（前期/前月繰越・仕訳・月計・累計）を作る
 function computeLedger(acc, journals, accounts, months, lo, hi, startYm) {
@@ -146,7 +147,7 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
           <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}
+            {fys.map((y) => <option key={y} value={y}>{fyOpt(y, startMonth, firstFy)}</option>)}
           </select>
         </label>
         <label className="yz-sel"><span>期間</span>
@@ -156,14 +157,7 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
         </label>
         <button type="button" className="yz-btn" onClick={() => { setFrom(1); setTo(12); }}>全期間</button>
       </div>
-      <div className="yz-bar yz-export">
-        <span style={{ fontSize: 13, fontWeight: 700 }}>CSV出力</span>
-        <label className="yz-sel"><span>範囲</span>
-          <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="one">この科目</option><option value="all">全科目</option></select>
-        </label>
-        <button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button>
-        <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
-      </div>
+      <PrintSlot><button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button></PrintSlot>
 
       {!acc ? <p className="muted">勘定科目がありません</p> : (
         <div className="yz-scroll">
@@ -210,6 +204,13 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
         </div>
       )}
       <p className="muted" style={{ fontSize: 11.5, margin: 0 }}>行をダブルクリック（スマホはダブルタップ）すると、その仕訳を仕訳日記帳で開きます。残高は{acc?.side === "debit" ? "借方" : "貸方"}残高（マイナスは赤）。</p>
+      <div className="yz-bar yz-export">
+        <span style={{ fontSize: 13, fontWeight: 700 }}>CSV出力</span>
+        <label className="yz-sel"><span>範囲</span>
+          <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="one">この科目</option><option value="all">全科目</option></select>
+        </label>
+        <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
+      </div>
       {printing && (
         <AcctPrint
           title="勘定科目明細" landscape

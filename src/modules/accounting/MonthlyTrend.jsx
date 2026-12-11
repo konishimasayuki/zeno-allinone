@@ -1,7 +1,8 @@
 import AcctPrint from "./AcctPrint.jsx";
+import PrintSlot from "./PrintSlot.jsx";
 import { useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
-import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nowYm, periodOfYm } from "./fy.js";
+import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nowYm, periodOfYm, fyOpt } from "./fy.js";
 import { GROUP, makeTree } from "./tree.js";
 
 // 月次推移表（弥生会計の「月次推移表」）── 月ごとの残高の推移を、貸借対照表・損益計算書の両方で見る
@@ -102,7 +103,7 @@ export default function MonthlyTrend({ firstFy, journals, accounts, startMonth, 
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
           <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}
+            {fys.map((y) => <option key={y} value={y}>{fyOpt(y, startMonth, firstFy)}</option>)}
           </select>
         </label>
         <label className="yz-sel"><span>単位</span>
@@ -151,13 +152,13 @@ export default function MonthlyTrend({ firstFy, journals, accounts, startMonth, 
         科目名や月の数字をダブルクリック（スマホはダブルタップ）すると勘定科目明細を開きます。
       </p>
 
+      <PrintSlot><button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button></PrintSlot>
       <div className="yz-bar yz-export">
         <span style={{ fontSize: 13, fontWeight: 700 }}>CSV出力</span>
         <label className="yz-sel"><span>範囲</span>
           <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="all">全科目</option><option value="one">指定科目</option></select>
         </label>
         {scope === "one" && <AccountSelect accounts={stAccts} value={exAcct?.code || ""} onChange={setExCode} />}
-        <button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button>
         <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
       </div>
       {printing && (

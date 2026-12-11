@@ -1529,3 +1529,14 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .rc-bd{border:1px solid #000}.rc-bd th,.rc-bd td{border:1px solid #000;padding:1px 3px}
 .rc-dots{flex:1;border-bottom:1px dotted #000;margin:0 4px 4px;min-width:8px}
 .rc-deco{text-align:center;letter-spacing:2px;margin:4px 0}
+/* 会計：印刷ボタンは「＋仕訳を入力」の左 */
+.acct-print-slot{margin-left:auto;display:inline-flex}
+.acct-print-slot + .btn-primary{margin-left:0 !important}
+@media(max-width:640px){
+  .acct-top{gap:8px;flex-wrap:nowrap}
+  .acct-top .page-h{font-size:17px;flex:1 1 auto;min-width:0;white-space:nowrap}
+  .acct-top .acct-print-slot .yz-btn{padding:6px 10px;white-space:nowrap}
+  .acct-top .btn-primary{padding:8px 10px;white-space:nowrap}
+  .yz-bar{gap:6px 8px}
+  .yz-bar .yz-sel select{padding:5px 4px;font-size:12.5px}
+}

@@ -61,9 +61,10 @@ export default function Journal({ onBack }) {
 
   return (
     <div className="page ledger">
-      <div className="ledger-top">
+      <div className="ledger-top acct-top">
         <button className="back-btn" onClick={onBack}>← 会計管理</button>
         <h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>仕訳日記帳・試算表</h2>
+        <span id="acct-print-slot" className="acct-print-slot" />
         <button className="btn-primary sm" style={{ background: ACCENT }} onClick={() => setCreating(true)}>＋ 仕訳を入力</button>
       </div>
 

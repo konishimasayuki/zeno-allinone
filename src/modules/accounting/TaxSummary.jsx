@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AcctPrint from "./AcctPrint.jsx";
-import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, nf, nowYm } from "./fy.js";
+import PrintSlot from "./PrintSlot.jsx";
+import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, nf, nowYm, fyOpt } from "./fy.js";
 
 // 消費税集計表（弥生会計の「消費税集計表」にあたる）
 //  仕訳入力で付けた税区分から、期間内の 課税売上・課税仕入・消費税額 を集計し、納付税額の目安を出す。
@@ -72,16 +73,16 @@ export default function TaxSummary({ firstFy, journals, startMonth, tax, onTaxSa
   return (
     <div className="yz">
       <div className="yz-title">消費税集計表（{MODE_LABEL[mode]}・{tax.method === "excluded" ? "税抜経理" : "税込経理"}）</div>
+      <PrintSlot><button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button></PrintSlot>
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
-          <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>{fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}</select>
+          <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>{fys.map((y) => <option key={y} value={y}>{fyOpt(y, startMonth, firstFy)}</option>)}</select>
         </label>
         <label className="yz-sel"><span>期間</span>
           <select value={from} onChange={(e) => setFrom(Number(e.target.value))}>{months.map((m, i) => <option key={m} value={i + 1}>{fmtYm(m)}</option>)}</select><span>〜</span>
           <select value={to} onChange={(e) => setTo(Number(e.target.value))}>{months.map((m, i) => <option key={m} value={i + 1}>{fmtYm(m)}</option>)}</select>
         </label>
         <button type="button" className="yz-btn" onClick={() => { setFrom(1); setTo(12); }}>全期間</button>
-        <button type="button" className="yz-btn" onClick={() => setPrinting(true)} style={{ marginLeft: "auto" }}>印刷</button>
       </div>
 
       {mode === "simple" && (

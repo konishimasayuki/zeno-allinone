@@ -1,9 +1,10 @@
 import AcctInput, { label as acLabel, makeResolve } from "./AcctInput.jsx";
 import AcctPrint from "./AcctPrint.jsx";
+import PrintSlot from "./PrintSlot.jsx";
 import { ERR_TEXT, putJournal, recalcTax } from "./journalEdit.js";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
-import { addYm, fmtYm, fyLabel, withPastAck, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm } from "./fy.js";
+import { addYm, fmtYm, fyLabel, withPastAck, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, fyOpt } from "./fy.js";
 
 // 仕訳日記帳（弥生会計の「仕訳日記帳」の見せ方）
 //  日付／伝票No／借方勘定科目／借方金額／貸方勘定科目／貸方金額／摘要。上のプルダウンで期・月・勘定科目を絞り込む。
@@ -125,10 +126,11 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     <div className="yz">
       <div className="yz-title">仕訳日記帳</div>
 
+      <PrintSlot><button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button></PrintSlot>
       <div className="yz-bar">
         <label className="yz-sel"><span>期</span>
           <select value={fy} onChange={(e) => setFy(e.target.value === "all" ? "all" : Number(e.target.value))}>
-            {fys.map((y) => <option key={y} value={y}>{fyLabel(y, startMonth, firstFy)}</option>)}
+            {fys.map((y) => <option key={y} value={y}>{fyOpt(y, startMonth, firstFy)}</option>)}
             <option value="all">すべての期間</option>
           </select>
         </label>
@@ -142,7 +144,6 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
       </div>
       <div className="yz-bar">
         <label className="yz-sel"><span>勘定科目</span><AccountSelect accounts={accounts} value={code} onChange={setCode} all="すべての科目" /></label>
-        <button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button>
         <label className="yz-sel yz-grow"><span>検索</span><input className="yz-input" placeholder="摘要・科目名" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
 

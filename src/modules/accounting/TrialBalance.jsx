@@ -1,6 +1,7 @@
 import AcctPrint from "./AcctPrint.jsx";
+import PrintSlot from "./PrintSlot.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fyLabel, makeDbl } from "./fy.js";
+import { fyLabel, makeDbl, fyOpt } from "./fy.js";
 
 // 残高試算表（月次・期間）── 弥生会計の「残高試算表」と同じ見せ方
 //  期間(1〜12)・全期間／貸借対照表・損益計算書／科目のグループ開閉・計行／構成比／前期比較／単位切替／Excel(CSV)出力
@@ -95,20 +96,19 @@ export default function TrialBalance({ firstFy, onOpen }) {
   return (
     <div className="yz">
       <div className="yz-title">残高試算表（月次・期間）</div>
+      <PrintSlot><button type="button" className="yz-btn" onClick={() => setPrinting(true)}>印刷</button></PrintSlot>
 
       <div className="yz-opts">
         <label><input type="checkbox" checked={opt.summary} onChange={() => setO("summary")} />要約表示</label>
         <label><input type="checkbox" checked={opt.compare} onChange={() => setO("compare")} />前期比較表示</label>
         <label><input type="checkbox" checked={opt.zero} onChange={() => setO("zero")} />残高 0 を表示</label>
-        <button type="button" className="yz-btn" onClick={() => setPrinting(true)} style={{ marginLeft: "auto" }}>印刷</button>
-        <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
       </div>
 
       <div className="yz-bar">
         <label className="yz-sel">
           <span>期</span>
           <select value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {fyOpts.map((y) => <option key={y} value={y}>{fyLabel(y, data.startMonth, firstFy)}</option>)}
+            {fyOpts.map((y) => <option key={y} value={y}>{fyOpt(y, data.startMonth, firstFy)}</option>)}
           </select>
         </label>
         <div className="yz-periods" role="group" aria-label="期間">
@@ -168,6 +168,11 @@ export default function TrialBalance({ firstFy, onOpen }) {
             })}
           </tbody>
         </table>
+      </div>
+
+      <div className="yz-bar yz-export">
+        <span style={{ fontSize: 13, fontWeight: 700 }}>CSV出力</span>
+        <button type="button" className="yz-btn" onClick={exportCsv}>Excel(CSV)</button>
       </div>
 
       {printing && (
