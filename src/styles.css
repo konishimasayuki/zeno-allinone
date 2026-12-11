@@ -1010,17 +1010,18 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .sd-items div{display:flex;justify-content:space-between;gap:10px}
 
 /* ---- ホーム（ダッシュボード）---- */
-.hm{max-width:1200px;display:flex;flex-direction:column;gap:16px}
+.hm{max-width:1200px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.hm>*{min-width:0}
 .hm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .hm-head small{color:#8A8A86;font-size:11px}.hm-head h2{margin:0;font-size:22px;font-weight:800}
 .hm-card{background:#fff;border:1px solid #E6E3DC;border-radius:16px;padding:18px 20px;text-align:left;font-family:inherit}
 .hm-card header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .hm-card header b{font-size:14px}.hm-card header span:not(.hm-badge){font-size:12px;color:#8A8A86}
 .hm-badge{background:#FBE3DB;color:#C2391A;border-radius:999px;font-size:11px;font-weight:800;padding:2px 9px}
-.hm-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.hm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .hm-kpi{display:flex;flex-direction:column;gap:4px;cursor:pointer;border:1px solid #E6E3DC}
 .hm-kpi:hover{border-color:#141414}
-.hm-kpi span{font-size:12px;color:#7A786F}.hm-kpi b{font-size:28px;font-weight:800;letter-spacing:-.01em;font-family:Sora,inherit}.hm-kpi b.txt{font-size:26px}
+.hm-kpi span{font-size:12px;color:#7A786F}.hm-kpi b{font-size:28px;font-weight:800;letter-spacing:-.01em;font-family:Sora,inherit;overflow-wrap:anywhere}.hm-kpi b.txt{font-size:26px}
 .hm-kpi em{font-style:normal;font-size:12px;font-weight:700;color:#6B6A63}.hm-kpi em.up{color:#0B6E52}.hm-kpi em.down{color:#B3341A}
 .hm-mid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px}
 .hm-bars{display:flex;align-items:flex-end;gap:14px;height:230px;padding-top:6px}
@@ -1042,7 +1043,9 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .hm-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .hm-mods button{border:1px solid #E6E3DC;background:#fff;border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:6px}
 .hm-mods button:hover{border-color:#141414}.hm-mods small{color:#D4451F;font-size:11px;font-weight:700}.hm-mods b{font-size:14px}
-@media (max-width:900px){.hm-kpis{grid-template-columns:repeat(2,1fr)}.hm-mid,.hm-low{grid-template-columns:1fr}.hm-bars{height:190px;gap:8px}}
+@media (max-width:900px){.hm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-mid,.hm-low{grid-template-columns:1fr}.hm-bars{height:190px;gap:8px}}
+
+@media (max-width:520px){.hm-card{padding:14px}.hm-kpis{gap:10px}.hm-kpi b{font-size:clamp(16px,5.4vw,22px)}.hm-kpi b.txt{font-size:clamp(16px,5vw,20px)}.hm-kpi span,.hm-kpi em{font-size:11.5px}}
 
 /* ---- 設定（会社情報・社員アカウント）---- */
 .nav-co{background:#1E1E1E;border-radius:10px;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:2px}
