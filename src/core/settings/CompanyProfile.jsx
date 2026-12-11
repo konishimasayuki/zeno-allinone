@@ -76,8 +76,9 @@ export default function CompanyProfile({ canEdit, user }) {
   const dis = !canEdit;
   const enabled = user.enabledModules || [];
 
-  const Fld = ({ k, label, ph, wide }) => (
-    <label className={"fld" + (wide ? " wide-col" : "")}><span>{label}</span>
+  // 注意：入力欄を「関数の中で定義したコンポーネント」にすると、1文字ごとに作り直されて入力が途切れる。通常の関数として呼び出す。
+  const fld = ({ k, label, ph, wide }) => (
+    <label key={k} className={"fld" + (wide ? " wide-col" : "")}><span>{label}</span>
       <input value={f[k] || ""} onChange={(e) => set(k, e.target.value)} placeholder={ph} disabled={dis} />
     </label>
   );
@@ -87,11 +88,11 @@ export default function CompanyProfile({ canEdit, user }) {
       <section className="st-card">
         <h3>会社情報</h3>
         <div className="form2">
-          <Fld k="companyName" label="会社名" ph="株式会社〇〇" />
-          <Fld k="representative" label="代表者" ph="代表取締役 〇〇 〇〇" />
-          <Fld k="address" label="住所" ph="福岡県福岡市中央区天神1-2-3" wide />
-          <Fld k="tel" label="電話" ph="092-123-4567" />
-          <Fld k="invoiceNo" label="適格請求書の登録番号" ph="T1234567890123" />
+          {fld({ k: 'companyName', label: '会社名', ph: '株式会社〇〇' })}
+          {fld({ k: 'representative', label: '代表者', ph: '代表取締役 〇〇 〇〇' })}
+          {fld({ k: 'address', label: '住所', ph: '福岡県福岡市中央区天神1-2-3', wide: true })}
+          {fld({ k: 'tel', label: '電話', ph: '092-123-4567' })}
+          {fld({ k: 'invoiceNo', label: '適格請求書の登録番号', ph: 'T1234567890123' })}
           <label className="fld"><span>決算月</span>
             <select value={f.fiscalMonth || ""} onChange={(e) => set("fiscalMonth", e.target.value)} disabled={dis}>
               <option value="">未設定</option>{MONTHS.map((m) => <option key={m}>{m}</option>)}
@@ -101,9 +102,9 @@ export default function CompanyProfile({ canEdit, user }) {
             <input list="closings" value={f.closingPay || ""} onChange={(e) => set("closingPay", e.target.value)} placeholder="末日締め・翌月25日払い" disabled={dis} />
             <datalist id="closings">{CLOSINGS.map((c) => <option key={c} value={c} />)}</datalist>
           </label>
-          <Fld k="postal" label="郵便番号" ph="810-0001" />
-          <Fld k="fax" label="FAX" ph="" />
-          <Fld k="email" label="メールアドレス" ph="" wide />
+          {fld({ k: 'postal', label: '郵便番号', ph: '810-0001' })}
+          {fld({ k: 'fax', label: 'FAX', ph: '' })}
+          {fld({ k: 'email', label: 'メールアドレス', ph: '', wide: true })}
           <label className="fld wide-col"><span>振込先（請求書等に表示）</span>
             <textarea rows={3} value={f.bankInfo || ""} onChange={(e) => set("bankInfo", e.target.value)} placeholder={"〇〇銀行 〇〇支店\n普通 1234567\nカ）〇〇"} disabled={dis} />
           </label>
