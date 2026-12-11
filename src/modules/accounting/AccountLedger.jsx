@@ -1,5 +1,6 @@
 import AcctPrint from "./AcctPrint.jsx";
-import { useMemo, useRef, useState } from "react";
+import { ERR_TEXT, putJournal, recalcTax } from "./journalEdit.js";
+import { Fragment, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
 import { addYm, fmtYm, fyLabel, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm, sideSign } from "./fy.js";
 
@@ -13,7 +14,7 @@ function computeLedger(acc, journals, accounts, months, lo, hi, startYm) {
       if (l.accountCode !== code) continue;
       const amt = Number(l.amount) || 0;
       const names = [...new Set(j.lines.filter((x) => x.side !== l.side).map((x) => accounts.find((a) => a.code === x.accountCode)?.name || x.accountName || x.accountCode))];
-      ents.push({ j, ym: (j.date || "").slice(0, 7), debit: l.side === "debit" ? amt : 0, credit: l.side === "credit" ? amt : 0, counter: names.length > 1 ? "諸口" : names[0] || "" });
+      ents.push({ j, line: l, ym: (j.date || "").slice(0, 7), debit: l.side === "debit" ? amt : 0, credit: l.side === "credit" ? amt : 0, counter: names.length > 1 ? "諸口" : names[0] || "" });
     }
   }
   const fromYm = months[lo - 1];
@@ -44,7 +45,7 @@ function computeLedger(acc, journals, accounts, months, lo, hi, startYm) {
 // 勘定科目明細（弥生会計の「勘定科目明細」＝総勘定元帳）
 //  その科目の 借方・貸方・残高 を日付順に表示。月ごとに「月計」「累計」を出す。
 //  行をダブルクリック（スマホはダブルタップ）→ その仕訳を仕訳日記帳で開く。CSVは「この科目」「全科目」を選べる。
-export default function AccountLedger({ firstFy, journals, accounts, startMonth, init = {}, go }) {
+export default function AccountLedger({ firstFy, journals, accounts, startMonth, init = {}, go, onChanged }) {
   const fys = useMemo(() => fyList(journals, startMonth), [journals, startMonth]);
   const curFy = fyOfYm(nowYm(), startMonth);
   const [code, setCode] = useState(init.code || accounts[0]?.code || "");
@@ -52,6 +53,8 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
   const [from, setFrom] = useState(init.from ?? 1);
   const [to, setTo] = useState(init.to ?? 12);
   const [printing, setPrinting] = useState(false);
+  const [ed, setEd] = useState(null); // 編集中の明細行 { key, jid, date, description, amt, side, focus, err, busy }
+  const edRef = useRef(null); edRef.current = ed;
   const [scope, setScope] = useState("one"); // CSV出力：one=この科目 / all=全科目
   const dbl = useRef(makeDbl()).current;
 
@@ -96,6 +99,32 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
     }
     return out;
   };
+  // ---- その場で修正：日付・摘要・金額。2行だけの仕訳は相手側も同じ金額に直す（複合仕訳は仕訳日記帳で） ----
+  async function startEdit(e, key, focus) {
+    if (edRef.current?.key === key) return;
+    if (edRef.current && !(await commit())) return;
+    setEd({ key, jid: e.j.id, date: e.j.date, description: e.j.description || "", amt: String(e.debit || e.credit), side: e.line.side, orig: e.line, focus, err: "", busy: false });
+  }
+  async function commit() {
+    const x = edRef.current; if (!x) return true;
+    const j = journals.find((v) => v.id === x.jid);
+    const amount = Number(String(x.amt).replace(/,/g, "")) || 0;
+    if (!(amount > 0)) { setEd((p) => ({ ...p, err: "金額を入れてください" })); return false; }
+    if (x.date === j.date && x.description === (j.description || "") && amount === Number(x.orig.amount)) { setEd(null); return true; }
+    let lines = j.lines.map((l) => (l === undefined ? l : { ...l }));
+    const idx = j.lines.findIndex((l) => l.side === x.orig.side && l.accountCode === x.orig.accountCode && l.amount === x.orig.amount);
+    if (amount !== Number(x.orig.amount)) {
+      if (j.lines.length !== 2) { setEd((p) => ({ ...p, err: "複合仕訳の金額は、仕訳日記帳でほかの行といっしょに直してください" })); return false; }
+      lines = lines.map((l) => recalcTax({ ...l, amount }));
+    }
+    setEd((p) => ({ ...p, busy: true }));
+    const r = await putJournal(j.id, { date: x.date, description: x.description, lines });
+    if (r.cancelled) { setEd((p) => ({ ...p, busy: false })); return false; }
+    if (!r.ok) { setEd((p) => ({ ...p, busy: false, err: ERR_TEXT[r.error] || "保存できませんでした" })); return false; }
+    setEd(null); onChanged?.(); return true;
+  }
+  const onKey = (ev) => { if (ev.nativeEvent.isComposing) return; if (ev.key === "Enter") { ev.preventDefault(); commit(); } else if (ev.key === "Escape") setEd(null); };
+
   const money = (v) => (v === "" ? "" : nf(v));
   const open = (e, p) => go("diary", { fy, from: p, to: p, focus: e.j.id });
 
@@ -142,11 +171,26 @@ export default function AccountLedger({ firstFy, journals, accounts, startMonth,
               {data.rows.map((r, i) => {
                 if (r.kind === "ent") {
                   const { e } = r;
+                  const key = `${e.j.id}:${i}`, on = ed?.key === key;
+                  const cellCls = on ? " ye-cell" : " yz-edt";
                   return (
-                    <tr key={i} className="yz-dbl" onClick={() => dbl(`${e.j.id}:${i}`, () => open(e, r.p))}>
-                      <td className="lbl">{(e.j.date || "").slice(5).replace("-", "/")}</td><td className="lbl2">{e.counter}</td>
-                      <td className="num">{money(e.debit || "")}</td><td className="num">{money(e.credit || "")}</td><td className={`num strong${r.balance < 0 ? " neg" : ""}`}>{nf(r.balance)}</td><td className="lbl2">{e.j.description}</td><td className="mono">{e.j.code}</td>
+                    <Fragment key={i}>
+                    <tr className={on ? "focus" : ""}>
+                      <td className={"lbl" + cellCls} onClick={() => startEdit(e, key, "date")}>{on ? <input className="ye-in" type="date" autoFocus={ed.focus === "date"} value={ed.date} onChange={(v) => setEd((p) => ({ ...p, date: v.target.value, err: "" }))} onKeyDown={onKey} /> : (e.j.date || "").slice(5).replace("-", "/")}</td>
+                      <td className="lbl2">{e.counter}</td>
+                      {["debit", "credit"].map((sd) => (
+                        <td key={sd} className={"num" + (e.line.side === sd ? cellCls : "")} onClick={() => e.line.side === sd && startEdit(e, key, "amt")}>
+                          {on && e.line.side === sd
+                            ? <input className="ye-in num" inputMode="numeric" autoFocus={ed.focus === "amt"} value={ed.amt ? nf(String(ed.amt).replace(/,/g, "")) : ""} onChange={(v) => setEd((p) => ({ ...p, amt: v.target.value.replace(/[^0-9]/g, ""), err: "" }))} onKeyDown={onKey} onFocus={(v) => v.target.select()} />
+                            : money(sd === "debit" ? e.debit || "" : e.credit || "")}
+                        </td>
+                      ))}
+                      <td className={`num strong${r.balance < 0 ? " neg" : ""}`}>{nf(r.balance)}</td>
+                      <td className={"lbl2" + cellCls} onClick={() => startEdit(e, key, "desc")}>{on ? <input className="ye-in" autoFocus={ed.focus === "desc"} value={ed.description} onChange={(v) => setEd((p) => ({ ...p, description: v.target.value, err: "" }))} onKeyDown={onKey} /> : e.j.description}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{on ? <><button type="button" className="yz-btn on" disabled={ed.busy} onClick={commit}>保存</button> <button type="button" className="yz-btn" onClick={() => setEd(null)}>取消</button></> : <button type="button" className="yz-jump mono" title="この仕訳を仕訳日記帳で開く" onClick={() => open(e, r.p)}>{e.j.code} ↗</button>}</td>
                     </tr>
+                    {on && ed.err && <tr><td colSpan={7} className="login-err" style={{ padding: "6px 10px" }}>{ed.err}</td></tr>}
+                    </Fragment>
                   );
                 }
                 const cls = r.kind === "carry" ? "k-head" : r.kind === "month" ? "k-sum" : "k-profit";

@@ -17,7 +17,8 @@ const ERR = {
 const errText = (j) => (j.error === "in_use" ? `仕訳で ${j.count} 件使われているため削除できません。「使用しない」にすると入力候補から外せます。` : ERR[j.error] || "保存できませんでした");
 
 export default function AccountingSettings() {
-  const [tab, setTab] = useState("accounts");
+  const [tab, setTab] = useState(() => { try { return localStorage.getItem("zeno:acctSettingsTab") || "accounts"; } catch { return "accounts"; } });
+  useEffect(() => { try { localStorage.setItem("zeno:acctSettingsTab", tab); } catch {} }, [tab]);
   return (
     <div className="page ledger">
       <div className="ledger-top"><h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>会計設定</h2></div>

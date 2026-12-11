@@ -1,13 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import { nf, withPastAck } from "./fy.js";
+import AcctInput, { label, norm } from "./AcctInput.jsx";
 
 // 仕訳入力（弥生会計の「仕訳日記帳」入力の見せ方）
 //  日付・摘要を入れ、借方／貸方に「勘定科目」と「金額」を並べる。科目は コード・名前の一部を打つと候補が出る。
 //  1行目に金額を入れると反対側にも同額が入る。複合仕訳は「＋行を追加」。登録後は日付を残して続けて入力できる。
 const today = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 const blank = () => ({ dName: "", dAmt: "", dSub: "", dTax: null, cName: "", cAmt: "", cSub: "", cTax: null });
-const label = (a) => `${a.code} ${a.name}`;
-const norm = (t) => String(t || "").normalize("NFKC").trim();
 
 // 消費税の区分（金額は税込で入れる。税額は 税込 × 税率 ÷ (100+税率) を切り捨て）
 const TAXC = {
@@ -23,46 +22,6 @@ const defaultCat = (a, side) => {
   return a.type === "revenue" && !NONTAX.includes(a.code) ? "S10" : "OUT";
 };
 const taxOf = (amount, cat) => { const r = TAXC[cat]?.r || 0; return r ? Math.floor((amount * r) / (100 + r)) : 0; };
-
-// 勘定科目の入力欄：コードの頭や名前の一部を打つと候補が出る（↑↓とEnter／タップで選ぶ）
-function AcctInput({ accounts, value, onChange, onPick, inputRef, placeholder, bad }) {
-  const [open, setOpen] = useState(false);
-  const [act, setAct] = useState(-1);
-  const items = useMemo(() => {
-    const t = norm(value);
-    if (!t) return accounts.slice(0, 40);
-    const byCode = accounts.filter((a) => a.code.startsWith(t));
-    const byName = accounts.filter((a) => !a.code.startsWith(t) && (a.name.includes(t) || label(a) === t));
-    return [...byCode, ...byName].slice(0, 40);
-  }, [accounts, value]);
-  const pick = (a) => { onPick(a); setOpen(false); setAct(-1); };
-  const onKey = (e) => {
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setAct((x) => Math.min(items.length - 1, x + 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setAct((x) => Math.max(0, x - 1)); }
-    else if (e.key === "Enter" && open && items.length && (act >= 0 || norm(value))) { e.preventDefault(); pick(items[act >= 0 ? act : 0]); }
-    else if (e.key === "Escape") setOpen(false);
-  };
-  return (
-    <div className="ye-ac">
-      <input
-        ref={inputRef} className={"ye-in" + (bad ? " bad" : "")} placeholder={placeholder} value={value} autoComplete="off"
-        onChange={(e) => { onChange(e.target.value); setOpen(true); setAct(-1); }}
-        onFocus={() => setOpen(true)} onKeyDown={onKey}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
-      />
-      {open && items.length > 0 && (
-        <ul className="ye-sg" role="listbox">
-          {items.map((a, i) => (
-            <li key={a.code} role="option" aria-selected={i === act} className={i === act ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); pick(a); }}>
-              <b className="mono">{a.code}</b> {a.name}<small>{a.sub}</small>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 export default function JournalEntry({ accounts: allAccounts, subs = {}, tax = null, onBack }) {
   const accounts = useMemo(() => allAccounts.filter((a) => !a.hidden), [allAccounts]); // 「使用しない」科目は候補に出さない

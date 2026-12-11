@@ -1,5 +1,7 @@
+import AcctInput, { label as acLabel, makeResolve } from "./AcctInput.jsx";
 import AcctPrint from "./AcctPrint.jsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ERR_TEXT, putJournal, recalcTax } from "./journalEdit.js";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import AccountSelect from "./AccountSelect.jsx";
 import { addYm, fmtYm, fyLabel, withPastAck, fyList, fyOfYm, fyStartYm, makeDbl, nf, nowYm, periodOfYm } from "./fy.js";
 
@@ -15,7 +17,10 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
   const [code, setCode] = useState(init.code ?? "");
   const [q, setQ] = useState("");
   const [printing, setPrinting] = useState(false);
-  const dbl = useRef(makeDbl()).current;
+  const edRef = useRef(null);
+  const [ed, setEdState] = useState(null); // 編集中の仕訳 { id, date, description, D:[], C:[], focus, err, busy }
+  const setEd = (v) => { edRef.current = typeof v === "function" ? v(edRef.current) : v; setEdState(edRef.current); };
+  const resolve = useMemo(() => makeResolve(accounts), [accounts]);
   const focusRef = useRef(null);
   const name = useMemo(() => Object.fromEntries(accounts.map((a) => [a.code, a.name])), [accounts]);
 
@@ -42,7 +47,7 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     for (let i = 0; i < n; i++) {
       if (D[i]) totalD += Number(D[i].amount) || 0;
       if (C[i]) totalC += Number(C[i].amount) || 0;
-      rows.push({ j, ji, i, first: i === 0, d: D[i], c: C[i] });
+      rows.push({ j, ji, i, first: i === 0, last: i === n - 1, d: D[i], c: C[i] });
     }
   });
 
@@ -57,12 +62,59 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
     if (r.cancelled) return;
     onChanged();
   }
-  const acctCell = (l, j) => (l ? (
-    <td className={`lbl yz-dbl${code && l.accountCode === code ? " hl" : ""}`} onClick={() => dbl(`${j.id}:${l.accountCode}:${l.side}`, () => open(l, j))}>{name[l.accountCode] || l.accountName || l.accountCode}{l.subAccount && <small className="yz-subn">{l.subAccount}</small>}</td>
-  ) : <td className="lbl" />);
-  const amtCell = (l, j) => (l ? (
-    <td className={`num yz-dbl${code && l.accountCode === code ? " hl" : ""}`} onClick={() => dbl(`${j.id}:${l.accountCode}:${l.side}`, () => open(l, j))}>{nf(l.amount)}</td>
-  ) : <td className="num" />);
+  // ---- その場で修正（弥生会計のように、セルをクリックするとその仕訳が入力欄になる） ----
+  const toDraft = (l) => ({ ...l, txt: `${l.accountCode} ${name[l.accountCode] || l.accountName || ""}`, amt: String(l.amount) });
+  async function startEdit(j, focus) {
+    if (edRef.current?.id === j.id) return;
+    if (edRef.current && !(await commit())) return; // 別の仕訳を直していたら、先にそれを保存
+    setEd({ id: j.id, date: j.date, description: j.description || "", D: j.lines.filter((l) => l.side === "debit").map(toDraft), C: j.lines.filter((l) => l.side === "credit").map(toDraft), focus, err: "", busy: false });
+  }
+  const setLine = (side, i, patch) => setEd((e) => ({ ...e, err: "", [side]: e[side].map((l, k) => (k === i ? { ...l, ...patch } : l)) }));
+  async function commit() {
+    const e = edRef.current; if (!e) return true;
+    const j = journals.find((x) => x.id === e.id);
+    const build = (side, arr) => arr.map((l) => {
+      const a = resolve(l.txt); if (!a) throw new Error(`${side === "debit" ? "借方" : "貸方"}の勘定科目を確認してください`);
+      const amount = Number(String(l.amt).replace(/,/g, "")) || 0; if (!(amount > 0)) throw new Error("金額を入れてください");
+      const same = a.code === l.accountCode;
+      const { txt, amt, ...rest } = l;
+      const base = same ? rest : { side, taxLine: undefined, ...Object.fromEntries(["taxCat", "taxRate", "taxAmount", "taxSplit", "subAccount"].map((k) => [k, undefined])), accountCode: a.code, accountName: a.name, amount, side };
+      return recalcTax({ ...base, side, accountCode: a.code, accountName: a.name, amount });
+    });
+    let lines;
+    try { lines = [...build("debit", e.D), ...build("credit", e.C)]; } catch (x) { setEd((p) => ({ ...p, err: x.message })); return false; }
+    const same = e.date === j.date && e.description === (j.description || "") && lines.length === j.lines.length && lines.every((l) => j.lines.some((o) => o.side === l.side && o.accountCode === l.accountCode && o.amount === l.amount));
+    if (same) { setEd(null); return true; }
+    setEd((p) => ({ ...p, busy: true }));
+    const r = await putJournal(e.id, { date: e.date, description: e.description, lines });
+    if (r.cancelled) { setEd((p) => ({ ...p, busy: false })); return false; }
+    if (!r.ok) { setEd((p) => ({ ...p, busy: false, err: ERR_TEXT[r.error] || "保存できませんでした" + (r.debit !== undefined ? `（借方 ${nf(r.debit)} ／ 貸方 ${nf(r.credit)}）` : "") })); return false; }
+    setEd(null); onChanged(); return true;
+  }
+  const cancel = () => setEd(null);
+  const onKey = (e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") cancel(); };
+
+  const jump = (l, j) => <button type="button" className="yz-jump" title="この科目の勘定科目明細へ" onClick={(ev) => { ev.stopPropagation(); open(l, j); }}>↗</button>;
+  const acctCell = (l, j) => {
+    if (!l) return <td className="lbl" />;
+    const side = l.side === "debit" ? "D" : "C";
+    if (ed?.id === j.id) {
+      const arr = side === "D" ? ed.D : ed.C, i = (side === "D" ? j.lines.filter((x) => x.side === "debit") : j.lines.filter((x) => x.side === "credit")).indexOf(l);
+      const dl = arr[i]; if (!dl) return <td className="lbl" />;
+      return <td className="lbl ye-cell"><AcctInput accounts={accounts} value={dl.txt} autoFocus={ed.focus === `${side}${i}a`} placeholder="科目" bad={!!dl.txt.trim() && !resolve(dl.txt)} onChange={(v) => setLine(side === "D" ? "D" : "C", i, { txt: v })} onPick={(a) => setLine(side === "D" ? "D" : "C", i, { txt: acLabel(a) })} /></td>;
+    }
+    return <td className={`lbl yz-edt${code && l.accountCode === code ? " hl" : ""}`} onClick={() => startEdit(j, `${side}${(side === "D" ? j.lines.filter((x) => x.side === "debit") : j.lines.filter((x) => x.side === "credit")).indexOf(l)}a`)}>{name[l.accountCode] || l.accountName || l.accountCode}{l.subAccount && <small className="yz-subn">{l.subAccount}</small>}{jump(l, j)}</td>;
+  };
+  const amtCell = (l, j) => {
+    if (!l) return <td className="num" />;
+    const side = l.side === "debit" ? "D" : "C";
+    const idx = (side === "D" ? j.lines.filter((x) => x.side === "debit") : j.lines.filter((x) => x.side === "credit")).indexOf(l);
+    if (ed?.id === j.id) {
+      const dl = (side === "D" ? ed.D : ed.C)[idx]; if (!dl) return <td className="num" />;
+      return <td className="num ye-cell"><input className="ye-in num" inputMode="numeric" autoFocus={ed.focus === `${side}${idx}m`} value={dl.amt ? nf(String(dl.amt).replace(/,/g, "")) : ""} onChange={(e) => setLine(side, idx, { amt: e.target.value.replace(/[^0-9]/g, "") })} onKeyDown={onKey} onFocus={(e) => e.target.select()} /></td>;
+    }
+    return <td className={`num yz-edt${code && l.accountCode === code ? " hl" : ""}`} onClick={() => startEdit(j, `${side}${idx}m`)}>{nf(l.amount)}</td>;
+  };
 
   return (
     <div className="yz">
@@ -100,13 +152,16 @@ export default function DiaryBook({ firstFy, journals, accounts, startMonth, ini
               const { j } = r;
               const foc = init.focus === j.id;
               return (
-                <tr key={`${j.id}:${r.i}`} ref={foc && r.first ? focusRef : null} className={`${r.first ? "k-jfirst" : ""}${r.ji % 2 ? " k-jalt" : ""}${foc ? " focus" : ""}`}>
-                  <td className="lbl">{r.first ? <><span className="yr">{(j.date || "").slice(0, 4)}/</span>{(j.date || "").slice(5).replace("-", "/")}</> : ""}</td>
+                <Fragment key={`${j.id}:${r.i}`}>
+                <tr ref={foc && r.first ? focusRef : null} className={`${r.first ? "k-jfirst" : ""}${r.ji % 2 ? " k-jalt" : ""}${foc ? " focus" : ""}`}>
+                  <td className={"lbl" + (ed?.id === j.id ? " ye-cell" : " yz-edt")} onClick={() => r.first && startEdit(j, "date")}>{r.first ? (ed?.id === j.id ? <input className="ye-in" type="date" autoFocus={ed.focus === "date"} value={ed.date} onChange={(e) => setEd((p) => ({ ...p, date: e.target.value, err: "" }))} onKeyDown={onKey} /> : <><span className="yr">{(j.date || "").slice(0, 4)}/</span>{(j.date || "").slice(5).replace("-", "/")}</>) : ""}</td>
                   <td className="mono hide-m">{r.first ? j.code : ""}</td>
                   {acctCell(r.d, j)}{amtCell(r.d, j)}{acctCell(r.c, j)}{amtCell(r.c, j)}
-                  <td className="lbl2">{r.first ? j.description : ""}</td>
-                  <td>{r.first && <button type="button" className="jr-del" onClick={() => del(j)} aria-label="削除">×</button>}</td>
+                  <td className={"lbl2" + (ed?.id === j.id ? " ye-cell" : " yz-edt")} onClick={() => r.first && startEdit(j, "desc")}>{r.first ? (ed?.id === j.id ? <input className="ye-in" autoFocus={ed.focus === "desc"} value={ed.description} onChange={(e) => setEd((p) => ({ ...p, description: e.target.value, err: "" }))} onKeyDown={onKey} /> : j.description) : ""}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{r.first && (ed?.id === j.id ? <><button type="button" className="yz-btn on" disabled={ed.busy} onClick={commit}>保存</button> <button type="button" className="yz-btn" onClick={cancel}>取消</button></> : <button type="button" className="jr-del" onClick={() => del(j)} aria-label="削除">×</button>)}</td>
                 </tr>
+                {r.last && ed?.id === j.id && ed.err && <tr className="ye-errrow"><td colSpan={8} className="login-err" style={{ padding: "6px 10px" }}>{ed.err}</td></tr>}
+                </Fragment>
               );
             })}
           </tbody>

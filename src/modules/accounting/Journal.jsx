@@ -13,7 +13,8 @@ const ACCENT = "#0B6E52";
 
 export default function Journal({ onBack }) {
   const { user } = useAuth();
-  const [tab, setTab] = useState("diary"); // diary(仕訳日記帳) | ledger(勘定科目明細) | trial(試算表) | trend(月次推移表)
+  const [tab, setTab] = useState(() => { try { return localStorage.getItem("zeno:journalTab") || "diary"; } catch { return "diary"; } });
+  useEffect(() => { try { localStorage.setItem("zeno:journalTab", tab); } catch {} }, [tab]); // diary(仕訳日記帳) | ledger(勘定科目明細) | trial(試算表) | trend(月次推移表)
   const [nav, setNav] = useState({}); // 画面間ジャンプの指定：{ code, fy, from, to, focus }
   const [nonce, setNonce] = useState(0);
   const [startMonth, setStartMonth] = useState(1);
@@ -53,6 +54,8 @@ export default function Journal({ onBack }) {
     setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs); setTax(d.tax); setFirstFy(d.firstFy);
     setLoading(false);
   }
+  // 画面を切り替えずにデータだけ読み直す（修正・削除のあと。選んでいる期間や科目を保つ）
+  async function refresh() { const d = await fetchAll(); setJournals(d.journals); setAccounts(d.accounts); setSubs(d.subs); }
   useEffect(() => { init(); }, []);
 
   if (creating) return <JournalEntry accounts={accounts} subs={subs} tax={tax} onBack={() => { setCreating(false); init(); }} />;
@@ -76,9 +79,9 @@ export default function Journal({ onBack }) {
       </div>
 
       {loading ? <p className="muted">読み込み中…</p> : tab === "diary" ? (
-        <DiaryBook key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} onChanged={init} go={go} />
+        <DiaryBook key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} onChanged={refresh} go={go} />
       ) : tab === "ledger" ? (
-        <AccountLedger key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} go={go} />
+        <AccountLedger key={nonce} firstFy={firstFy} journals={journals} accounts={accounts} startMonth={startMonth} init={nav} go={go} onChanged={refresh} />
       ) : tab === "tax" ? (
         <TaxSummary key={nonce} firstFy={firstFy} journals={journals} startMonth={startMonth} tax={tax} onTaxSaved={init} />
       ) : tab === "trend" ? (

@@ -1,5 +1,5 @@
 import Logo from "../../shared/Logo.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { MODULES } from "../modules.js";
 import { visibleNav, locate, Planned } from "../nav.jsx";
@@ -16,21 +16,26 @@ export default function AppShell() {
   return <DemoSeeder user={user}><Shell /></DemoSeeder>;
 }
 
+// 更新（再読み込み）しても今の画面に戻れるよう、開いている画面を端末に覚えておく
+const LS = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 function Shell() {
   const { user, logout } = useAuth();
+  const saved = useMemo(() => LS(`zeno:view:${user.company || ""}:${user.id || user.name || ""}`), []); // eslint-disable-line
+  const viewKey = `zeno:view:${user.company || ""}:${user.id || user.name || ""}`;
   const visible = MODULES.filter((m) => user.effectiveModules.includes(m.id));
-  const [active, setActive] = useState("home");
+  const [active, setActive] = useState(saved?.active || "home");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [setTab, setSetTab] = useState("profile");
+  const [setTab, setSetTab] = useState(saved?.setTab || "profile");
   const nav = visibleNav(user.effectiveModules);
-  const [sub, setSub] = useState(null);
+  const [sub, setSub] = useState(saved?.sub ?? null);
   const open = (gid, sid) => { setActive(gid); setSub(sid); setExp(gid); setMenuOpen(false); };
   const goModule = (mid) => { if (mid === "settings") return setActive("settings"); const l = locate(mid, nav); if (l) open(l.group, l.sub); };
 
   const cur = MODULES.find((m) => m.id === active) || null;
   const [aiOpen, setAiOpen] = useState(false);
   // メニューの開閉（タップでツリーを開く／閉じる。移動はサブ項目のタップで行う）
-  const [exp, setExp] = useState(null);
+  const [exp, setExp] = useState(saved?.exp ?? null);
+  useEffect(() => { try { localStorage.setItem(viewKey, JSON.stringify({ active, sub, exp, setTab })); } catch {} }, [active, sub, exp, setTab]); // eslint-disable-line
   const toggle = (id) => setExp((v) => (v === id ? null : id));
   const canAi = user.effectiveModules.includes("chat");
   // どこからでも「この画面を開く」（AIの回答のボタンなど）
