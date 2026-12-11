@@ -67,9 +67,9 @@ export default function Journal({ onBack }) {
         <button className="btn-primary sm" style={{ background: ACCENT }} onClick={() => setCreating(true)}>＋ 仕訳を入力</button>
       </div>
 
-      {!fiscalSet && <p className="login-err" style={{ margin: "0 0 10px" }}>決算月が未設定のため、12月決算（1月〜12月）として表示しています。設定 → 会社情報で決算月を入れると、期首・期末がその月に変わります。</p>}
+      {!loading && !fiscalSet && <p className="login-err" style={{ margin: "0 0 10px" }}>決算月が未設定のため、12月決算（1月〜12月）として表示しています。設定 → 会社情報で決算月を入れると、期首・期末がその月に変わります。</p>}
 
-      {fiscalSet && firstFy === null && <p className="login-err" style={{ margin: "0 0 10px" }}>今が第何期かが未設定です。会計設定 → 会計期間で入れると、期の表示に「第◯期」が付きます。</p>}
+      {!loading && fiscalSet && firstFy === null && <p className="login-err" style={{ margin: "0 0 10px" }}>今が第何期かが未設定です。会計設定 → 会計期間で入れると、期の表示に「第◯期」が付きます。</p>}
 
       <div className="tabs">
         {[["diary", "仕訳日記帳"], ["ledger", "勘定科目明細"], ["trial", "試算表"], ["trend", "月次推移表"], ["tax", "消費税集計"]].map(([k, l]) => (
