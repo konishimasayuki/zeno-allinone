@@ -1166,3 +1166,21 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .ot-bar{height:9px;border-radius:5px;background:#e6e9ef;overflow:hidden;margin-top:3px}.ot-bar i{display:block;height:100%}
 
 .form2 input,.form2 select,.form2 textarea{min-width:0;max-width:100%;box-sizing:border-box}
+
+/* 業務支援：カレンダー・AI */
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid #e6e9ef;border-left:1px solid #e6e9ef}
+.cal-h{padding:6px;text-align:center;font-size:12px;font-weight:700;border-right:1px solid #e6e9ef;border-bottom:1px solid #e6e9ef;background:#fafbfc}
+.cal-cell{min-height:96px;padding:4px;border-right:1px solid #e6e9ef;border-bottom:1px solid #e6e9ef;cursor:pointer;overflow:hidden}
+.cal-cell.dim{background:#fafafa;color:#aaa}.cal-cell.today{background:#FFF7E8}
+.cal-d{font-size:12px;font-weight:700;margin-bottom:2px}
+.cal-chip{font-size:11px;padding:2px 5px;margin-bottom:2px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal-col{min-height:240px;padding:4px;border:1px solid #e6e9ef;border-radius:8px}.cal-col.today{background:#FFF7E8}
+.ask-ai{border:1px solid #BE185D;color:#BE185D;background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer;margin-right:8px}
+.ai-drawer{position:fixed;top:60px;right:0;bottom:0;width:min(400px,100vw);background:#fff;border-left:1px solid #d9dfea;box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column}
+.ai-drawer-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #e6e9ef}
+.ai-chat{display:flex;flex-direction:column;min-height:480px;flex:1;min-height:0}.ai-chat.compact{height:100%}
+.ai-msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ai-msg.user{align-self:flex-end;max-width:85%}.ai-msg.ai{align-self:flex-start;max-width:92%}
+.ai-bubble{padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.7;background:#F3F4F7}.ai-msg.user .ai-bubble{background:#16202e;color:#fff}
+.ai-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-hello .tab{display:block;margin:6px 0}
+.ai-input{display:flex;gap:8px;padding:10px;border-top:1px solid #e6e9ef}.ai-input input{flex:1;padding:9px 10px;border:1px solid #d9dfea;border-radius:8px}

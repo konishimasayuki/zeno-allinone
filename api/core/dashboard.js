@@ -101,8 +101,16 @@ export default async function handler(req, res) {
     const cs = await list(`zeno:${t}:ga:contracts`, (id) => `zeno:${t}:ga:contract:${id}`);
     const soon = cs.filter((c) => c.status === "締結済" && c.endDate && c.endDate >= today && daysBetween(today, c.endDate) <= 60);
     for (const c of soon.slice(0, 2)) out.notices.push({ tag: "期限", tone: "amber", text: `${c.title}の期間が${daysBetween(today, c.endDate)}日後に終了します` });
-    const wait = cs.filter((c) => c.status === "送信済").length;
+    const wait = cs.filter((c) => c.status === "送信済" || c.status === "先方署名済").length;
     if (wait) out.notices.push({ tag: "確認", tone: "blue", text: `先方の確認待ちの電子契約が${wait}件あります` });
+  });
+
+  // ---- 今日の予定（カレンダー）----
+  if (has("tasks")) await safe(async () => {
+    const evs = await list(`zeno:${t}:work:events`, (id) => `zeno:${t}:work:event:${id}`);
+    for (const e of evs.filter((x) => x.date === today && (x.shared || x.createdBy === me.name || (x.attendees || []).includes(me.name) || me.canManageUsers)).sort((a, b) => (a.start || "").localeCompare(b.start || "")))
+      out.schedule.unshift({ time: e.start || "", text: e.title + (e.place ? `（${e.place}）` : "") });
+    out.schedule.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   });
 
   // ---- タスク ----

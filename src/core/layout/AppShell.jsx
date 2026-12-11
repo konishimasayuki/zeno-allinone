@@ -7,6 +7,7 @@ import UsersPage from "../settings/UsersPage.jsx";
 import CompanyProfile from "../settings/CompanyProfile.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
 import DemoSeeder from "./DemoSeeder.jsx";
+import AiChat from "../../modules/work/AiChat.jsx";
 import Home from "./Home.jsx";
 import { MODULE_COMPONENTS } from "../../modules/registry.js";
 
@@ -27,6 +28,14 @@ function Shell() {
   const goModule = (mid) => { if (mid === "settings") return setActive("settings"); const l = locate(mid, nav); if (l) open(l.group, l.sub); };
 
   const cur = MODULES.find((m) => m.id === active) || null;
+  const [aiOpen, setAiOpen] = useState(false);
+  const canAi = user.effectiveModules.includes("chat");
+  // どこからでも「この画面を開く」（AIの回答のボタンなど）
+  useEffect(() => {
+    const h = (e) => { const d = e.detail || {}; if (nav.some((g) => g.id === d.group && g.subs.some((x) => x.id === d.sub))) open(d.group, d.sub); };
+    window.addEventListener("zeno:goto", h);
+    return () => window.removeEventListener("zeno:goto", h);
+  });
 
   return (
     <div className="shell">
@@ -36,12 +45,19 @@ function Shell() {
         {active === "home" && <span className="topbar-cur" style={{ color: "#141414" }}>ホーム</span>}
         {active !== "home" && (() => { const g = nav.find((x) => x.id === active); return g ? <span className="topbar-cur" style={{ color: g.color }}>{g.no} {g.label}</span> : cur ? <span className="topbar-cur" style={{ color: cur.color }}>{cur.no} {cur.label}</span> : null; })()}
         <div className="topbar-right">
+          {canAi && <button className="ask-ai" onClick={() => setAiOpen((v) => !v)}>AIに質問</button>}
           <TopbarDate />
           <span className="topbar-company">{user.companyName}</span>
           <AccountMenu user={user} logout={logout} />
         </div>
       </header>
 
+      {aiOpen && (
+        <aside className="ai-drawer" role="dialog" aria-label="AIに質問">
+          <div className="ai-drawer-h"><b>AIに質問</b><button className="btn-ghost sm" onClick={() => setAiOpen(false)}>閉じる</button></div>
+          <AiChat compact onNavigate={() => setAiOpen(false)} />
+        </aside>
+      )}
       <div className="body">
         <nav className={"sidenav" + (menuOpen ? " open" : "")}>
           <div className="nav-co"><small>会社</small><b>{user.companyName}</b></div>

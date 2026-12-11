@@ -51,6 +51,10 @@ import OnlinePay from "../modules/pos/OnlinePay.jsx";
 import RegisterClose from "../modules/pos/RegisterClose.jsx";
 import Sales from "../modules/pos/Sales.jsx";
 import Attendance from "../modules/attendance/index.jsx";
+import Minutes from "../modules/work/Minutes.jsx";
+import Calendar from "../modules/work/Calendar.jsx";
+import Assistant from "../modules/work/Assistant.jsx";
+import Storage from "../modules/work/Storage.jsx";
 import Tasks from "../modules/tasks/index.jsx";
 import Chat from "../modules/chat/index.jsx";
 
@@ -124,11 +128,11 @@ export const NAV = [
   ] },
   { id: "work", no: "08", label: "業務支援", color: "#BE185D", subs: [
     { id: "chat", label: "チャット・会議", module: "chat", Comp: Chat },
-    { id: "minutes", label: "AI議事録", module: "chat", planned: ["会議の音声や文字起こしから、AIが議事録と決定事項を作成", "決定事項からタスクを作成"] },
+    { id: "minutes", label: "AI議事録", module: "chat", Comp: wrap(Minutes) },
     { id: "tasks", label: "タスク・日報", module: "tasks", Comp: Tasks },
-    { id: "calendar", label: "カレンダー", module: "tasks", planned: ["予定とタスクの期限を月・週・日で表示", "今日の予定をホーム画面に表示"] },
-    { id: "assistant", label: "AIアシスタント", module: "chat", planned: ["画面右上の「AIに質問」から、会社のデータをもとに文章で回答", "回答に関連する画面を開くボタンを表示"] },
-    { id: "storage", label: "ストレージ", module: "chat", planned: ["契約書・領収書・帳票を保管して検索", "電子契約の締結済み書類を自動で保管"] },
+    { id: "calendar", label: "カレンダー", module: "tasks", Comp: wrap(Calendar) },
+    { id: "assistant", label: "AIアシスタント", module: "chat", Comp: wrap(Assistant) },
+    { id: "storage", label: "ストレージ", module: "chat", Comp: wrap(Storage) },
   ] },
 ];
 
