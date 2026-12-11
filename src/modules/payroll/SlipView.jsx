@@ -29,7 +29,28 @@ export function useSlipCfg() {
   return c;
 }
 
-export const slipMeta = (slip, cfg) => [["対象年月", slip.ym], ["社員番号", slip.code], ...(cfg.showDept ? [["所属", `${slip.department}・${slip.position}`]] : [])];
+// 給料日の設定（労務管理設定）から、対象月の支給日を出す
+let PCFG = null;
+export const clearPayCfg = () => { PCFG = null; window.dispatchEvent(new Event("paycfg-changed")); };
+export function usePayCfg() {
+  const [c, setC] = useState(PCFG);
+  useEffect(() => {
+    const load = () => fetch("/api/payroll/paycfg", { credentials: "include" }).then((r) => r.json()).then((j) => { PCFG = j.ok ? j.data : { payMonth: "next", payDay: 25 }; setC(PCFG); }).catch(() => { PCFG = { payMonth: "next", payDay: 25 }; setC(PCFG); });
+    if (!PCFG) load();
+    window.addEventListener("paycfg-changed", load);
+    return () => window.removeEventListener("paycfg-changed", load);
+  }, []);
+  return c;
+}
+export function payDateOf(ym, cfg) {
+  if (!ym || !cfg) return "";
+  let [y, m] = ym.split("-").map(Number);
+  if (cfg.payMonth === "next") { m += 1; if (m > 12) { m = 1; y += 1; } }
+  const last = new Date(y, m, 0).getDate();
+  return `${y}年${m}月${cfg.payDay === 0 ? last : Math.min(cfg.payDay, last)}日`;
+}
+
+export const slipMeta = (slip, cfg) => [["対象年月", slip.ym], ...(slip.payDate ? [["支給日", slip.payDate]] : []), ["社員番号", slip.code], ...(cfg.showDept ? [["所属", `${slip.department}・${slip.position}`]] : [])];
 
 // 給与明細書の中身（印刷にも設定のプレビューにも使う）
 export function SlipBody({ slip, cfg }) {
@@ -75,7 +96,9 @@ export const SLIP_PAPERS = [["a4", "A4（全面）"], ["half", "A4の半分（�
 const PAGE_CSS = { a4: "A4 portrait;margin:12mm", half: "A4 portrait;margin:10mm", a5: "A5 landscape;margin:8mm" };
 
 // 用紙に載せる中身（印刷にも設定のプレビューにも使う）。tpl 11〜15 は枠表タイプ
-export function SlipPaper({ p, slip, cfg, tpl = cfg.tpl, color }) {
+export function SlipPaper({ p, slip: slip0, cfg, tpl = cfg.tpl, color }) {
+  const pc = usePayCfg();
+  const slip = { ...slip0, payDate: slip0.payDate || payDateOf(slip0.ym, pc) };
   const col = color ?? slipColor({ ...cfg, tpl });
   return (
     <div className={`sp-wrap sp-${cfg.paper || "a4"}`}>

@@ -38,7 +38,7 @@ function Cols4({ slip, cfg, p, tpl }) {
         <div className="sg-msgbox">{cfg.note}</div>
         <div className="sg-stamp">受領印</div>
       </div>
-      <div className="sg-ymline">支給年月　<b>{slip.ym}</b></div>
+      <div className="sg-ymline">対象月　<b>{slip.ym}</b>　　支給日　<b>{slip.payDate}</b></div>
       <div className="sg-cols4">
         <Sec title="勤　怠" rows={b.kintai} />
         <Sec title="支　給" rows={b.pay} foot={["合　計", c.gross]} />
@@ -75,12 +75,12 @@ function GridRows({ slip, cfg, p, tpl }) {
             <div className="sg-line"><span>氏　名</span>{slip.name}　様</div>
             {cfg.showDept && <div className="sg-line"><span>所　属</span>{slip.department}　{slip.position}</div>}
           </div>
-          <div className="sg-ym13">{slip.ym} 分<br /><small>{p.companyName}</small></div>
+          <div className="sg-ym13">{slip.ym} 分<br /><small>支給日 {slip.payDate}</small><br /><small>{p.companyName}</small></div>
           <div className="sg-stamp">検印</div>
         </div>
       ) : (
         <div className="sg-headg">
-          <div><div className="sg-co2">{p.companyName}</div><div>{slip.ym} 分</div></div>
+          <div><div className="sg-co2">{p.companyName}</div><div>{slip.ym} 分</div><div>支給日：{slip.payDate}</div></div>
           <div className="sg-titleg">給与支給明細書</div>
           <div className="sg-idg"><div>社員番号：{slip.code}</div><div>氏名：{slip.name}　様</div>{cfg.showDept && <div>{slip.department}　{slip.position}</div>}</div>
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 import Scaled from "../../shared/print/Scaled.jsx";
 import { COLOR_PRESETS } from "../quote/DocView.jsx";
-import { SLIP_DEFAULTS, SLIP_TEMPLATES, SLIP_COLORS, SLIP_PAPERS, SlipPaper, slipColor, clearSlipCfg, SAMPLE_SLIP } from "./SlipView.jsx";
+import { clearPayCfg, SLIP_DEFAULTS, SLIP_TEMPLATES, SLIP_COLORS, SLIP_PAPERS, SlipPaper, slipColor, clearSlipCfg, SAMPLE_SLIP } from "./SlipView.jsx";
 
 const ACCENT = "#B23A48";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
@@ -99,7 +99,7 @@ function PayDateSettings() {
   if (!c) return null;
   const set = (patch) => {
     const n = { ...c, ...patch }; setC(n);
-    fetch("/api/payroll/paycfg", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then(() => { setSaved(true); setTimeout(() => setSaved(false), 1200); });
+    fetch("/api/payroll/paycfg", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then(() => { clearPayCfg(); setSaved(true); setTimeout(() => setSaved(false), 1200); });
   };
   const dayOpts = (max) => [[0, "月末"], ...Array.from({ length: max }, (_, i) => [i + 1, `${i + 1}日`])];
   const sample = (() => { let y = 2026, m = 1 + (c.payMonth === "next" ? 1 : 0); const last = new Date(y, m, 0).getDate(); return `${m}月${c.payDay === 0 ? last : Math.min(c.payDay, last)}日`; })();
