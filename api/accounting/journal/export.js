@@ -1,4 +1,5 @@
-// api/accounting/journal/export.js ── 仕訳をCSVで出力（GET ?format=yayoi|freee|mf&from=&to=）
+// api/accounting/journal/export.js ── 仕訳をCSVで出力（GET ?format=yayoi|freee|mf&from=&to=&account=科目コード）
+//  account を付けると、その勘定科目を含む仕訳だけを出力する（仕訳は1件まるごと出すので、取り込み時も貸借が合う）。省略すると全科目。
 //  弥生会計：仕訳日記帳形式（Shift_JIS・見出しなし）／ マネーフォワード：仕訳帳インポート形式（Shift_JIS）／ freee：振替伝票形式（UTF-8）
 //  各ソフトの取り込み設定は、まず数件で試してから全件を取り込むことをおすすめします。
 import iconv from "iconv-lite";
@@ -28,12 +29,12 @@ export default async function handler(req, res) {
   if (!ctx) return;
   const { tenant } = ctx;
   if (req.method !== "GET") return res.status(405).json({ ok: false, error: "method" });
-  const { format = "yayoi", from, to } = req.query || {};
+  const { format = "yayoi", from, to, account } = req.query || {};
   if (!["yayoi", "freee", "mf"].includes(format)) return res.status(400).json({ ok: false, error: "bad_format" });
 
   const ids = await redis.smembers(acctKey.journals(tenant));
   let js = ids.length ? await mgetByIds(ids, (id) => acctKey.journal(tenant, id)) : [];
-  js = js.filter((j) => (!from || j.date >= from) && (!to || j.date <= to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+  js = js.filter((j) => (!from || j.date >= from) && (!to || j.date <= to) && (!account || (j.lines || []).some((l) => l.accountCode === account))).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
 
   const rows = []; let no = 0;
   if (format === "mf") rows.push("取引No,取引日,借方勘定科目,借方補助科目,借方部門,借方取引先,借方税区分,借方インボイス,借方金額(円),借方税額,貸方勘定科目,貸方補助科目,貸方部門,貸方取引先,貸方税区分,貸方インボイス,貸方金額(円),貸方税額,摘要,仕訳メモ,タグ,MF仕訳タイプ,決算整理仕訳,作成日時,作成者,最終更新日時,最終更新者");

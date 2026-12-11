@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import AccountSelect from "./AccountSelect.jsx";
 
 const ACCENT = "#0B6E52";
 const FORMATS = [["yayoi", "弥生会計（仕訳日記帳）"], ["mf", "マネーフォワード クラウド"], ["freee", "freee（振替伝票形式）"]];
@@ -66,10 +67,21 @@ export default function JournalIO() {
   const yr = today().slice(0, 4);
   const [from, setFrom] = useState(`${today().slice(5, 7) >= "04" ? yr : yr - 1}-04-01`);
   const [to, setTo] = useState(today());
+  const [scope, setScope] = useState("all"); // all=全科目 / one=指定科目
+  const [accounts, setAccounts] = useState([]);
+  const [account, setAccount] = useState("");
   const [parsed, setParsed] = useState(null);
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/accounting/accounts", { credentials: "include" }).then((r) => r.json()).then((j) => {
+      const list = j.ok ? j.data : [];
+      setAccounts(list); setAccount((c) => c || list[0]?.code || "");
+    }).catch(() => {});
+  }, []);
+  const exportUrl = `/api/accounting/journal/export?format=${fmt}&from=${from}&to=${to}${scope === "one" && account ? `&account=${encodeURIComponent(account)}` : ""}`;
 
   async function readFile(file) {
     if (!file) return;
@@ -100,9 +112,13 @@ export default function JournalIO() {
             <label><span>形式</span><select value={fmt} onChange={(e) => setFmt(e.target.value)}>{FORMATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label><span>期間（開始）</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
             <label><span>期間（終了）</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-            <div className="sl-row-end"><a className="btn-primary sm" style={{ background: ACCENT, textDecoration: "none" }} href={`/api/accounting/journal/export?format=${fmt}&from=${from}&to=${to}`}>CSVをダウンロード</a></div>
+            <label><span>出力する科目</span>
+              <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="all">全科目</option><option value="one">指定した科目</option></select>
+            </label>
+            {scope === "one" && <label><span>勘定科目</span><AccountSelect accounts={accounts} value={account} onChange={setAccount} /></label>}
+            <div className="sl-row-end"><a className="btn-primary sm" style={{ background: ACCENT, textDecoration: "none" }} href={exportUrl}>CSVをダウンロード</a></div>
           </div>
-          <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>弥生・マネーフォワードはShift_JIS、freeeはUTF-8で出力します。複数行の仕訳は借方・貸方の組に分けて出力します。税区分は「対象外」で出るため、取り込み後に会計ソフト側で調整してください。まず数件で試してから全件を取り込むことをおすすめします。</p>
+          <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>「指定した科目」は、その科目を使った仕訳を1件まるごと出力します（相手科目も含むので、取り込んでも貸借が合います）。弥生・マネーフォワードはShift_JIS、freeeはUTF-8で出力します。複数行の仕訳は借方・貸方の組に分けて出力します。税区分は「対象外」で出るため、取り込み後に会計ソフト側で調整してください。まず数件で試してから全件を取り込むことをおすすめします。</p>
         </div>
         <div className="sl-card"><h4>他の会計ソフトの仕訳を取り込む</h4>
           <p className="muted" style={{ fontSize: 12.5 }}>弥生会計・マネーフォワード・freeeのCSVを選ぶと、形式を自動で判別します。</p>

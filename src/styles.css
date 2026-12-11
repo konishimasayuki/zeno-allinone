@@ -1264,3 +1264,34 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .yz-diary .jr-del{margin:0}
 .yz-diary{min-width:720px}
 @media (max-width:520px){.hide-m,.yr{display:none}.yz-diary{min-width:600px}.yz-diary td.lbl2{min-width:70px}}
+
+/* ---- 仕訳入力（弥生会計風）---- */
+.ye-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.ye-in{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #9a9a9a;border-radius:4px;background:#fff;min-width:0;width:100%}
+.ye-in:focus{outline:2px solid #E8613A;outline-offset:0;border-color:#E8613A}
+.ye-in.num{text-align:right;font-family:ui-monospace,"Roboto Mono",monospace}
+.ye-in.bad{border-color:#B3341A;background:#FDF0EC}
+.ye-in:disabled{background:#EDEBE5;color:#7A786F}
+.ye-head .ye-in{width:auto}
+.ye-grid{display:flex;flex-direction:column;gap:6px;border:1px solid #9a9a9a;background:#fff;padding:8px}
+.ye-gh{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-weight:800;font-size:13px;text-align:center}
+.ye-gh span{background:#FCE6D6;border-radius:4px;padding:4px}
+.ye-gh span:last-child{background:#DDEFE6}
+.ye-gh.sub{font-weight:600;font-size:11.5px;color:#55534C}
+.ye-gh.sub span{background:none;display:grid;grid-template-columns:1.7fr 1fr;gap:6px;padding:0}
+.ye-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:start}
+.ye-side{display:grid;grid-template-columns:1.7fr 1fr;gap:6px}
+.ye-x{border:1px solid #c9c9c9;background:#fff;border-radius:4px;width:28px;height:34px;cursor:pointer;color:#7A786F}
+.ye-desc{display:flex}.ye-desc .ye-in{flex:1}
+.ye-bal{padding:9px 12px;border-radius:6px;background:#EDEBE5;font-size:13.5px}
+.ye-bal.ok{background:#E3F4EC;color:#0B6E52}.ye-bal.ng{background:#FBEEF0;color:#B23A48}
+.ye-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ye-actions .yz-btn{padding:9px 18px;font-size:14px}.ye-actions .yz-btn:disabled{opacity:.5;cursor:not-allowed}
+.ye-done{border:1px solid #9a9a9a;background:#fff}
+.ye-d{display:flex;flex-wrap:wrap;gap:4px 12px;padding:7px 10px;border-bottom:1px solid #e4e1da;font-size:13px}
+.ye-d .mono{font-family:ui-monospace,monospace;color:#7A786F;font-size:12px}
+.ye-dl{font-weight:600}
+@media (max-width:600px){.ye-gh.sub{display:none}.ye-side{grid-template-columns:1fr}.ye-row{grid-template-columns:1fr 1fr auto;gap:6px}.ye-head .yz-sel{flex:1 1 100%}.ye-head .ye-in{width:100%}}
+.yz-export{padding-top:2px;border-top:1px dashed #cfcbc1;padding-top:8px}
+.yz-sel>span{white-space:nowrap}
+.yz-table td.num,.yz-table th.num{min-width:84px}
