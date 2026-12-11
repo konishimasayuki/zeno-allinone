@@ -4,6 +4,7 @@
 import { redis } from "../../_lib/redis.js";
 import { restoreForSale } from "../../inventory/_lib.js";
 import { requirePos, posKey } from "../_guard.js";
+import { getPosSettings } from "../_settings.js";
 
 export default async function handler(req, res) {
   const ctx = await requirePos(req, res);
@@ -15,6 +16,10 @@ export default async function handler(req, res) {
   const b = req.body || {};
   if (b.action !== "void") return res.status(400).json({ ok: false, error: "bad_action" });
   if (sale.voided) return res.status(400).json({ ok: false, error: "already_voided" });
+
+  const st = await getPosSettings(tenant);
+  if (st.voidAdmin && !me.canManageUsers) return res.status(403).json({ ok: false, error: "admin_only" });
+  if (st.voidNote && !String(b.note || "").trim()) return res.status(400).json({ ok: false, error: "note_required" });
 
   let reopened = false;
   if (b.reopen && sale.tableId) {
@@ -29,7 +34,7 @@ export default async function handler(req, res) {
     }
     reopened = true;
   }
-  const next = { ...sale, voided: { at: Date.now(), by: me.name, reason: String(b.reason || "").trim().slice(0, 60), reopened } };
+  const next = { ...sale, voided: { at: Date.now(), by: me.name, reason: `${String(b.reason || "").trim()}${String(b.note || "").trim() ? `：${String(b.note).trim()}` : ""}`.slice(0, 80), reopened } };
   await redis.set(posKey.sale(tenant, sale.id), next);
   await redis.incrby(posKey.sum(tenant, sale.date.slice(0, 7)), -sale.total);
   try { await restoreForSale(tenant, sale); } catch (e) { console.error("restoreForSale", e); }

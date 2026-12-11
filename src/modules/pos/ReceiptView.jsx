@@ -9,11 +9,11 @@ export const RECEIPT_LAYOUTS = [
   { id: 4, name: "明細表", desc: "品名・数量・金額を表で見せる" },
   { id: 5, name: "伝票風", desc: "枠で囲み、テーブル・担当を目立たせる" },
 ];
-export const RECEIPT_DEFAULTS = { layout: 1, showLogo: true, paper: 80, font: "md", headerNote: "", footerNote: "ありがとうございました", showStaff: true, showTable: true, showNo: true, receiptNote: "お品代として" };
+export const RECEIPT_DEFAULTS = { autoPrint: "off", copies: 1, layout: 1, showLogo: true, paper: 80, font: "md", headerNote: "", footerNote: "ありがとうございました", showStaff: true, showTable: true, showNo: true, receiptNote: "お品代として" };
 
 const stampOf = (t) => { const d = new Date(t); const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 
-export default function ReceiptView({ sale, p = {}, s = {}, rcp }) {
+export default function ReceiptView({ sale, p = {}, s = {}, rcp, tag }) {
   const o = { ...RECEIPT_DEFAULTS, ...s };
   const L = Number(o.layout) || 1;
   const stamp = stampOf(sale.createdAt);
@@ -145,6 +145,7 @@ export default function ReceiptView({ sale, p = {}, s = {}, rcp }) {
   }
   return (
     <div className={`receipt rc-w${o.paper} rc-f${o.font}`}>
+      {tag && <div className="rc-c rc-b" style={{ marginBottom: 4 }}>{tag}</div>}
       {receiptBox}
       {body}
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { yen } from "../../shared/tax.js";
 import Receipt from "./Receipt.jsx";
+import { usePosSettings } from "./posSettings.js";
 import SaleDetail from "./SaleDetail.jsx";
 
 const ST = { new: ["受付", "#D4451F"], cooking: ["調理中", "#B7791F"], served: ["提供済み", "#0B6E52"], cancelled: ["取消", "#8A8A86"] };
@@ -118,14 +119,15 @@ export default function OrderBoard({ onBack }) {
       {show && <SaleDetail sale={show} onClose={() => setShow(null)} onChanged={() => { setShow(null); loadPaid(); load(); }} />}
 
       {paying && <PayTable table={paying} onClose={() => setPaying(null)} onDone={(s) => { setPaying(null); setDone(s); load(); }} />}
-      {done && <Receipt sale={done} onClose={() => setDone(null)} />}
+      {done && <Receipt auto sale={done} onClose={() => setDone(null)} />}
     </div>
   );
 }
 
 function PayTable({ table, onClose, onDone }) {
   const total = table.bill.total;
-  const [method, setMethod] = useState("現金");
+  const [st] = usePosSettings();
+  const [method, setMethod] = useState(st.methods[0]);
   const [tendered, setTendered] = useState(String(total));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -135,7 +137,7 @@ function PayTable({ table, onClose, onDone }) {
     const r = await fetch(`/api/pos/tables/${table.id}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "checkout", method, tendered: Number(tendered) }) });
     const j = await r.json();
     setBusy(false);
-    if (!j.ok) return setErr(j.error === "short_cash" ? "預かり金額が不足しています" : "会計に失敗しました");
+    if (!j.ok) return setErr(j.error === "short_cash" ? "預かり金額が不足しています" : j.error === "method_disabled" ? "この支払方法は設定で使えなくなっています" : "会計に失敗しました");
     onDone(j.data);
   }
   return (
@@ -143,7 +145,7 @@ function PayTable({ table, onClose, onDone }) {
       <div className="modal" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
         <h3>{table.name} の会計　{yen(total)}</h3>
         {table.bill.groups.filter((g) => g.base > 0).map((g) => <div className="rc-row" key={g.rate}><span>{g.rate}%対象 {yen(g.gross)}</span><span>内消費税 {yen(g.tax)}</span></div>)}
-        <div className="tabs" style={{ marginTop: 12 }}>{["現金", "クレジット", "電子マネー", "QR決済"].map((m) => <button key={m} className={"tab" + (method === m ? " on" : "")} onClick={() => setMethod(m)}>{m}</button>)}</div>
+        <div className="tabs" style={{ marginTop: 12 }}>{st.methods.map((m) => <button key={m} className={"tab" + (method === m ? " on" : "")} onClick={() => setMethod(m)}>{m}</button>)}</div>
         {method === "現金" && (<>
           <label className="fld"><span>預かり金額</span><input type="number" inputMode="numeric" value={tendered} onChange={(e) => setTendered(e.target.value)} /></label>
           <p style={{ fontWeight: 800, fontSize: 18 }}>お釣り {change >= 0 ? yen(change) : "—"}</p>

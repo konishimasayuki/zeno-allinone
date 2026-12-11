@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 import ReceiptView, { RECEIPT_LAYOUTS, RECEIPT_DEFAULTS, SAMPLE_SALE } from "./ReceiptView.jsx";
 import Receipt, { clearReceiptCfg } from "./Receipt.jsx";
+import { clearPosSettings, POS_DEFAULTS } from "./posSettings.js";
 
 const ACCENT = "#0F766E";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 
 export default function PosSettings() {
   const [s, setS] = useState(null);
+  const [g, setG] = useState(null); // レシート以外のPOS設定
+  const gTimer = useRef(null);
   const [p, setP] = useState({});
   const [msg, setMsg] = useState("");
   const [asReceipt, setAsReceipt] = useState(false); // プレビューを領収書にする
@@ -16,9 +19,10 @@ export default function PosSettings() {
 
   useEffect(() => {
     call("/api/pos/receipt", "GET").then((j) => setS(j.ok ? j.data : RECEIPT_DEFAULTS));
+    call("/api/pos/settings", "GET").then((j) => setG(j.ok ? j.data : POS_DEFAULTS));
     loadProfile().then(setP);
   }, []);
-  if (!s) return <div className="page"><p className="muted">読み込み中…</p></div>;
+  if (!s || !g) return <div className="page"><p className="muted">読み込み中…</p></div>;
 
   // 変えたらそのまま保存（保存ボタンなし）
   function set(patch) {
@@ -30,6 +34,22 @@ export default function PosSettings() {
       if (j.ok) { clearReceiptCfg(); setMsg("保存しました"); } else setMsg("保存できませんでした");
     }, 500);
   }
+  // レシート以外の設定（決済方法・端数処理・取消の制限など）。これも変えたらそのまま保存
+  function setGen(patch) {
+    const next = { ...g, ...patch };
+    setG(next); setMsg("保存中…");
+    clearTimeout(gTimer.current);
+    gTimer.current = setTimeout(async () => {
+      const j = await call("/api/pos/settings", "PUT", next);
+      if (j.ok) { clearPosSettings(); setMsg("保存しました"); } else setMsg("保存できませんでした");
+    }, 500);
+  }
+  const ALL = ["現金", "クレジット", "電子マネー", "QR決済"];
+  const order = [...g.methods, ...ALL.filter((m) => !g.methods.includes(m))]; // 使う順に並べ、使わないものは後ろ
+  const toggleMethod = (m) => { const on = g.methods.includes(m); if (on && g.methods.length === 1) return setMsg("決済方法は最低1つ必要です"); setGen({ methods: on ? g.methods.filter((x) => x !== m) : [...g.methods, m] }); };
+  const moveMethod = (m, d) => { const a = [...g.methods]; const i = a.indexOf(m); const j = i + d; if (i < 0 || j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setGen({ methods: a }); };
+  const gseg = (k, opts) => <div className="ps-seg">{opts.map(([v, l]) => <button key={String(v)} type="button" className={g[k] === v ? "on" : ""} onClick={() => setGen({ [k]: v })}>{l}</button>)}</div>;
+  const gchk = (k, label) => <label className="ps-chk"><input type="checkbox" checked={!!g[k]} onChange={(e) => setGen({ [k]: e.target.checked })} />{label}</label>;
   const hasLogo = !!p.logo;
   const sample = SAMPLE_SALE;
 
@@ -55,9 +75,17 @@ export default function PosSettings() {
       </div>
 
       <div className="ps-cols">
+        <div>
         <div className="ps-form">
           <div className="ps-sec">表示の設定</div>
           <div className="ps-row"><span>紙の幅</span>{seg("paper", [[80, "80mm"], [58, "58mm"]])}</div>
+          <div className="ps-row"><span>印刷</span>
+            <div>
+              {seg("autoPrint", [["off", "自動でしない"], ["all", "会計後に自動"], ["cash", "現金のときだけ自動"]])}
+              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>「現金のときだけ」は、レシートプリンターに繋いだドロアが印刷と一緒に開く設定（プリンター側）と組み合わせると、現金会計のときだけ引き出しが開きます。</div>
+            </div>
+          </div>
+          <div className="ps-row"><span>枚数</span>{seg("copies", [[1, "お客様用のみ"], [2, "お客様用＋店舗控え"]])}</div>
           <div className="ps-row"><span>文字の大きさ</span>{seg("font", [["sm", "小"], ["md", "標準"], ["lg", "大"]])}</div>
           <div className="ps-row"><span>ロゴ</span>
             <div>
@@ -78,6 +106,37 @@ export default function PosSettings() {
             <input maxLength={40} value={s.receiptNote} onChange={(e) => set({ receiptNote: e.target.value })} />
           </label>
           <p className="muted" style={{ fontSize: 12 }}>※ 店名・住所・電話・登録番号・税率ごとの金額と消費税は、インボイスの記載事項なので常に印刷されます。</p>
+        </div>
+
+        <div className="ps-form">
+          <div className="ps-sec">決済方法</div>
+          <p className="muted" style={{ fontSize: 12, margin: "0 0 6px" }}>使うものにチェック。↑↓でレジに並ぶ順番を変えられます（チェックしたものだけ）。</p>
+          {order.map((m) => {
+            const on = g.methods.includes(m); const i = g.methods.indexOf(m);
+            return (
+              <div key={m} className="ps-meth">
+                <label className="ps-chk" style={{ flex: 1 }}><input type="checkbox" checked={on} onChange={() => toggleMethod(m)} />{m}</label>
+                {on && <><button type="button" className="btn-ghost sm" disabled={i === 0} onClick={() => moveMethod(m, -1)}>↑</button><button type="button" className="btn-ghost sm" disabled={i === g.methods.length - 1} onClick={() => moveMethod(m, 1)}>↓</button></>}
+              </div>
+            );
+          })}
+
+          <div className="ps-sec">端数処理</div>
+          <div className="ps-row"><span>消費税</span>{gseg("taxRound", [["floor", "切り捨て"], ["round", "四捨五入"], ["ceil", "切り上げ"]])}</div>
+          <div className="ps-row"><span>％値引き</span>{gseg("discountRound", [["floor", "切り捨て"], ["round", "四捨五入"], ["ceil", "切り上げ"]])}</div>
+          <p className="muted" style={{ fontSize: 12 }}>消費税は、レシートの税率ごとの「内消費税」の端数です（合計金額は変わりません）。</p>
+
+          <div className="ps-sec">レジの初期値</div>
+          <div className="ps-row"><span>いつもの会計</span>{gseg("defaultMode", [["eatin", "店内（10%）"], ["takeout", "持ち帰り（8%）"]])}</div>
+          <label className="ps-field"><span>釣銭準備金（レジ締めで使う金額）</span>
+            <input type="number" inputMode="numeric" min="0" value={g.float} onChange={(e) => setGen({ float: e.target.value === "" ? 0 : Number(e.target.value) })} />
+          </label>
+
+          <div className="ps-sec">会計の取消</div>
+          {gchk("voidAdmin", "管理者（ユーザー管理の権限がある人）だけ取り消せる")}
+          {gchk("voidNote", "取消のときに、理由のメモを必ず入れる")}
+        </div>
+
         </div>
 
         <div className="ps-prev">

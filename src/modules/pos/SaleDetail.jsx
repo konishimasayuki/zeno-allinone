@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { yen } from "../../shared/tax.js";
 import Receipt from "./Receipt.jsx";
+import { usePosSettings } from "./posSettings.js";
 
 const REASONS = ["会計ミス（金額・支払方法）", "注文の取り消し", "二重会計", "その他"];
 const stamp = (ms) => new Date(ms).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -10,15 +11,17 @@ export default function SaleDetail({ sale, onClose, onChanged }) {
   const [receipt, setReceipt] = useState(false);
   const [mode, setMode] = useState(null); // null | "void" | "reopen"
   const [reason, setReason] = useState(REASONS[0]);
+  const [st] = usePosSettings();
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   async function run() {
     setBusy(true); setErr("");
-    const r = await fetch(`/api/pos/sales/${sale.id}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "void", reason, reopen: mode === "reopen" }) });
+    const r = await fetch(`/api/pos/sales/${sale.id}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "void", reason, note, reopen: mode === "reopen" }) });
     const j = await r.json();
     setBusy(false);
-    if (!j.ok) return setErr(j.error === "table_gone" ? "テーブルが削除されているため注文を戻せません" : j.error === "already_voided" ? "すでに取り消されています" : "取り消せませんでした");
+    if (!j.ok) return setErr(j.error === "table_gone" ? "テーブルが削除されているため注文を戻せません" : j.error === "already_voided" ? "すでに取り消されています" : j.error === "admin_only" ? "取消は管理者だけができる設定です" : j.error === "note_required" ? "理由のメモを入れてください" : "取り消せませんでした");
     onChanged(j.data);
   }
 
@@ -34,11 +37,12 @@ export default function SaleDetail({ sale, onClose, onChanged }) {
         {!v && mode && (<>
           <p style={{ fontWeight: 800, margin: "12px 0 6px" }}>{mode === "reopen" ? "会計を取り消して、注文をテーブルに戻します" : "この会計を取り消します（売上から除外）"}</p>
           <div className="tabs" style={{ flexWrap: "wrap" }}>{REASONS.map((r) => <button key={r} className={"tab" + (reason === r ? " on" : "")} onClick={() => setReason(r)}>{r}</button>)}</div>
+          <input className="search" style={{ width: "100%", marginTop: 8 }} maxLength={40} placeholder={st.voidNote ? "理由のメモ（必須）" : "理由のメモ（任意）"} value={note} onChange={(e) => setNote(e.target.value)} />
           {mode === "reopen" && <p className="muted">戻したあと、オーダー受付の「注文中」から正しい内容・支払方法で会計し直してください。</p>}
           {err && <p className="login-err">{err}</p>}
           <div className="modal-actions">
             <button className="btn-ghost" onClick={() => setMode(null)}>やめる</button>
-            <button className="btn-primary" disabled={busy} onClick={run}>{busy ? "処理中…" : "取り消す"}</button>
+            <button className="btn-primary" disabled={busy || (st.voidNote && !note.trim())} onClick={run}>{busy ? "処理中…" : "取り消す"}</button>
           </div>
         </>)}
         {!mode && (

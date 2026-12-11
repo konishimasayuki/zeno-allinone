@@ -3,20 +3,22 @@ import { deductForSale } from "../inventory/_lib.js";
 import { redis } from "../_lib/redis.js";
 import { calcTax } from "../_lib/tax.js";
 import { posKey, jstDate } from "./_guard.js";
+import { ALL_METHODS, getPosSettings } from "./_settings.js";
 
-export const METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
+export const METHODS = ALL_METHODS;
 
 // 支払いの内訳（分割会計に対応）。古い売上は method / total から作る
 export const payBreakdown = (sale) => (sale.payments && sale.payments.length ? sale.payments : [{ method: sale.method, amount: sale.total }]);
 
 // 値引き：{type:"percent"|"yen", value}。税率ごとの対象額に按分して、マイナスの明細として入れる（税の計算が崩れない）
-export function discountLines(items, discount) {
+const roundBy = (mode, v) => (mode === "ceil" ? Math.ceil(v) : mode === "floor" ? Math.floor(v) : Math.round(v));
+export function discountLines(items, discount, round = "round") {
   if (!discount || !(Number(discount.value) > 0)) return [];
   const by = { 10: 0, 8: 0 };
   for (const it of items) by[it.rate === 8 ? 8 : 10] += Math.round(it.qty * it.price);
   const gross = by[10] + by[8];
   if (!gross) return [];
-  let total = discount.type === "percent" ? Math.round(gross * Math.min(100, Number(discount.value)) / 100) : Math.round(Number(discount.value));
+  let total = discount.type === "percent" ? roundBy(round, gross * Math.min(100, Number(discount.value)) / 100) : Math.round(Number(discount.value));
   total = Math.max(0, Math.min(gross, total));
   if (!total) return [];
   const a10 = Math.round(total * by[10] / gross), a8 = total - a10;
@@ -27,16 +29,19 @@ export function discountLines(items, discount) {
 // items: [{ name, qty, price(税込), rate }]  → { error } | { sale }
 // payments: [{method, amount, tendered?}]（分割会計）。無ければ method / tendered の単独払い
 export async function createSale(tenant, staff, { mode, method, tendered, items, tableName, extra, discount, payments, guests, dateOverride, atOverride }) {
-  const all = [...items, ...discountLines(items, discount)];
-  const calc = calcTax(all, "inclusive", "floor");
+  const st = await getPosSettings(tenant);
+  const all = [...items, ...discountLines(items, discount, st.discountRound)];
+  const calc = calcTax(all, "inclusive", st.taxRound);
   let pays = null, given = null, change = 0;
   if (Array.isArray(payments) && payments.length > 1) {
     pays = payments.map((p) => ({ method: METHODS.includes(p.method) ? p.method : "現金", amount: Math.round(Number(p.amount)), tendered: p.tendered != null ? Math.round(Number(p.tendered)) : undefined }));
     if (pays.some((p) => !(p.amount > 0)) || pays.reduce((a, p) => a + p.amount, 0) !== calc.total) return { error: "split_mismatch" };
     for (const p of pays) if (p.method === "現金") { const g = p.tendered ?? p.amount; if (g < p.amount) return { error: "short_cash" }; change += g - p.amount; given = (given || 0) + g; }
     method = "分割";
+    if (pays.some((p) => !st.methods.includes(p.method))) return { error: "method_disabled" };
   } else {
-    if (!METHODS.includes(method)) method = "現金";
+    if (!METHODS.includes(method)) method = st.methods.includes("現金") ? "現金" : st.methods[0];
+    if (!st.methods.includes(method)) return { error: "method_disabled" };
     if (method === "現金") {
       given = Math.round(Number(tendered));
       if (!Number.isFinite(given) || given < calc.total) return { error: "short_cash" };

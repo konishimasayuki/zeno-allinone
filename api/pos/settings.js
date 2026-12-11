@@ -1,0 +1,20 @@
+// api/pos/settings.js ── POSレジ設定：GET → 設定 / PUT {methods, taxRound, discountRound, defaultMode, float, voidAdmin, voidNote}
+import { redis } from "../_lib/redis.js";
+import { requirePos, posKey } from "./_guard.js";
+import { getPosSettings, cleanPosSettings } from "./_settings.js";
+
+export default async function handler(req, res) {
+  const ctx = await requirePos(req, res);
+  if (!ctx) return;
+  const { tenant } = ctx;
+  const cur = await getPosSettings(tenant);
+  if (req.method === "GET") return res.status(200).json({ ok: true, data: cur });
+  if (req.method === "PUT") {
+    const next = cleanPosSettings(req.body || {}, cur);
+    if (!next) return res.status(400).json({ ok: false, error: "invalid" });
+    const raw = (await redis.get(posKey.setting(tenant))) || {};
+    await redis.set(posKey.setting(tenant), { ...raw, ...next }); // 他の項目（レジ締めの記録など）は消さない
+    return res.status(200).json({ ok: true, data: next });
+  }
+  return res.status(405).json({ ok: false, error: "method" });
+}

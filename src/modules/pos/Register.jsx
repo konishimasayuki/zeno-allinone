@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { yen, calcTax } from "../../shared/tax.js";
 import Receipt from "./Receipt.jsx";
+import { usePosSettings } from "./posSettings.js";
 
 const ACCENT = "#0F766E";
-const METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
 // サーバーと同じ考え方の値引き計算（表示用。確定はサーバーで再計算）
-function discountOf(lines, d) {
+function discountOf(lines, d, round = "round") {
   if (!d || !(Number(d.value) > 0)) return 0;
   const gross = lines.reduce((a, l) => a + l.qty * l.price, 0);
-  const v = d.type === "percent" ? Math.round(gross * Math.min(100, Number(d.value)) / 100) : Math.round(Number(d.value));
+  const rf = round === "ceil" ? Math.ceil : round === "floor" ? Math.floor : Math.round;
+  const v = d.type === "percent" ? rf(gross * Math.min(100, Number(d.value)) / 100) : Math.round(Number(d.value));
   return Math.max(0, Math.min(gross, v));
 }
 const call = (url) => fetch(url, { credentials: "include" }).then((r) => r.json());
@@ -16,7 +17,9 @@ const call = (url) => fetch(url, { credentials: "include" }).then((r) => r.json(
 export default function Register({ onBack }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [st, stReady] = usePosSettings();
   const [mode, setMode] = useState("eatin");
+  useEffect(() => { if (stReady) setMode(st.defaultMode === "takeout" ? "takeout" : "eatin"); }, [stReady]); // 設定の「いつもの会計」を最初に選んでおく
   const [cart, setCart] = useState({}); // productId -> qty
   const [cat, setCat] = useState("すべて");
   const [q, setQ] = useState("");
@@ -53,7 +56,7 @@ export default function Register({ onBack }) {
     () => products.filter((p) => cart[p.id]).map((p) => ({ productId: p.id, name: p.name, qty: cart[p.id], price: p.price, rate: rateOf(p) })),
     [products, cart, mode]
   );
-  const calc = calcTax(lines, "inclusive");
+  const calc = calcTax(lines, "inclusive", st.taxRound);
 
   const add = (p) => setCart((c) => ({ ...c, [p.id]: (c[p.id] || 0) + 1 }));
   const dec = (id) => setCart((c) => { const n = { ...c }; if (n[id] > 1) n[id]--; else delete n[id]; return n; });
@@ -130,16 +133,17 @@ export default function Register({ onBack }) {
       </div>
 
       {paying && (
-        <PayModal total={calc.total} lines={lines} mode={mode} onClose={() => setPaying(false)}
+        <PayModal total={calc.total} lines={lines} mode={mode} methods={st.methods} round={st.discountRound} onClose={() => setPaying(false)}
           onDone={(sale) => { setPaying(false); setCart({}); setDone(sale); }} />
       )}
-      {done && <Receipt sale={done} onClose={() => setDone(null)} />}
+      {done && <Receipt auto sale={done} onClose={() => setDone(null)} />}
     </div>
   );
 }
 
-function PayModal({ total: gross, lines, mode, onClose, onDone }) {
-  const [method, setMethod] = useState("現金");
+function PayModal({ total: gross, lines, mode, methods, round, onClose, onDone }) {
+  const METHODS = methods;
+  const [method, setMethod] = useState(methods[0]);
   const [dtype, setDtype] = useState("percent");
   const [dval, setDval] = useState("");
   const [guests, setGuests] = useState(1);
@@ -149,7 +153,7 @@ function PayModal({ total: gross, lines, mode, onClose, onDone }) {
   const [err, setErr] = useState("");
   const disc = { type: dtype, value: Number(dval) || 0 };
   const sub = lines.reduce((a, l) => a + l.qty * l.price, 0);
-  const off = discountOf(lines, disc);
+  const off = discountOf(lines, disc, round);
   const total = gross - off;
   const change = (Number(tendered) || 0) - total;
   const isSplit = method === "分割";
@@ -157,7 +161,7 @@ function PayModal({ total: gross, lines, mode, onClose, onDone }) {
 
   function divide(n) {
     n = Math.max(2, Math.min(12, n)); const base = Math.floor(total / n);
-    setSplit(Array.from({ length: n }, (_, i) => ({ method: "現金", amount: i === n - 1 ? total - base * (n - 1) : base })));
+    setSplit(Array.from({ length: n }, (_, i) => ({ method: METHODS[0], amount: i === n - 1 ? total - base * (n - 1) : base })));
   }
   const setRow = (i, k, v) => setSplit(split.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
@@ -169,7 +173,7 @@ function PayModal({ total: gross, lines, mode, onClose, onDone }) {
     const r = await fetch("/api/pos/sales", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
     setBusy(false);
-    if (!j.ok) return setErr(j.error === "short_cash" ? "預かり金額が不足しています" : j.error === "split_mismatch" ? "分割の合計が会計金額と一致していません" : "会計に失敗しました");
+    if (!j.ok) return setErr(j.error === "short_cash" ? "預かり金額が不足しています" : j.error === "split_mismatch" ? "分割の合計が会計金額と一致していません" : j.error === "method_disabled" ? "この支払方法は設定で使えなくなっています" : "会計に失敗しました");
     onDone(j.data);
   }
 
@@ -194,7 +198,7 @@ function PayModal({ total: gross, lines, mode, onClose, onDone }) {
         {isSplit && (
           <>
             <div style={{ display: "flex", gap: 6, alignItems: "center", margin: "6px 0" }}>{[2, 3, 4, 5].map((n) => <button key={n} className="btn-ghost sm" onClick={() => divide(n)}>{n}人で割る</button>)}
-              <button className="btn-ghost sm" onClick={() => setSplit([...split, { method: "現金", amount: Math.max(0, total - splitSum) }])}>＋行を追加</button></div>
+              <button className="btn-ghost sm" onClick={() => setSplit([...split, { method: METHODS[0], amount: Math.max(0, total - splitSum) }])}>＋行を追加</button></div>
             {split.map((r, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "110px 1fr 28px", gap: 6, margin: "4px 0" }}>
                 <select value={r.method} onChange={(e) => setRow(i, "method", e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>

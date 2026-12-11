@@ -1404,3 +1404,7 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .ps-field textarea,.ps-field input{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:8px;color:#000}
 .ps-paper{background:#d9dee7;border-radius:10px;padding:14px 6px;overflow-x:auto}
 .ps-row{justify-content:flex-start !important}.ps-row>*:last-child{margin-right:auto}
+.receipt + .receipt{margin-top:14px}
+@media print{ .receipt + .receipt{break-before:page;margin-top:0} }
+.ps-meth{display:flex;align-items:center;gap:6px;border-bottom:1px dashed #ddd;padding:2px 0}
+.ps-prev{position:sticky;top:8px}@media(max-width:760px){.ps-prev{position:static}}
