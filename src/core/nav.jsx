@@ -15,9 +15,11 @@ import Orders from "../modules/inventory/Orders.jsx";
 import Forecast from "../modules/inventory/Forecast.jsx";
 import Movements from "../modules/inventory/Movements.jsx";
 import Expenses from "../modules/accounting/Expenses.jsx";
-import Journal from "../modules/accounting/Journal.jsx";
+import LedgerPage from "../modules/accounting/LedgerPage.jsx";
+import JournalIO from "../modules/accounting/JournalIO.jsx";
+import Bank from "../modules/accounting/Bank.jsx";
 import Financial from "../modules/accounting/Financial.jsx";
-import CashFlow from "../modules/accounting/CashFlow.jsx";
+import CashPage from "../modules/accounting/CashPage.jsx";
 import PayrollSettings from "../modules/payroll/PayrollSettings.jsx";
 import SalaryRun from "../modules/payroll/SalaryRun.jsx";
 import BonusRun from "../modules/payroll/BonusRun.jsx";
@@ -65,11 +67,11 @@ export const NAV = [
   ] },
   { id: "accounting", no: "03", label: "会計管理", color: "#0B6E52", subs: [
     { id: "expenses", label: "経費精算", module: "accounting", Comp: wrap(Expenses) },
-    { id: "journal", label: "仕訳帳・固定資産台帳", module: "accounting", Comp: wrap(Journal) },
+    { id: "journal", label: "仕訳帳・固定資産台帳", module: "accounting", Comp: wrap(LedgerPage) },
     { id: "financial", label: "財務三表", module: "accounting", Comp: wrap(Financial) },
-    { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashFlow) },
-    { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", planned: ["弥生・freee・マネーフォワード形式で仕訳を出力", "他の会計ソフトの仕訳を取り込み"] },
-    { id: "bank", label: "口座・入出金", module: "accounting", planned: ["銀行口座とクレジットカードの明細を取り込み", "請求・買掛金・経費と自動で照合", "照合済み・確認・未照合の状態を一覧で管理"] },
+    { id: "cash", label: "資金繰り", module: "accounting", Comp: wrap(CashPage) },
+    { id: "jimport", label: "仕訳インポート・エクスポート", module: "accounting", Comp: wrap(JournalIO) },
+    { id: "bank", label: "口座・入出金", module: "accounting", Comp: wrap(Bank) },
   ] },
   { id: "payroll", no: "04", label: "労務管理", color: "#B23A48", subs: [
     { id: "salary", label: "給与計算", module: "payroll", Comp: wrap(SalaryRun) },

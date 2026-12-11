@@ -123,6 +123,7 @@ function TrialBalance({ report }) {
 function JournalEditor({ accounts, onBack }) {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState("");
+  const [dept, setDept] = useState("");
   const [lines, setLines] = useState([{ side: "debit", accountCode: "", amount: "" }, { side: "credit", accountCode: "", amount: "" }]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -137,7 +138,7 @@ function JournalEditor({ accounts, onBack }) {
     if (!balanced) { setErr("借方と貸方の合計が一致していません。"); return; }
     setBusy(true);
     const payload = {
-      date, description,
+      date, description, dept,
       lines: lines.filter((l) => l.accountCode && Number(l.amount) > 0).map((l) => {
         const a = accounts.find((x) => x.code === l.accountCode);
         return { side: l.side, accountCode: l.accountCode, accountName: a?.name || "", amount: Number(l.amount) };
@@ -158,6 +159,7 @@ function JournalEditor({ accounts, onBack }) {
       <div className="ledger-top"><button className="back-btn" onClick={onBack}>← 一覧</button><h2 className="page-h" style={{ color: ACCENT, margin: 0 }}>仕訳を入力</h2></div>
       <div className="form2">
         <label className="fld"><span>日付</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="fld"><span>部門（任意）</span><input value={dept} onChange={(e) => setDept(e.target.value)} placeholder="例：店舗" /></label>
         <label className="fld wide-col"><span>摘要</span><input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="例：商品仕入（掛）" /></label>
       </div>
 

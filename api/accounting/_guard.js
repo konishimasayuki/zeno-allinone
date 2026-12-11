@@ -25,6 +25,15 @@ export const acctKey = {
   expense: (t, id) => `zeno:${t}:accounting:expense:${id}`,
   expenses: (t) => `zeno:${t}:accounting:expenses`,
   expenseSeq: (t) => `zeno:${t}:accounting:seq:expense`,
+  // 固定資産台帳・予算・銀行口座
+  asset: (t, id) => `zeno:${t}:accounting:asset:${id}`,
+  assets: (t) => `zeno:${t}:accounting:assets`,
+  assetSeq: (t) => `zeno:${t}:accounting:seq:asset`,
+  budget: (t) => `zeno:${t}:accounting:budget`,
+  bank: (t) => `zeno:${t}:accounting:bank`,            // {accounts:[{id,name,kind}]}
+  btx: (t, id) => `zeno:${t}:accounting:btx:${id}`,
+  btxs: (t) => `zeno:${t}:accounting:btxs`,
+  btxSeq: (t) => `zeno:${t}:accounting:seq:btx`,
   // 会社の経費精算の設定（ガソリン単価・勘定科目一覧など）
   settings: (t) => `zeno:${t}:accounting:expense_settings`,
 };

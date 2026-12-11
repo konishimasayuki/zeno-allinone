@@ -1,6 +1,7 @@
 // api/accounting/expenses/[id].js ── 経費：取得(GET) / 更新・状態変更(PUT) / 削除(DELETE)
 import { redis } from "../../_lib/redis.js";
 import { requireAccounting, acctKey } from "../_guard.js";
+import { postExpense } from "../_post.js";
 
 function normalizeLines(lines, fuelUnitPrice) {
   if (!Array.isArray(lines)) return null;
@@ -56,6 +57,7 @@ export default async function handler(req, res) {
         cur.status = "承認済";
         cur.approvedBy = me.name;
         cur.history.push({ at: Date.now(), by: me.name, action: "承認" });
+        await postExpense(tenant, cur, "approve", me.name);
       } else if (action === "reject") {
         if (cur.status !== "申請中") return res.status(409).json({ ok: false, error: "bad_state" });
         cur.status = "差戻";
@@ -65,6 +67,8 @@ export default async function handler(req, res) {
         cur.status = "精算済";
         cur.settledAt = Date.now();
         cur.history.push({ at: Date.now(), by: me.name, action: "精算" });
+        await postExpense(tenant, cur, "approve", me.name);
+        await postExpense(tenant, cur, "settle", me.name);
       }
     } else {
       return res.status(400).json({ ok: false, error: "bad_action" });

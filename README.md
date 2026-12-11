@@ -94,3 +94,11 @@ React + Vite / Vercel API Routes / Upstash Redis / Biome
 - 活動履歴: `api/sales/activities`（訪問・電話・メール・会議）。月別集計・2週間未接触・CSV出力
 - 見積書・請求書・納品書（納品書は `type:"delivery"`）。請求・入金管理は `POST /api/quote/docs/[id] {action:"pay"|"unpay"}` で一部入金に対応
 - 営業AI・売上分析: 月別／顧客別（前年比）／品目別、受注見込み（確度×金額）
+
+## 会計管理（説明資料 P.34〜38 準拠）
+- 仕訳帳・固定資産台帳: 固定資産は `api/accounting/assets`（定額法／定率法の簡易月割り、`depreciate` で月次の減価償却を仕訳化）
+- 仕訳インポート・エクスポート: `journal/export`（弥生=Shift_JIS／MF=Shift_JIS／freee=UTF-8）、取り込みは画面側で形式を判別して `journal/import`
+- 財務三表: 期間指定・前年同期・予算（`accounting/budget`、月額×経過月数）・部門別・簡易キャッシュフロー（営業/投資/財務）
+- 経費精算: レシート読み取り（`expenses/receipt`、AIキー必要）。承認・精算時に仕訳を自動作成（`accounting/_post.js`）
+- 口座・入出金: `accounting/bank`。請求書・経費・資金繰り予定と金額で自動照合し、確定すると入金・精算に反映
+- 資金繰り表: `cashflow/forecast`（月別の入金・支払・月末残高、最も残高が少ない月）
