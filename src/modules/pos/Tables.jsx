@@ -109,39 +109,39 @@ export default function Tables({ onBack }) {
         ))}
         {list.length === 0 && <p className="muted">テーブルがありません。上の欄から追加してください。</p>}
       </div>
-      {print && <QrSheet list={list} qrs={qrs} shop={shop} onClose={() => setPrint(false)} />}
+      {print && <QrSheet list={list} shop={shop} layout={ps.qrLayout || 1} onClose={() => setPrint(false)} />}
     </div>
   );
 }
 
-function QrSheet({ list, shop, onClose }) {
-  const [big, setBig] = useState({});
+// 全テーブル印刷：設定で選んだレイアウトのハガキ画像を、A4に4枚（2×2）並べる
+function QrSheet({ list, shop, layout, onClose }) {
+  const [imgs, setImgs] = useState({});
   useEffect(() => {
     document.body.classList.add("printing");
+    const st = document.createElement("style");
+    st.textContent = "@media print{@page{size:A4 portrait;margin:0}}";
+    document.head.appendChild(st);
+    let live = true;
     (async () => {
       const m = {};
-      for (const t of list) m[t.id] = await QRCode.toDataURL(urlOf(t), { width: 520, margin: 1, color: { dark: "#141414", light: "#ffffff" } });
-      setBig(m);
+      for (const t of list) { try { m[t.id] = await poster(t, shop, layout); } catch {} if (live) setImgs({ ...m }); }
     })();
-    return () => document.body.classList.remove("printing");
+    return () => { live = false; document.body.classList.remove("printing"); st.remove(); };
   }, []);
+  const done = list.filter((t) => imgs[t.id]).length;
   return createPortal(
     <div className="print-root">
       <div className="print-bar">
-        <span className="print-hint">A4・1枚に4卓。切り取ってテーブルに置いてください</span>
+        <span className="print-hint">A4・1枚に4卓（ハガキサイズ）。設定したレイアウトで出ます。{done < list.length ? `作成中… ${done}/${list.length}` : "切り取ってテーブルに置いてください"}</span>
         <button className="btn-ghost" onClick={onClose}>閉じる</button>
-        <button className="btn-primary" onClick={() => window.print()}>印刷</button>
+        <button className="btn-primary" onClick={() => window.print()} disabled={done < list.length}>印刷</button>
       </div>
-      <div className="qr-sheet">
-        {list.map((t) => (
-          <div className="qr-card" key={t.id}>
-            <div className="qr-shop">{shop}</div>
-            <div className="qr-tname">{t.name}</div>
-            {big[t.id] && <img src={big[t.id]} alt="" />}
-            <div className="qr-note">スマホで読み取って注文できます</div>
-          </div>
-        ))}
-      </div>
+      {Array.from({ length: Math.ceil(list.length / 4) }, (_, k) => list.slice(k * 4, k * 4 + 4)).map((pg, k) => (
+        <div className="qr-sheet4" key={k}>
+          {pg.map((t) => <div className="qr-p" key={t.id}>{imgs[t.id] ? <img src={imgs[t.id]} alt={t.name} /> : <span className="muted">作成中…</span>}</div>)}
+        </div>
+      ))}
     </div>,
     document.body
   );
