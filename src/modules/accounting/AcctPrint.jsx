@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 
@@ -11,7 +11,7 @@ import { loadProfile } from "../../shared/print/PrintDoc.jsx";
 const MINUS = [["-", "-9,999"], ["△", "△9,999"], ["▲", "▲9,999"]];
 const jpDate = (d) => `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
 
-export default function AcctPrint({ title, period, note, columns, rows, landscape: land0 = false, perPage, rules = false, onClose }) {
+export default function AcctPrint({ title, period, note, columns, rows, landscape: land0 = false, perPage, rules = false, direct = false, onClose }) {
   const [p, setP] = useState(null);
   const [land, setLand] = useState(land0);
   const [minus, setMinus] = useState("△");
@@ -25,6 +25,15 @@ export default function AcctPrint({ title, period, note, columns, rows, landscap
     const prev = document.title; document.title = title;
     return () => { document.body.classList.remove("printing"); document.title = prev; };
   }, [title]);
+  // direct：プレビューを出さず、そのまま端末の印刷画面を開く（閉じたら onClose）
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  useEffect(() => {
+    if (!direct || !p) return;
+    const done = () => closeRef.current?.();
+    window.addEventListener("afterprint", done, { once: true });
+    const t = setTimeout(() => window.print(), 80);
+    return () => { clearTimeout(t); window.removeEventListener("afterprint", done); };
+  }, [direct, p]);
   // 用紙の向きは印刷時の @page に反映
   useEffect(() => {
     const st = document.createElement("style");
@@ -48,7 +57,7 @@ export default function AcctPrint({ title, period, note, columns, rows, landscap
   const today = jpDate(new Date());
 
   return createPortal(
-    <div className="print-root">
+    <div className={"print-root" + (direct ? " ap-direct" : "")}>
       <div className="print-bar ap-bar">
         <div className="ap-opts">
           <label>用紙 <select value={land ? "l" : "p"} onChange={(e) => setLand(e.target.value === "l")}><option value="p">A4 縦</option><option value="l">A4 横</option></select></label>

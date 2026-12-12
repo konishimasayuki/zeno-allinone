@@ -114,7 +114,7 @@ export default function TrialBalance({ firstFy, onOpen }) {
         <div className="yz-periods" role="group" aria-label="期間">
           <span className="yz-plabel">期間</span>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((p) => (
-            <button type="button" key={p} className={p === period ? "on" : ""} title={`第${p}期間（${((data.startMonth + p - 2) % 12) + 1}月）`} onClick={() => setPeriod(p)}>{((data.startMonth + p - 2) % 12) + 1}月</button>
+            <button type="button" key={p} className={mode === "all" || p === period ? "on" : ""} title={`第${p}期間（${((data.startMonth + p - 2) % 12) + 1}月）`} onClick={() => { setMode("month"); setPeriod(p); }}>{((data.startMonth + p - 2) % 12) + 1}月</button>
           ))}
         </div>
         <button type="button" className={`yz-btn${mode === "all" ? " on" : ""}`} onClick={() => setMode(mode === "all" ? "month" : "all")}>全期間</button>
@@ -181,7 +181,7 @@ export default function TrialBalance({ firstFy, onOpen }) {
           period={`${fyLabel(data.fy, data.startMonth, firstFy)}　${fmtYm(data.monthYm)}${mode === "all" ? "（期首からの累計）" : "（当月）"}　${stmt === "bs" ? "貸借対照表" : "損益計算書"}`}
           note={unit === 1 ? "" : `単位：${UNITS.find(([, v]) => v === unit)?.[0] || ""}`}
           columns={[{ label: "勘定科目", w: "auto" }, ...L.map((l) => ({ label: l, num: true, w: "26mm" })), { label: "構成比(%)", w: "20mm", num: false }, ...(opt.compare ? [{ label: "前年同期残高", num: true, w: "26mm" }, { label: "増減", num: true, w: "24mm" }] : [])]}
-          rows={printRows()} onClose={() => setPrinting(false)}
+          rows={printRows()} direct onClose={() => setPrinting(false)}
         />
       )}
     </div>

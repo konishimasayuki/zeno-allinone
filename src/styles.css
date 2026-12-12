@@ -659,6 +659,7 @@ body{
 
 /* ===== 追加: 帳票（印刷／PDF保存） ===== */
 .print-root{position:fixed;inset:0;z-index:2000;background:#d9dee7;overflow:auto;padding:12px 12px 40px}
+@media screen{.print-root.ap-direct{display:none}}
 .print-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;justify-content:flex-end;max-width:794px;margin:0 auto 12px;background:#d9dee7;padding:6px 0}
 .print-bar .btn-primary,.print-bar .btn-ghost{width:auto}
 .print-hint{margin-right:auto;font-size:11.5px;color:#475569}
