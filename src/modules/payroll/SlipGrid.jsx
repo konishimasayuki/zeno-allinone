@@ -114,6 +114,12 @@ export default function SlipGrid({ slip, cfg, p, tpl, color }) {
   return (
     <div className={`print-paper sg sg-t${tpl}`} style={color ? { "--pd-c": color } : undefined}>
       {tpl === 11 || tpl === 14 ? <Cols4 slip={slip} cfg={cfg} p={p} tpl={tpl} /> : <GridRows slip={slip} cfg={cfg} p={p} tpl={tpl} />}
+      {((cfg.showLogo && p.logo) || (cfg.showSeal && p.seal)) && (
+        <div className="sg-brand">
+          <div>{cfg.showLogo && p.logo ? <img className="sg-logo" src={p.logo} alt="" /> : null}</div>
+          <div className="sg-sealbox">{cfg.showSeal && p.seal ? <img className="sg-seal" src={p.seal} alt="" /> : null}</div>
+        </div>
+      )}
     </div>
   );
 }

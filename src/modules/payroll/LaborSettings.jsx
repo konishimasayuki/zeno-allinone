@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { loadProfile } from "../../shared/print/PrintDoc.jsx";
+import { loadProfile, clearProfileCache } from "../../shared/print/PrintDoc.jsx";
 import Scaled from "../../shared/print/Scaled.jsx";
 import { COLOR_PRESETS } from "../quote/DocView.jsx";
 import { clearPayCfg, SLIP_DEFAULTS, SLIP_TEMPLATES, SLIP_COLORS, SLIP_PAPERS, SlipPaper, slipColor, clearSlipCfg, SAMPLE_SLIP } from "./SlipView.jsx";
@@ -12,7 +12,7 @@ export default function LaborSettings() {
   const [p, setP] = useState({});
   const [msg, setMsg] = useState("");
   const timer = useRef(null);
-  useEffect(() => { call("/api/payroll/slipcfg", "GET").then((j) => setC(j.ok ? j.data : SLIP_DEFAULTS)); loadProfile().then(setP); }, []);
+  useEffect(() => { call("/api/payroll/slipcfg", "GET").then((j) => setC(j.ok ? j.data : SLIP_DEFAULTS)); clearProfileCache(); loadProfile().then(setP); }, []);
   if (!c) return <div className="page"><p className="muted">読み込み中…</p></div>;
 
   // 変えたらそのまま保存
