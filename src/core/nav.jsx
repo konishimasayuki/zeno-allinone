@@ -2,7 +2,6 @@
 // module：その画面を使うのに必要な権限（モジュールID）。Comp が無い画面は「準備中」ページ（planned に実装予定の内容）を出す。
 import { lazy } from "react";
 const SalesHub = lazy(() => import("../modules/sales/SalesHub.jsx"));
-const MeishiPage = lazy(() => import("../modules/sales/Meishi.jsx"));
 const DealsPage = lazy(() => import("../modules/sales/DealsPage.jsx"));
 const Activities = lazy(() => import("../modules/sales/Activities.jsx"));
 const Receivables = lazy(() => import("../modules/sales/Receivables.jsx"));
@@ -70,7 +69,6 @@ const wrap = (C, props = {}) => (p) => <C onBack={noop} {...props} {...p} />;
 export const NAV = [
   { id: "sales", no: "01", label: "営業管理", color: "#1657B0", subs: [
     { id: "customers", label: "顧客台帳・商談", module: "sales", Comp: wrap(SalesHub) },
-    { id: "meishi", label: "名刺管理", module: "sales", Comp: wrap(MeishiPage) },
     { id: "deals", label: "商談詳細", module: "sales", Comp: wrap(DealsPage) },
     { id: "activity", label: "活動履歴", module: "sales", Comp: wrap(Activities) },
     { id: "quote", label: "見積書・請求書・納品書", module: "quote", Comp: wrap(DocList, { type: "quote" }) },
