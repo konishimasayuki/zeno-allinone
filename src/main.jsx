@@ -17,6 +17,9 @@ const orderMatch = window.location.pathname.match(/^\/o\/([A-Za-z0-9_-]+)\/?$/);
 // /s/<トークン> は電子契約の相手先署名ページ（ログイン不要）
 const signMatch = window.location.pathname.match(/^\/s\/([A-Za-z0-9_-]+)\/?$/);
 
+// Android/PCのChromeが出すインストール案内を取っておき、設定の「アプリとして追加」ボタンから呼び出す
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__zenoInstall = e; window.dispatchEvent(new Event("zeno:installready")); });
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {signMatch ? (

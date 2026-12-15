@@ -1692,3 +1692,5 @@ body{font-family:"Noto Sans JP","Hiragino Sans","Zen Kaku Gothic New",system-ui,
 .sl-mres b{font-size:14.5px}
 .sl-mreg{margin-top:8px;width:100%;background:#141414;color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
 .sl-mreg:disabled{opacity:.45;cursor:default}
+
+.inst-steps{margin:0;padding-left:22px;line-height:2;font-size:13.5px}.inst-steps li{padding-left:4px}

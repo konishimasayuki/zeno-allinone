@@ -5,6 +5,7 @@ import { MODULES } from "../modules.js";
 import { visibleNav, locate, Planned } from "../nav.jsx";
 import UsersPage from "../settings/UsersPage.jsx";
 import CompanyProfile from "../settings/CompanyProfile.jsx";
+import InstallGuide from "../settings/InstallGuide.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
 import DemoSeeder from "./DemoSeeder.jsx";
 import AiChat from "../../modules/work/AiChat.jsx";
@@ -96,6 +97,7 @@ function Shell() {
                 <div className="subnav">
                   <button className={setTab === "profile" ? "on" : ""} onClick={() => { setActive("settings"); setSetTab("profile"); setMenuOpen(false); }}>会社・モジュール設定</button>
                   <button className={setTab === "users" ? "on" : ""} onClick={() => { setActive("settings"); setSetTab("users"); setMenuOpen(false); }}>社員アカウント・権限</button>
+                  <button className={setTab === "install" ? "on" : ""} onClick={() => { setActive("settings"); setSetTab("install"); setMenuOpen(false); }}>アプリとして追加</button>
                 </div>
               )}
             </div>
@@ -164,8 +166,8 @@ function ModuleView({ moduleId, module, setTab }) {
 function SettingsView({ user, tab }) {
   return (
     <div className="page st-page">
-      <div className="st-head"><small>設定</small><h2>{tab === "profile" ? "会社情報・モジュール設定" : "社員アカウント・権限"}</h2></div>
-      {tab === "profile"
+      <div className="st-head"><small>設定</small><h2>{tab === "profile" ? "会社情報・モジュール設定" : tab === "install" ? "アプリとして追加" : "社員アカウント・権限"}</h2></div>
+      {tab === "install" ? <InstallGuide /> : tab === "profile"
         ? <CompanyProfile canEdit={!!user.canManageUsers} user={user} />
         : user.canManageUsers
           ? <UsersPage enabledModules={user.enabledModules} />
