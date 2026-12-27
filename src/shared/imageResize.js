@@ -1,5 +1,6 @@
 // src/shared/imageResize.js ── 画像ファイルを 4:3・最大 480x360 のJPEGに縮小して data URL にする（商品サムネイル用）
-export function fileToThumb(file, w = 480, h = 360, q = 0.82) {
+// WebP が作れるブラウザは WebP（同じ見た目で JPEG の半分くらいの重さ）、作れなければ JPEG
+export function fileToThumb(file, w = 480, h = 360, q = 0.78) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -12,7 +13,8 @@ export function fileToThumb(file, w = 480, h = 360, q = 0.82) {
       const dw = img.width * s, dh = img.height * s;
       g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", q));
+      const webp = c.toDataURL("image/webp", q);
+      resolve(webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.8));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad_image")); };
     img.src = url;

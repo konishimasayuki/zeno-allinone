@@ -28,14 +28,18 @@ export default function CustomerOrder({ token, demo }) {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const timer = useRef(null);
+  const fullAt = useRef(0);
 
   async function load() {
     if (demo) return;
     try {
-      const r = await fetch(`/api/order/${token}`);
+      // 2回目からは軽い更新（注文履歴・お会計だけ）。メニューは最初と、1分ごとに取り直す
+      const full = !fullAt.current || Date.now() - fullAt.current > 60000;
+      const r = await fetch(`/api/order/${token}${full ? "" : "?lite=1"}`);
       const j = await r.json();
       if (!j.ok) { setErr(j.error === "invalid_qr" ? "invalid" : "loadFail"); return; }
-      setData(j); setErr("");
+      if (full) { fullAt.current = Date.now(); setData(j); } else setData((d) => (d ? { ...d, ...j } : d));
+      setErr("");
     } catch { /* 通信エラー時は直前の表示を維持 */ }
   }
   useEffect(() => { if (demo) return; load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, []);
@@ -111,7 +115,7 @@ export default function CustomerOrder({ token, demo }) {
             <div className="co-list">
               {visible.map((p) => (
                 <div className="co-item" key={p.id} onClick={look.layout === 2 || look.layout === 3 ? () => !cart[p.id] && add(p.id) : undefined}>
-                  {p.img || p.imgSrc ? <img className="co-thumb" src={imgSrc(p)} alt={pname(p)} loading="lazy" /> : <span className="co-thumb co-nothumb">{pname(p).slice(0, 1)}</span>}
+                  {p.img || p.imgSrc ? <img className="co-thumb" src={imgSrc(p)} alt={pname(p)} loading="lazy" decoding="async" width="480" height="360" /> : <span className="co-thumb co-nothumb">{pname(p).slice(0, 1)}</span>}
                   <div className="co-item-body"><b>{pname(p)}</b><span>{yen(p.price)}{t.incl}</span></div>
                   {cart[p.id] ? (
                     <div className="co-qty" onClick={(e) => e.stopPropagation()}><button onClick={() => dec(p.id)} aria-label={t.dec}>−</button><b>{cart[p.id]}</b><button onClick={() => add(p.id)} aria-label={t.inc}>＋</button></div>

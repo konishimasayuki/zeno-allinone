@@ -20,6 +20,13 @@ export default async function handler(req, res) {
   const tenant = link.tenant;
 
   if (req.method === "GET") {
+    // lite=1：8秒ごとの更新用。メニュー（商品一覧）は送らず、注文履歴・お会計・見た目の設定だけ返す
+    if (req.query.lite) {
+      const { orders, bill } = await openOrders(tenant, table.id);
+      const ps = await getPosSettings(tenant);
+      return res.status(200).json({ ok: true, lite: true, logo: ps.shopLogoV || 0, look: { layout: ps.orderLayout || 1, color: ps.orderColor || "shu" },
+        orders: orders.reverse().map((o) => ({ id: o.id, no: o.no, createdAt: o.createdAt, status: o.status, items: o.items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price })) })), bill });
+    }
     const ids = await redis.smembers(posKey.products(tenant));
     const prods = (await mgetByIds(ids, (id) => posKey.product(tenant, id))).filter((p) => p.active !== false && p.onMenu !== false);
     prods.sort((a, b) => (a.category || "").localeCompare(b.category || "") || a.seq - b.seq);
