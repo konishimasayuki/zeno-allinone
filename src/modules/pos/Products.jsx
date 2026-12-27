@@ -27,6 +27,33 @@ function parseCSV(text) {
 }
 const CSV_TEMPLATE = "\uFEFFカテゴリ,商品名,価格（税込）,税抜価格,中国語名,英語名,韓国語名,飲食物,画像ファイル\n麺,担々麺,1078,980,担担面,Dan Dan Noodles,탄탄면,1,担々麺.jpg\n";
 
+// zipの中の画像を取り出す（ライブラリなし。無圧縮と deflate に対応、Windows/Macで作ったzipの日本語名もOK）
+async function unzipImages(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()); const dv = new DataView(buf.buffer);
+  let e = buf.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("zipを読めませんでした");
+  const n = dv.getUint16(e + 10, true); let o = dv.getUint32(e + 16, true); const out = [];
+  const utf8 = new TextDecoder("utf-8", { fatal: true }); let sjis; try { sjis = new TextDecoder("shift_jis"); } catch { sjis = null; }
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(o, true) !== 0x02014b50) break;
+    const flag = dv.getUint16(o + 8, true), method = dv.getUint16(o + 10, true), csize = dv.getUint32(o + 20, true);
+    const nl = dv.getUint16(o + 28, true), el = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), lo = dv.getUint32(o + 42, true);
+    const raw = buf.subarray(o + 46, o + 46 + nl); o += 46 + nl + el + cl;
+    let name; if (flag & 0x800) name = new TextDecoder().decode(raw); else { try { name = utf8.decode(raw); } catch { name = sjis ? sjis.decode(raw) : new TextDecoder().decode(raw); } }
+    const base = name.split("/").pop();
+    if (!base || base.startsWith(".") || name.includes("__MACOSX") || !/\.(jpe?g|png|webp|gif)$/i.test(base)) continue;
+    const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+    const data = buf.slice(start, start + csize);
+    let bytes;
+    if (method === 0) bytes = data;
+    else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    else continue;
+    const ext = base.split(".").pop().toLowerCase();
+    out.push(new File([bytes], base, { type: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : "image/jpeg" }));
+  }
+  return out;
+}
+
 export default function Products({ onBack, embedded }) {
   const [list, setList] = useState([]);
   const [edit, setEdit] = useState(null);
@@ -60,7 +87,15 @@ export default function Products({ onBack, embedded }) {
     return [...m.entries()];
   }, [shown]);
 
-  async function bulkImages(files) {
+  async function bulkImages(picked) {
+    let files = [];
+    for (const f of picked) {
+      if (/\.zip$/i.test(f.name) || f.type.includes("zip")) {
+        setMsg("zipを開いています…");
+        try { files.push(...(await unzipImages(f))); } catch { setMsg(`${f.name} を開けませんでした`); return; }
+      } else files.push(f);
+    }
+    if (!files.length) { setMsg("画像が見つかりませんでした"); return; }
     let ok = 0; const miss = [];
     for (const f of files) {
       const stem = f.name.replace(/\.[^.]+$/, "");
@@ -134,10 +169,10 @@ export default function Products({ onBack, embedded }) {
       <div className="pm-tools">
         <input className="search" placeholder="商品名・カテゴリで検索（他言語の名前も対象）" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className="btn-ghost pm-file">CSVで一括登録<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { if (e.target.files[0]) importCSV(e.target.files[0]); e.target.value = ""; }} /></label>
-        <label className="btn-ghost pm-file">画像を一括登録<input type="file" accept="image/*" multiple hidden onChange={(e) => { bulkImages([...e.target.files]); e.target.value = ""; }} /></label>
+        <label className="btn-ghost pm-file">画像を一括登録<input type="file" accept="image/*,.zip,application/zip" multiple hidden onChange={(e) => { bulkImages([...e.target.files]); e.target.value = ""; }} /></label>
         <button className="btn-ghost" onClick={bulkTranslate} disabled={untranslated === 0}>未翻訳をまとめて翻訳（{untranslated}）</button>
       </div>
-      <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>CSVの一括登録：1行目に「カテゴリ・商品名・価格（税込）」の列を入れたCSVを選びます（中国語名・英語名・韓国語名・税抜価格・飲食物の列も使えます。同じ商品名はあれば更新）。<button type="button" className="linkbtn" onClick={downloadTemplate}>ひな形をダウンロード</button><br />画像の一括登録：画像ファイル名を「商品名.jpg」（例：麻婆豆腐.jpg）にして複数選ぶと、商品名が一致するものに自動で入ります。</p>
+      <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>CSVの一括登録：1行目に「カテゴリ・商品名・価格（税込）」の列を入れたCSVを選びます（中国語名・英語名・韓国語名・税抜価格・飲食物の列も使えます。同じ商品名はあれば更新）。<button type="button" className="linkbtn" onClick={downloadTemplate}>ひな形をダウンロード</button><br />画像の一括登録：画像ファイル名を「商品名.jpg」（例：麻婆豆腐.jpg）にして複数選ぶか、まとめたzipを1つ選ぶと、商品名が一致するものに自動で入ります。</p>
       {msg && <p className="pm-msg">{msg}</p>}
 
       <div className="tabs pm-cats">
