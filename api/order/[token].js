@@ -50,10 +50,10 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     const lines = Array.isArray((req.body || {}).lines) ? req.body.lines : [];
     if (lines.length === 0 || lines.length > MAX_LINES) return res.status(400).json({ ok: false, error: "bad_lines" });
-    // 連打・いたずら対策：1テーブル1分あたり10件まで
+    // 連打・いたずら対策：1テーブル1分あたり20件まで（6人ほどで同時に頼んでも止まらない数）
     const rl = await redis.incr(`zeno:order:rl:${token}`);
     if (rl === 1) await redis.expire(`zeno:order:rl:${token}`, 60);
-    if (rl > 10) return res.status(429).json({ ok: false, error: "too_many" });
+    if (rl > 20) return res.status(429).json({ ok: false, error: "too_many" });
     if ((await redis.scard(posKey.tableOrders(tenant, table.id))) >= MAX_ORDERS_PER_TABLE) return res.status(429).json({ ok: false, error: "too_many" });
 
     const prods = await mgetByIds(lines.map((l) => l.productId), (id) => posKey.product(tenant, id));

@@ -42,7 +42,19 @@ export default function CustomerOrder({ token, demo }) {
       setErr("");
     } catch { /* 通信エラー時は直前の表示を維持 */ }
   }
-  useEffect(() => { if (demo) return; load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    if (demo) return;
+    load(); const t = setInterval(load, 8000);
+    // スマホを開き直したとき（ロック解除・アプリ切替から戻ったとき）もすぐ最新にする
+    const vis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+  }, []);
+  // このスマホから送った注文（同じテーブルの他の人の注文と見分ける印に使う）
+  const mineKey = `zeno_order_mine_${token}`;
+  const [mine, setMine] = useState(() => { try { return JSON.parse(localStorage.getItem(mineKey) || "[]"); } catch { return []; } });
+  const addMine = (id) => setMine((m) => { const n = [...m, id].slice(-60); try { localStorage.setItem(mineKey, JSON.stringify(n)); } catch {} return n; });
+  const openHistory = () => { setTab("history"); load(); };
 
   // カテゴリは日本語名をキーにし、表示は選択言語の訳（その言語の訳が付いた最初の商品から取る）
   const cats = useMemo(() => {
@@ -71,7 +83,7 @@ export default function CustomerOrder({ token, demo }) {
       const r = await fetch(`/api/order/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: lines.map((l) => ({ productId: l.id, qty: l.qty })) }) });
       const j = await r.json();
       if (!j.ok) { say(j.error === "too_many" ? t.tooMany : t.failOrder); }
-      else { setCart({}); setSheet(false); setTab("history"); say(t.okOrder); await load(); }
+      else { addMine(j.data.id); setCart({}); setSheet(false); setTab("history"); say(t.okOrder); await load(); }
     } catch { say(t.netFail); }
     setBusy(false);
   }
@@ -103,7 +115,7 @@ export default function CustomerOrder({ token, demo }) {
       </header>
       <nav className="co-tabs">
         <button className={tab === "menu" ? "on" : ""} onClick={() => setTab("menu")}>{t.menu}</button>
-        <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>{t.history}{data.orders.length > 0 && <i>{data.orders.length}</i>}</button>
+        <button className={tab === "history" ? "on" : ""} onClick={openHistory}>{t.history}{data.orders.length > 0 && <i>{data.orders.length}</i>}</button>
       </nav>
 
       {tab === "menu" ? (
@@ -138,10 +150,11 @@ export default function CustomerOrder({ token, demo }) {
             <em>{t.payAtReg}</em>
           </div>
           <h3 className="co-h">{t.orders}</h3>
+          <p className="co-muted" style={{ margin: "-4px 0 10px", fontSize: 12.5 }}>{t.shared}</p>
           {data.orders.length === 0 && <p className="co-muted">{t.none}</p>}
           {data.orders.map((o) => (
             <div className={"co-order st-" + o.status} key={o.id}>
-              <div className="co-ohead"><span>{hm(o.createdAt)}　{t.orderNo(o.no)}</span><span className="co-st">{t.st[o.status] || o.status}</span></div>
+              <div className="co-ohead"><span>{hm(o.createdAt)}　{t.orderNo(o.no)}{mine.includes(o.id) && <em className="co-mine">{t.mine}</em>}</span><span className="co-st">{t.st[o.status] || o.status}</span></div>
               {o.items.map((i, n) => <div className="co-line" key={n}><span>{hname(i)} × {i.qty}</span><span>{yen(i.price * i.qty)}</span></div>)}
             </div>
           ))}
