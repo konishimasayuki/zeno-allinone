@@ -74,7 +74,7 @@ export default function Tables({ onBack }) {
   }
   async function save(t) {
     if (!String(t.name || "").trim()) { alert("テーブル名を設定してから保存してください"); return; }
-    const url = await poster(t, shop, ps.qrLayout || 1);
+    const url = await poster(t, ps.shopName || shop, ps.qrLayout || 1);
     const a = document.createElement("a");
     a.href = url; a.download = `QR_${t.name}_ハガキ.png`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -109,7 +109,7 @@ export default function Tables({ onBack }) {
         ))}
         {list.length === 0 && <p className="muted">テーブルがありません。上の欄から追加してください。</p>}
       </div>
-      {print && <QrSheet list={list} shop={shop} layout={ps.qrLayout || 1} onClose={() => setPrint(false)} />}
+      {print && <QrSheet list={list} shop={ps.shopName || shop} layout={ps.qrLayout || 1} onClose={() => setPrint(false)} />}
     </div>
   );
 }

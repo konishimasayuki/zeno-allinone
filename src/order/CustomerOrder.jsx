@@ -3,11 +3,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Logo from "../shared/Logo.jsx";
 import { yen } from "../shared/tax.js";
 import { LANGS, T, initialLang } from "./i18n.js";
+import { lookVars } from "./orderLook.js";
 
 const hm = (ms) => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
-export default function CustomerOrder({ token }) {
-  const [data, setData] = useState(null);
+// demo を渡すと通信せずにその内容で表示する（POSレジ設定のプレビュー用）
+export default function CustomerOrder({ token, demo }) {
+  const [live, setData] = useState(null);
+  const data = demo || live;
   const [err, setErr] = useState("");
   const [tab, setTab] = useState("menu");
   const [cat, setCat] = useState("all");
@@ -27,6 +30,7 @@ export default function CustomerOrder({ token }) {
   const timer = useRef(null);
 
   async function load() {
+    if (demo) return;
     try {
       const r = await fetch(`/api/order/${token}`);
       const j = await r.json();
@@ -34,7 +38,7 @@ export default function CustomerOrder({ token }) {
       setData(j); setErr("");
     } catch { /* 通信エラー時は直前の表示を維持 */ }
   }
-  useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (demo) return; load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, []);
 
   // カテゴリは日本語名をキーにし、表示は選択言語の訳（その言語の訳が付いた最初の商品から取る）
   const cats = useMemo(() => {
@@ -57,6 +61,7 @@ export default function CustomerOrder({ token }) {
   const say = (m) => { setToast(m); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(""), 2600); };
 
   async function send() {
+    if (demo) { setCart({}); setSheet(false); say(t.okOrder); return; }
     setBusy(true);
     try {
       const r = await fetch(`/api/order/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: lines.map((l) => ({ productId: l.id, qty: l.qty })) }) });
@@ -70,10 +75,19 @@ export default function CustomerOrder({ token }) {
   if (err) return <div className="co co-center"><Logo size={40} /><p>{T[lang][err]}</p></div>;
   if (!data) return <div className="co co-center"><Logo size={40} /><p className="co-muted">{t.loading}</p></div>;
 
+  const look = data.look || { layout: 1, color: "shu" };
+  const imgSrc = (p) => p.imgSrc || `/api/order/img?token=${token}&p=${p.id}&v=${p.img}`;
+  const logoSrc = demo ? demo.logoSrc : data.logo ? `/api/order/img?token=${token}&p=_logo&v=${data.logo}` : "";
+  const catBtns = (
+    <>
+      <button className={cat === "all" ? "on" : ""} onClick={() => setCat("all")}>{t.all}</button>
+      {cats.map(([c, p]) => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{pcat(p)}</button>)}
+    </>
+  );
   return (
-    <div className="co">
+    <div className={`co lay-${look.layout}${demo ? " co-demo" : ""}`} style={lookVars(look.color)}>
       <header className="co-head">
-        <Logo size={26} text={false} inverse />
+        {logoSrc && <img className="co-logo" src={logoSrc} alt="" />}
         <div><b>{data.shop}</b><span>{data.table.name}</span></div>
         <div className="co-lang">
           <button className="co-lang-btn" onClick={() => setLangOpen((v) => !v)} aria-label="Language">
@@ -91,21 +105,23 @@ export default function CustomerOrder({ token }) {
       {tab === "menu" ? (
         <main className="co-main">
           <input className="co-search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className="co-cats">
-            <button className={cat === "all" ? "on" : ""} onClick={() => setCat("all")}>{t.all}</button>
-            {cats.map(([c, p]) => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{pcat(p)}</button>)}
-          </div>
-          {visible.map((p) => (
-            <div className="co-item" key={p.id}>
-              {p.img ? <img className="co-thumb" src={`/api/order/img?token=${token}&p=${p.id}&v=${p.img}`} alt={pname(p)} loading="lazy" /> : <span className="co-thumb co-nothumb">{pname(p).slice(0, 1)}</span>}
-              <div className="co-item-body"><b>{pname(p)}</b><span>{yen(p.price)}{t.incl}</span></div>
-              {cart[p.id] ? (
-                <div className="co-qty"><button onClick={() => dec(p.id)} aria-label={t.dec}>−</button><b>{cart[p.id]}</b><button onClick={() => add(p.id)} aria-label={t.inc}>＋</button></div>
-              ) : (
-                <button className="co-add" onClick={() => add(p.id)}>{t.add}</button>
-              )}
+          {look.layout !== 4 && <div className="co-cats">{catBtns}</div>}
+          <div className="co-body">
+            {look.layout === 4 && <div className="co-side">{catBtns}</div>}
+            <div className="co-list">
+              {visible.map((p) => (
+                <div className="co-item" key={p.id} onClick={look.layout === 2 || look.layout === 3 ? () => !cart[p.id] && add(p.id) : undefined}>
+                  {p.img || p.imgSrc ? <img className="co-thumb" src={imgSrc(p)} alt={pname(p)} loading="lazy" /> : <span className="co-thumb co-nothumb">{pname(p).slice(0, 1)}</span>}
+                  <div className="co-item-body"><b>{pname(p)}</b><span>{yen(p.price)}{t.incl}</span></div>
+                  {cart[p.id] ? (
+                    <div className="co-qty" onClick={(e) => e.stopPropagation()}><button onClick={() => dec(p.id)} aria-label={t.dec}>−</button><b>{cart[p.id]}</b><button onClick={() => add(p.id)} aria-label={t.inc}>＋</button></div>
+                  ) : (
+                    <button className="co-add" onClick={(e) => { e.stopPropagation(); add(p.id); }}>{t.add}</button>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
           {visible.length === 0 && <p className="co-muted">{t.noMatch}</p>}
           <div style={{ height: 96 }} />
         </main>

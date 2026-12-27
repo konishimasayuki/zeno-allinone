@@ -5,6 +5,8 @@ import Receipt, { clearReceiptCfg } from "./Receipt.jsx";
 import { clearPosSettings, POS_DEFAULTS } from "./posSettings.js";
 import QRCode from "qrcode";
 import { drawQrPoster, QR_LAYOUTS, POSTER_W, POSTER_H } from "./qrPoster.js";
+import CustomerOrder from "../../order/CustomerOrder.jsx";
+import { ORDER_LAYOUTS, ORDER_COLORS } from "../../order/orderLook.js";
 
 const ACCENT = "#0F766E";
 const call = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
@@ -76,9 +78,11 @@ export default function PosSettings() {
         ))}
       </div>
 
+      <OrderLook g={g} setGen={setGen} setG={setG} setMsg={setMsg} company={p.companyName || ""} />
+
       <div className="ps-sec">テーブルのQR画像のレイアウト（5種類）</div>
-      <p className="muted" style={{ margin: "0 0 6px", fontSize: 12.5 }}>「テーブル・QR」の「QR画像を保存（ハガキ）」で作る画像に反映されます。ロゴ・店名は自社情報の会社名が入ります。</p>
-      <QrPicker value={Number(g.qrLayout) || 1} shop={p.companyName || ""} onPick={(n) => setGen({ qrLayout: n })} />
+      <p className="muted" style={{ margin: "0 0 6px", fontSize: 12.5 }}>「テーブル・QR」の「QR画像を保存（ハガキ）」で作る画像に反映されます。店名は上の「店舗名」（空なら自社情報の会社名）が入ります。</p>
+      <QrPicker value={Number(g.qrLayout) || 1} shop={g.shopName || p.companyName || ""} onPick={(n) => setGen({ qrLayout: n })} />
 
       <div className="ps-cols">
         <div>
@@ -190,5 +194,91 @@ function QrPicker({ value, shop, onPick }) {
         </button>
       ))}
     </div>
+  );
+}
+
+// ロゴ画像を縦横比そのまま、最大 600×240 のPNG（透過そのまま）にする
+function fileToLogo(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 600 / img.width, 240 / img.height);
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      let d = c.toDataURL("image/png"); if (d.length > 440000) d = c.toDataURL("image/webp", 0.9);
+      resolve(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad_image")); };
+    img.src = url;
+  });
+}
+
+const SAMPLE_MENU = [["当店自慢", "麻婆豆腐", 1078], ["当店自慢", "エビチリ", 1408], ["麺", "担々麺", 1078], ["麺", "五目焼きそば", 1188], ["点心", "焼き餃子", 418], ["点心", "小籠包", 638], ["ドリンク", "生ビール", 550], ["ドリンク", "烏龍茶", 330]];
+
+// お客様画面（テーブルオーダー）の店舗名・ロゴ・レイアウト・配色。右に実物のプレビュー
+function OrderLook({ g, setGen, setG, setMsg, company }) {
+  const [prods, setProds] = useState(null);
+  const [logoSrc, setLogoSrc] = useState("");
+  useEffect(() => {
+    call("/api/pos/products", "GET").then((j) => {
+      const l = (j.ok ? j.data : []).filter((p) => p.active !== false && p.onMenu !== false);
+      l.sort((a, b) => (b.imgV ? 1 : 0) - (a.imgV ? 1 : 0));
+      setProds(l.length ? l.slice(0, 40).map((p) => ({ id: p.id, name: p.name, price: p.price, category: p.category || "", tr: p.tr || {}, img: p.imgV || 0, imgSrc: p.imgV ? `/api/pos/img?p=${p.id}&v=${p.imgV}` : "" }))
+        : SAMPLE_MENU.map(([category, name, price], i) => ({ id: "s" + i, name, price, category, tr: {}, img: 0 })));
+    }).catch(() => setProds([]));
+  }, []);
+  useEffect(() => { setLogoSrc(g.shopLogoV ? `/api/pos/settings?logo=1&v=${g.shopLogoV}` : ""); }, [g.shopLogoV]);
+  async function pickLogo(file) {
+    if (!file) return;
+    setMsg("ロゴを保存中…");
+    try {
+      const d = await fileToLogo(file);
+      const j = await call("/api/pos/settings", "PUT", { shopLogo: d });
+      if (j.ok) { setG((x) => ({ ...x, shopLogoV: j.data.shopLogoV })); clearPosSettings(); setMsg("ロゴを保存しました"); } else setMsg("ロゴを保存できませんでした（450KBまで）");
+    } catch { setMsg("この画像は読み込めませんでした"); }
+  }
+  async function removeLogo() {
+    const j = await call("/api/pos/settings", "PUT", { shopLogo: null });
+    if (j.ok) { setG((x) => ({ ...x, shopLogoV: 0 })); clearPosSettings(); setMsg("ロゴを外しました"); }
+  }
+  const demo = prods && {
+    shop: g.shopName || company || "お店", table: { name: "テーブル 7" }, logoSrc,
+    look: { layout: Number(g.orderLayout) || 1, color: g.orderColor || "shu" },
+    products: prods, names: {}, orders: [], bill: { total: 0, groups: [] },
+  };
+  return (
+    <>
+      <div className="ps-sec">お客様画面（テーブルオーダー）</div>
+      <div className="ps-look">
+        <div className="ps-look-opts">
+          <label className="ps-field"><span>店舗名（お客様画面の左上とQR画像に出ます。空なら会社名）</span>
+            <input maxLength={40} placeholder={company || "例：中華料理 逸品香"} value={g.shopName || ""} onChange={(e) => setGen({ shopName: e.target.value })} />
+          </label>
+          <div className="ps-field"><span>ロゴ（お客様画面の左上に出ます。横長・透過PNGがきれいです）</span>
+            <div className="ps-logo">
+              {logoSrc ? <img src={logoSrc} alt="ロゴ" /> : <span className="muted" style={{ fontSize: 12.5 }}>未登録</span>}
+              <label className="btn-ghost sm" style={{ cursor: "pointer" }}>{logoSrc ? "変更" : "ロゴを選ぶ"}<input type="file" accept="image/*" hidden onChange={(e) => { pickLogo(e.target.files[0]); e.target.value = ""; }} /></label>
+              {logoSrc && <button type="button" className="btn-ghost sm" onClick={removeLogo}>外す</button>}
+            </div>
+          </div>
+          <div className="ps-field"><span>レイアウト</span></div>
+          <div className="ps-laybtns">
+            {ORDER_LAYOUTS.map(([id, name, desc]) => (
+              <button key={id} type="button" className={`ps-laybtn ${Number(g.orderLayout || 1) === id ? "on" : ""}`} onClick={() => setGen({ orderLayout: id })}><b>{id}. {name}</b><span>{desc}</span></button>
+            ))}
+          </div>
+          <div className="ps-field"><span>色</span></div>
+          <div className="ps-colors">
+            {ORDER_COLORS.map(([id, name, c]) => (
+              <button key={id} type="button" className={`ps-color ${(g.orderColor || "shu") === id ? "on" : ""}`} onClick={() => setGen({ orderColor: id })}>
+                <i><s style={{ background: c.head }} /><s style={{ background: c.ac }} /><s style={{ background: c.bg }} /></i>{name}
+              </button>
+            ))}
+          </div>
+          <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>右のプレビューはさわって試せます（注文は送られません）。お客様のスマホには、次に開いたとき・数秒後に反映されます。</p>
+        </div>
+        <div className="co-frame"><div className="co-scroll">{demo ? <CustomerOrder key={`${demo.look.layout}`} token="demo" demo={demo} /> : <p className="muted" style={{ padding: 20 }}>読み込み中…</p>}</div></div>
+      </div>
+    </>
   );
 }

@@ -34,6 +34,7 @@ export const posKey = {
   close: (t, d) => `zeno:${t}:pos:close:${d}`,
   closes: (t) => `zeno:${t}:pos:closes`,
   setting: (t) => `zeno:${t}:pos:setting`,
+  shopLogo: (t) => `zeno:${t}:pos:shoplogo`, // お客様画面のロゴ（data URL）
   saleSeq: (t, d) => `zeno:${t}:pos:seq:sale:${d}`,
 };
 

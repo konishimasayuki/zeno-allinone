@@ -3,7 +3,8 @@ import { redis } from "../_lib/redis.js";
 import { posKey } from "./_guard.js";
 
 export const ALL_METHODS = ["現金", "クレジット", "電子マネー", "QR決済"];
-export const POS_DEFAULTS = { float: 20000, methods: ALL_METHODS, taxRound: "floor", discountRound: "round", defaultMode: "eatin", voidAdmin: false, voidNote: false, qrLayout: 1 };
+export const POS_DEFAULTS = { float: 20000, methods: ALL_METHODS, taxRound: "floor", discountRound: "round", defaultMode: "eatin", voidAdmin: false, voidNote: false, qrLayout: 1, shopName: "", orderLayout: 1, orderColor: "shu", shopLogoV: 0 };
+export const ORDER_COLORS = ["shu", "black", "navy", "green", "red", "brown", "pink", "orange"];
 const ROUNDS = ["floor", "round", "ceil"];
 
 export async function getPosSettings(tenant) {
@@ -25,6 +26,9 @@ export function cleanPosSettings(b, cur) {
   if (b.defaultMode !== undefined) { if (!["eatin", "takeout"].includes(b.defaultMode)) return null; o.defaultMode = b.defaultMode; }
   if (b.float !== undefined) { const n = Math.round(Number(b.float)); if (!Number.isFinite(n) || n < 0 || n > 10000000) return null; o.float = n; }
   if (b.qrLayout !== undefined) { const n = Number(b.qrLayout); if (!Number.isInteger(n) || n < 1 || n > 5) return null; o.qrLayout = n; }
+  if (b.shopName !== undefined) o.shopName = String(b.shopName).trim().slice(0, 40);
+  if (b.orderLayout !== undefined) { const n = Number(b.orderLayout); if (!Number.isInteger(n) || n < 1 || n > 4) return null; o.orderLayout = n; }
+  if (b.orderColor !== undefined) { if (!ORDER_COLORS.includes(b.orderColor)) return null; o.orderColor = b.orderColor; }
   for (const k of ["voidAdmin", "voidNote"]) if (b[k] !== undefined) o[k] = !!b[k];
   return o;
 }

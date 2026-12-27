@@ -7,6 +7,7 @@ import { mgetByIds } from "../_lib/core.js";
 import { calcTax } from "../_lib/tax.js";
 import { posKey, tokenKey } from "../pos/_guard.js";
 import { openOrders } from "../pos/tables/index.js";
+import { getPosSettings } from "../pos/_settings.js";
 
 const MAX_LINES = 30, MAX_QTY = 20, MAX_ORDERS_PER_TABLE = 60;
 
@@ -24,9 +25,12 @@ export default async function handler(req, res) {
     prods.sort((a, b) => (a.category || "").localeCompare(b.category || "") || a.seq - b.seq);
     const profile = (await redis.get(`zeno:${tenant}:core:profile`)) || {};
     const { orders, bill } = await openOrders(tenant, table.id);
+    const ps = await getPosSettings(tenant);
     return res.status(200).json({
       ok: true,
-      shop: profile.companyName || "お店",
+      shop: ps.shopName || profile.companyName || "お店",
+      logo: ps.shopLogoV || 0,
+      look: { layout: ps.orderLayout || 1, color: ps.orderColor || "shu" },
       table: { name: table.name },
       products: prods.map((p) => ({ id: p.id, name: p.name, price: p.price, category: p.category || "", img: p.imgV || 0, tr: p.tr || {} })),
       // 注文履歴の品名を多言語表示するための辞書（商品ID→各言語名）
