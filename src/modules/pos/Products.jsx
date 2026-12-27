@@ -10,6 +10,23 @@ const imgUrl = (p) => `/api/pos/img?p=${p.id}&v=${p.imgV}`;
 const hasTr = (p) => LANGS.every(([l]) => p.tr?.[l]?.name);
 const api = (url, method, body) => fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 
+
+// CSV（Excel・Googleスプレッドシートの「CSV書き出し」想定。"…" の中のカンマ・改行にも対応）
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => String(x).trim() !== ""));
+}
+const CSV_TEMPLATE = "\uFEFFカテゴリ,商品名,価格（税込）,税抜価格,中国語名,英語名,韓国語名,飲食物,画像ファイル\n麺,担々麺,1078,980,担担面,Dan Dan Noodles,탄탄면,1,担々麺.jpg\n";
+
 export default function Products({ onBack, embedded }) {
   const [list, setList] = useState([]);
   const [edit, setEdit] = useState(null);
@@ -55,6 +72,42 @@ export default function Products({ onBack, embedded }) {
     setMsg(`画像を ${ok} 件登録しました。${miss.length ? `商品名と一致しなかったファイル：${miss.slice(0, 8).join("、")}${miss.length > 8 ? " ほか" : ""}` : ""}`);
     load();
   }
+  async function importCSV(file) {
+    const text = (await file.text()).replace(/^\uFEFF/, "");
+    const rows = parseCSV(text);
+    if (rows.length < 2) { setMsg("CSVに商品の行がありません"); return; }
+    const head = rows[0].map((h) => nfkc(h).replace(/\s/g, ""));
+    const col = (...names) => head.findIndex((h) => names.some((n) => h === nfkc(n) || h.includes(nfkc(n))));
+    const ci = { cat: col("カテゴリ", "分類"), name: col("商品名", "名称", "品名"), price: col("価格(税込)", "税込価格", "税込"), ex: col("税抜価格", "税抜"), zh: col("中国語名", "中文"), en: col("英語名", "english"), ko: col("韓国語名", "한국어"), food: col("飲食物", "食品"), img: col("画像ファイル", "画像") };
+    if (ci.name < 0) { setMsg("1行目に「商品名」の列が見つかりません"); return; }
+    let priceCol = ci.price; if (priceCol < 0) priceCol = col("価格", "売価");
+    const byName = new Map(list.map((p) => [nfkc(p.name), p]));
+    let add = 0, upd = 0; const bad = [];
+    const body = rows.slice(1);
+    for (let i = 0; i < body.length; i++) {
+      const r = body[i]; const v = (k) => (k >= 0 ? String(r[k] ?? "").trim() : "");
+      const name = v(ci.name); if (!name) continue;
+      let price = Number(v(priceCol).replace(/[^0-9.]/g, ""));
+      if (!(price > 0) && ci.ex >= 0) price = Math.round(Number(v(ci.ex).replace(/[^0-9.]/g, "")) * 1.1);
+      if (!(price >= 0)) { bad.push(name); continue; }
+      setMsg(`CSVを登録中… ${i + 1} / ${body.length}`);
+      const cur = byName.get(nfkc(name));
+      const tr = { ...(cur?.tr || {}) }; const locked = new Set(cur?.trLocked || []);
+      for (const [k, l] of [["zh", "zh"], ["en", "en"], ["ko", "ko"]]) { const t = v(ci[k]); if (t) { tr[l] = { ...(tr[l] || {}), name: t }; locked.add(l); } }
+      const data = { name, price, category: ci.cat >= 0 ? v(ci.cat) : cur?.category || "", isFood: ci.food >= 0 ? !/^(0|false|いいえ|×|x)$/i.test(v(ci.food)) : cur ? cur.isFood : true, tr, trLocked: [...locked], autoTranslate: false };
+      try {
+        const j = cur ? await api(`/api/pos/products/${cur.id}`, "PUT", data) : await api("/api/pos/products", "POST", { ...data, active: true, onMenu: true });
+        if (j.ok) { cur ? upd++ : add++; byName.set(nfkc(name), j.data); } else bad.push(name);
+      } catch { bad.push(name); }
+    }
+    setMsg(`CSVから ${add} 件追加、${upd} 件更新しました。${bad.length ? `登録できなかった行：${bad.slice(0, 6).join("、")}${bad.length > 6 ? " ほか" : ""}` : ""}続けて「画像を一括登録」で写真を選んでください。`);
+    load();
+  }
+  function downloadTemplate() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([CSV_TEMPLATE], { type: "text/csv" }));
+    a.download = "商品CSVひな形.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
   async function bulkTranslate() {
     let total = 0;
     for (let i = 0; i < 40; i++) {
@@ -80,10 +133,11 @@ export default function Products({ onBack, embedded }) {
 
       <div className="pm-tools">
         <input className="search" placeholder="商品名・カテゴリで検索（他言語の名前も対象）" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="btn-ghost pm-file">CSVで一括登録<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { if (e.target.files[0]) importCSV(e.target.files[0]); e.target.value = ""; }} /></label>
         <label className="btn-ghost pm-file">画像を一括登録<input type="file" accept="image/*" multiple hidden onChange={(e) => { bulkImages([...e.target.files]); e.target.value = ""; }} /></label>
         <button className="btn-ghost" onClick={bulkTranslate} disabled={untranslated === 0}>未翻訳をまとめて翻訳（{untranslated}）</button>
       </div>
-      <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>画像の一括登録：画像ファイル名を「商品名.jpg」（例：麻婆豆腐.jpg）にして複数選ぶと、商品名が一致するものに自動で入ります。</p>
+      <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>CSVの一括登録：1行目に「カテゴリ・商品名・価格（税込）」の列を入れたCSVを選びます（中国語名・英語名・韓国語名・税抜価格・飲食物の列も使えます。同じ商品名はあれば更新）。<button type="button" className="linkbtn" onClick={downloadTemplate}>ひな形をダウンロード</button><br />画像の一括登録：画像ファイル名を「商品名.jpg」（例：麻婆豆腐.jpg）にして複数選ぶと、商品名が一致するものに自動で入ります。</p>
       {msg && <p className="pm-msg">{msg}</p>}
 
       <div className="tabs pm-cats">
