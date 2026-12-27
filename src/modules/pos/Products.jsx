@@ -169,10 +169,11 @@ export default function Products({ onBack, embedded }) {
       <div className="pm-tools">
         <input className="search" placeholder="商品名・カテゴリで検索（他言語の名前も対象）" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className="btn-ghost pm-file">CSVで一括登録<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { if (e.target.files[0]) importCSV(e.target.files[0]); e.target.value = ""; }} /></label>
-        <label className="btn-ghost pm-file">画像を一括登録<input type="file" accept="image/*,.zip,application/zip" multiple hidden onChange={(e) => { bulkImages([...e.target.files]); e.target.value = ""; }} /></label>
+        <label className="btn-ghost pm-file">画像を一括登録<input type="file" accept="image/*" multiple hidden onChange={(e) => { bulkImages([...e.target.files]); e.target.value = ""; }} /></label>
+        <label className="btn-ghost pm-file">写真zipで一括登録<input type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden onChange={(e) => { bulkImages([...e.target.files]); e.target.value = ""; }} /></label>
         <button className="btn-ghost" onClick={bulkTranslate} disabled={untranslated === 0}>未翻訳をまとめて翻訳（{untranslated}）</button>
       </div>
-      <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>CSVの一括登録：1行目に「カテゴリ・商品名・価格（税込）」の列を入れたCSVを選びます（中国語名・英語名・韓国語名・税抜価格・飲食物の列も使えます。同じ商品名はあれば更新）。<button type="button" className="linkbtn" onClick={downloadTemplate}>ひな形をダウンロード</button><br />画像の一括登録：画像ファイル名を「商品名.jpg」（例：麻婆豆腐.jpg）にして複数選ぶか、まとめたzipを1つ選ぶと、商品名が一致するものに自動で入ります。</p>
+      <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>CSVの一括登録：1行目に「カテゴリ・商品名・価格（税込）」の列を入れたCSVを選びます（中国語名・英語名・韓国語名・税抜価格・飲食物の列も使えます。同じ商品名はあれば更新）。<button type="button" className="linkbtn" onClick={downloadTemplate}>ひな形をダウンロード</button><br />画像の一括登録：画像ファイル名を「商品名.jpg」（例：麻婆豆腐.jpg）にして複数選ぶか、「写真zipで一括登録」でまとめたzipを選ぶと、商品名が一致するものに自動で入ります。</p>
       {msg && <p className="pm-msg">{msg}</p>}
 
       <div className="tabs pm-cats">
